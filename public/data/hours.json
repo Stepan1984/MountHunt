@@ -62,7 +62,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "12.00",
+        "open": "12:00",
+        "close": "18:00"
+      }
+    ],
+    "newsSummary": "12.00: 12:00–18:00",
+    "newsSourceUrl": "https://vk.com/wall-38655690_9603"
   },
   {
     "resortId": "krasnoe-ozero",
@@ -85,13 +94,13 @@
     "slopesOpen": false,
     "newsPeriods": [
       {
-        "days": "12.00",
-        "open": "12:00",
-        "close": "21:45"
+        "days": "29.11",
+        "open": "10:00",
+        "close": "19:45"
       }
     ],
-    "newsSummary": "12.00: 12:00–21:45",
-    "newsSourceUrl": "https://t.me/redlakeclub/1865"
+    "newsSummary": "29.11: 10:00–19:45",
+    "newsSourceUrl": "https://t.me/redlakeclub/1869"
   },
   {
     "resortId": "zolotaya-dolina",
