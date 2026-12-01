@@ -130,7 +130,16 @@
     "summary": "Нет данных о режиме склонов",
     "periods": [],
     "status": "partial",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "по новости",
+        "open": "12:00",
+        "close": "22:00"
+      }
+    ],
+    "newsSummary": "по новости: 12:00–22:00",
+    "newsSourceUrl": "https://t.me/kurort_snegny/2467"
   },
   {
     "resortId": "severny-sklon",
@@ -241,7 +250,16 @@
     ],
     "status": "partial",
     "slopesOpen": false,
-    "brushesOpen": false
+    "brushesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "вт",
+        "open": "11:00",
+        "close": "21:30"
+      }
+    ],
+    "newsSummary": "вт: 11:00–21:30",
+    "newsSourceUrl": "https://t.me/dropsnowpark/912"
   },
   {
     "resortId": "putilovo-park",
