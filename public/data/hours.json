@@ -63,7 +63,15 @@
     ],
     "status": "failed",
     "slopesOpen": false,
-    "note": "Сбор данных не удался — показаны прежние данные"
+    "newsPeriods": [
+      {
+        "days": "12.00",
+        "open": "12:00",
+        "close": "18:00"
+      }
+    ],
+    "newsSummary": "12.00: 12:00–18:00",
+    "newsSourceUrl": "https://vk.com/wall-38655690_9603"
   },
   {
     "resortId": "krasnoe-ozero",
@@ -242,7 +250,16 @@
     ],
     "status": "partial",
     "slopesOpen": false,
-    "brushesOpen": false
+    "brushesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "вт",
+        "open": "11:00",
+        "close": "21:30"
+      }
+    ],
+    "newsSummary": "вт: 11:00–21:30",
+    "newsSourceUrl": "https://t.me/dropsnowpark/912"
   },
   {
     "resortId": "putilovo-park",
