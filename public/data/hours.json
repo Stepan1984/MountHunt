@@ -1,7 +1,7 @@
 [
   {
     "resortId": "okhta-park",
-    "scrapedAt": "2026-11-30T19:49:50Z",
+    "scrapedAt": "2026-12-01T08:50:37Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "summary": "пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30",
     "periods": [
@@ -21,7 +21,7 @@
   },
   {
     "resortId": "igora",
-    "scrapedAt": "2026-11-30T19:52:05Z",
+    "scrapedAt": "2026-12-01T08:52:55Z",
     "sourceUrl": "https://igora.ru/en/working-hours/",
     "summary": "пн–пт: 11:00–22:00\nсб: 10:00–23:00\nвс: 10:00–21:00",
     "periods": [
@@ -46,7 +46,7 @@
   },
   {
     "resortId": "tuutari-park",
-    "scrapedAt": "2026-11-30T01:01:18Z",
+    "scrapedAt": "2026-12-01T08:49:16Z",
     "sourceUrl": "https://www.2-park.ru/",
     "summary": "пн–пт: 12:00–18:00\nсб–вс: 10:00–18:00",
     "periods": [
@@ -61,31 +61,22 @@
         "close": "18:00"
       }
     ],
-    "status": "failed",
-    "slopesOpen": false,
-    "newsPeriods": [
-      {
-        "days": "12.00",
-        "open": "12:00",
-        "close": "18:00"
-      }
-    ],
-    "newsSummary": "12.00: 12:00–18:00",
-    "newsSourceUrl": "https://vk.com/wall-38655690_9603"
+    "status": "ok",
+    "slopesOpen": false
   },
   {
     "resortId": "krasnoe-ozero",
-    "scrapedAt": "2026-11-30T19:49:13Z",
+    "scrapedAt": "2026-12-01T08:50:00Z",
     "sourceUrl": "https://krasnoeozero.ru/grafik/",
     "summary": "Подъемник кресельный №10: закрыт\nПодъемник с крыши гостиницы: закрыт\nКресельный подъемник №1: 11:00–17:45\nЛенточный подъемник № 6: 11:00–17:45",
     "periods": [
       {
-        "days": "Кресельный подъемник №1 (30.11.2026)",
+        "days": "Кресельный подъемник №1 (01.12.2026)",
         "open": "11:00",
         "close": "17:45"
       },
       {
-        "days": "Ленточный подъемник № 6 (30.11.2026)",
+        "days": "Ленточный подъемник № 6 (01.12.2026)",
         "open": "11:00",
         "close": "17:45"
       }
@@ -104,7 +95,7 @@
   },
   {
     "resortId": "zolotaya-dolina",
-    "scrapedAt": "2026-11-30T19:48:32Z",
+    "scrapedAt": "2026-12-01T08:49:23Z",
     "sourceUrl": "https://zoldol.ru/vremya-raboty",
     "summary": "пн–вт: выходной\nср–чт: 12:00–22:00\nпт: 12:00–23:00\nсб: 11:00–23:00",
     "periods": [
@@ -134,7 +125,7 @@
   },
   {
     "resortId": "snezhny",
-    "scrapedAt": "2026-11-30T19:49:28Z",
+    "scrapedAt": "2026-12-01T08:50:15Z",
     "sourceUrl": "https://snegny.ru/",
     "summary": "Нет данных о режиме склонов",
     "periods": [],
@@ -143,7 +134,7 @@
   },
   {
     "resortId": "severny-sklon",
-    "scrapedAt": "2026-11-30T19:52:09Z",
+    "scrapedAt": "2026-12-01T08:52:57Z",
     "sourceUrl": "https://severnysklon.ru/",
     "summary": "пн–пт (бар): 11:00–21:00\nсб–вс: 10:00–22:00",
     "periods": [
@@ -168,7 +159,7 @@
   },
   {
     "resortId": "puhtolova-gora",
-    "scrapedAt": "2026-11-30T19:48:47Z",
+    "scrapedAt": "2026-12-01T08:49:38Z",
     "sourceUrl": "https://puhgora.ru/o-kurorte/chasy-raboty",
     "summary": "пн–вт: выходной\nср–пт: 15:00–21:00\nсб–вс: 10:00–21:00",
     "periods": [
@@ -193,7 +184,7 @@
   },
   {
     "resortId": "yukki",
-    "scrapedAt": "2026-11-30T19:49:05Z",
+    "scrapedAt": "2026-12-01T08:49:53Z",
     "sourceUrl": "https://stc.lenobl.ru/ru/obekty-gau-lo-stc/sk-yukki/",
     "summary": "ежедневно: 10:00–21:00",
     "periods": [
@@ -208,7 +199,7 @@
   },
   {
     "resortId": "lazurnye-ozera",
-    "scrapedAt": "2026-11-30T19:48:39Z",
+    "scrapedAt": "2026-12-01T08:49:30Z",
     "sourceUrl": "https://lazoorsnow.ru/",
     "summary": "пн: выходной\nвт–пт: 11:00–22:00\nсб–вс: 10:00–22:00",
     "periods": [
@@ -233,7 +224,7 @@
   },
   {
     "resortId": "drop-park",
-    "scrapedAt": "2026-11-30T19:49:34Z",
+    "scrapedAt": "2026-12-01T08:50:20Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "summary": "пн–пт: 11:00–23:00\nсб–вс и праздники: 10:00–21:00",
     "periods": [
@@ -250,20 +241,11 @@
     ],
     "status": "partial",
     "slopesOpen": false,
-    "brushesOpen": false,
-    "newsPeriods": [
-      {
-        "days": "вт",
-        "open": "11:00",
-        "close": "21:30"
-      }
-    ],
-    "newsSummary": "вт: 11:00–21:30",
-    "newsSourceUrl": "https://t.me/dropsnowpark/912"
+    "brushesOpen": false
   },
   {
     "resortId": "putilovo-park",
-    "scrapedAt": "2026-11-30T19:52:23Z",
+    "scrapedAt": "2026-12-01T08:53:08Z",
     "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/23",
     "summary": "по сеансам: 12:00–19:00",
     "periods": [
