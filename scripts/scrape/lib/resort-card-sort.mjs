@@ -5,29 +5,27 @@
 
 /**
  * @param {string | null | undefined} slopesBadge
- * @param {string | null | undefined} seasonBadge
- * @returns {0 | 1 | 2}
+ * @returns {0 | 1}
  */
-export function resortCardSortTier(slopesBadge, seasonBadge) {
+export function resortCardSortTier(slopesBadge) {
   if (slopesBadge === 'Работает по расписанию') return 0
-  if (seasonBadge) return 1
-  return 2
+  return 1
 }
 
 /**
  * Stable sort by tier; preserves relative order within a tier via index.
  * @template {{ id?: string }} T
  * @param {T[]} items
- * @param {(item: T) => { slopesBadge?: string | null, seasonBadge?: string | null }} badgesFor
+ * @param {(item: T) => { slopesBadge?: string | null }} badgesFor
  * @returns {T[]}
  */
 export function sortByResortCardTiers(items, badgesFor) {
   const decorated = items.map((item, index) => {
-    const { slopesBadge = null, seasonBadge = null } = badgesFor(item) || {}
+    const { slopesBadge = null } = badgesFor(item) || {}
     return {
       item,
       index,
-      tier: resortCardSortTier(slopesBadge, seasonBadge),
+      tier: resortCardSortTier(slopesBadge),
     }
   })
   decorated.sort((a, b) => {

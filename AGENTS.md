@@ -96,7 +96,7 @@ npm run build
 ## Инварианты card-tags
 
 - Таксономия закрытая: только id из `CARD_TAG_CATALOG` в `scripts/scrape/lib/card-tags.mjs`; свободных подписей нет.
-- Бейджи только про новости и щётки: `closure.until_season`, `restriction.partial` (kinds `closure`, `warning`), `brushes.open` / `brushes.closed` (kind `status`). Сезон («Начало сезона» / «Сезон открыт») остаётся в `season-open-badge`; `season.*` в card-tags не добавлять.
+- Бейджи только про новости и щётки: `closure.until_season`, `restriction.partial` (kinds `closure`, `warning`), `brushes.open` / `brushes.closed` (kind `status`). Сезонного бейджа («Начало сезона» / «Сезон открыт») нет; `season.*` в card-tags не добавлять.
 - `public/data/card-tags.json` генерируется `npm run scrape:card-tags` (hourly workflow); не редактировать вручную.
 - Срок жизни: `restriction.partial` с датой события из текста — конец дня события по МСК, иначе конец дня `publishedAt` по МСК; `closure.until_season` и `brushes.*` — конец дня `publishedAt`. Новости без `publishedAt` дают только `restriction.partial` с явной датой события; undated warnings пропускаются.
 - Серверная логика — единственный источник правил. Клиент (`src/lib/card-tags.ts`) только скрывает истёкшие теги; таксономию и resort-правила туда не дублировать.

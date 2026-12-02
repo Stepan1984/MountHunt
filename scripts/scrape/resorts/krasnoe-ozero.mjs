@@ -12,7 +12,7 @@ import {
   parsePrice,
   priceSnapshot,
 } from '../lib/parse.mjs'
-import { isSeasonOpeningAnnouncement } from '../lib/season-open-badge.mjs'
+import { isSeasonOpeningAnnouncement } from '../lib/season-opening.mjs'
 import {
   appendHoursExtraNote,
   detectKrasnoeSlopeStatus,
@@ -476,7 +476,7 @@ export async function scrapeKrasnoeOzero() {
     }
 
     // Opening postponed: schedule still «закрыты до сезона» → drop TG season-open posts
-    // so they cannot drive «Начало сезона» on the card after the next scrape.
+    // so they cannot lift «Закрыто до сезона» on the card after the next scrape.
     const slopesClosed = (hoursPack.important || []).some(
       (i) => i && i.id === 'krasnoe-slopes-closed',
     )

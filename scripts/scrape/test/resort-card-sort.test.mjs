@@ -1,5 +1,5 @@
 /**
- * Active resort card list order: open → season-open date → closed.
+ * Active resort card list order: open → not open.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -14,42 +14,31 @@ import {
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
 describe('resort-card-sort tiers', () => {
-  it('ranks open before season-date before closed', () => {
-    assert.equal(resortCardSortTier('Работает по расписанию', null), 0)
-    assert.equal(resortCardSortTier('Работает по расписанию', 'Начало сезона 28.11.2026'), 0)
-    assert.equal(resortCardSortTier('Склоны закрыты', 'Начало сезона 28.11.2026'), 1)
-    assert.equal(resortCardSortTier(null, 'Начало сезона 01.12.2026'), 1)
-    assert.equal(resortCardSortTier('Склоны закрыты', null), 2)
-    assert.equal(resortCardSortTier(null, null), 2)
+  it('ranks open before everything else', () => {
+    assert.equal(resortCardSortTier('Работает по расписанию'), 0)
+    assert.equal(resortCardSortTier('Склоны закрыты'), 1)
+    assert.equal(resortCardSortTier(null), 1)
   })
 
-  it('sorts open → season badge → closed and stays stable within a tier', () => {
+  it('sorts open before closed and stays stable within a tier', () => {
     const items = [
       { id: 'closed-a' },
-      { id: 'season-b' },
-      { id: 'open-c' },
-      { id: 'closed-d' },
-      { id: 'season-e' },
-      { id: 'open-f' },
+      { id: 'open-b' },
+      { id: 'closed-c' },
+      { id: 'open-d' },
+      { id: 'unknown-e' },
     ]
     const badges = {
-      'closed-a': { slopesBadge: 'Склоны закрыты', seasonBadge: null },
-      'season-b': {
-        slopesBadge: 'Склоны закрыты',
-        seasonBadge: 'Начало сезона 28.11.2026',
-      },
-      'open-c': { slopesBadge: 'Работает по расписанию', seasonBadge: null },
-      'closed-d': { slopesBadge: 'Склоны закрыты', seasonBadge: null },
-      'season-e': {
-        slopesBadge: 'Склоны закрыты',
-        seasonBadge: 'Начало сезона 05.12.2026',
-      },
-      'open-f': { slopesBadge: 'Работает по расписанию', seasonBadge: null },
+      'closed-a': { slopesBadge: 'Склоны закрыты' },
+      'open-b': { slopesBadge: 'Работает по расписанию' },
+      'closed-c': { slopesBadge: 'Склоны закрыты' },
+      'open-d': { slopesBadge: 'Работает по расписанию' },
+      'unknown-e': { slopesBadge: null },
     }
     const sorted = sortByResortCardTiers(items, (item) => badges[item.id])
     assert.deepEqual(
       sorted.map((r) => r.id),
-      ['open-c', 'open-f', 'season-b', 'season-e', 'closed-a', 'closed-d'],
+      ['open-b', 'open-d', 'closed-a', 'closed-c', 'unknown-e'],
     )
   })
 
@@ -59,7 +48,7 @@ describe('resort-card-sort tiers', () => {
     assert.match(home, /from ['"]\.\.\/lib\/resort-card-sort['"]/)
     const sortSrc = readFileSync(join(root, 'src/lib/resort-card-sort.ts'), 'utf8')
     assert.match(sortSrc, /slopesBadgeLabel/)
-    assert.match(sortSrc, /seasonOpenBadgeLabel/)
     assert.match(sortSrc, /Работает по расписанию/)
+    assert.match(sortSrc, /closure\.until_season/)
   })
 })

@@ -6,8 +6,7 @@
  *
  * Design:
  * - Closed taxonomy: an id exists only if it is in CARD_TAG_CATALOG.
- * - No season tags: season start/open already has a dedicated badge
- *   (season-open-badge.mjs); duplicating it on the card adds noise.
+ * - No season tags: season start/open is not a card badge.
  * - Expiry follows the source date, not a rolling TTL:
  *     restriction.partial → end of the event day (MSK) from the text, else publication day
  *     closure / brushes   → end of the publication day (MSK)
@@ -56,9 +55,9 @@ export const CARD_TAG_CATALOG = Object.freeze({
 
 /**
  * Card news tags per resort. Closure is exclusive, brushes are one newest
- * state and restriction is one merged id, so a resort gets at most 2 here.
+ * state and restriction is one merged id, the server cap is 3 tags per resort.
  */
-export const CARD_TAGS_MAX_PER_RESORT = 2
+export const CARD_TAGS_MAX_PER_RESORT = 3
 
 const MSK_TZ = 'Europe/Moscow'
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -418,9 +417,9 @@ export function buildResortTags(resortId, items, now = new Date(), options = {})
   let tags = [...newest.values()]
     .filter((c) => c.tag.kind !== 'status' || c === brushWinner)
     .map((c) => c.tag)
-  // «Закрыто до сезона» is the dominant state — no extra warning noise on the card.
+  // «Закрыто до сезона» is the dominant state — it drops the partial warning, but brush state stays.
   if (tags.some((tag) => tag.id === 'closure.until_season')) {
-    tags = tags.filter((tag) => tag.id === 'closure.until_season')
+    tags = tags.filter((tag) => tag.id === 'closure.until_season' || tag.kind === 'status')
   }
 
   tags.sort(
