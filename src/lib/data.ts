@@ -810,6 +810,38 @@ function feedSourceRank(item: ImportantItem): number {
   return 40
 }
 
+/** Parsed `publishedAt`, or null when absent/unparseable (undated news). */
+function publishedTimestamp(item: ImportantItem): number | null {
+  if (!item.publishedAt) return null
+  const time = new Date(item.publishedAt).getTime()
+  return Number.isFinite(time) ? time : null
+}
+
+/** Parsed scrape stamp for undated items; 0 when unparseable. */
+function updatedTimestamp(item: ImportantItem): number {
+  const time = new Date(item.updatedAt).getTime()
+  return Number.isFinite(time) ? time : 0
+}
+
+/**
+ * Feed order: every dated item before any undated one; dated by `publishedAt`
+ * desc, undated by scrape stamp desc, `id` as stable tie-break.
+ */
+function compareFeedOrder(a: ImportantItem, b: ImportantItem): number {
+  const aPub = publishedTimestamp(a)
+  const bPub = publishedTimestamp(b)
+  if (aPub !== null || bPub !== null) {
+    if (aPub === null) return 1
+    if (bPub === null) return -1
+    if (aPub !== bPub) return bPub - aPub
+    return a.id.localeCompare(b.id)
+  }
+  const aUpdated = updatedTimestamp(a)
+  const bUpdated = updatedTimestamp(b)
+  if (aUpdated !== bUpdated) return bUpdated - aUpdated
+  return a.id.localeCompare(b.id)
+}
+
 function feedTextsCollide(a: ImportantItem, b: ImportantItem): boolean {
   const ua = normalizeFeedUrl(a.sourceUrl)
   const ub = normalizeFeedUrl(b.sourceUrl)
@@ -829,7 +861,8 @@ function feedTextsCollide(a: ImportantItem, b: ImportantItem): boolean {
 
 /**
  * Full news feed for `/news`: all non-chrome Important items, newest first
- * (publication date, else scrape stamp). Drops URL/text collisions across sources.
+ * (dated items by publication, undated after them by scrape stamp). Drops
+ * URL/text collisions across sources.
  */
 export function allImportantNews(items: ImportantItem[]): ImportantItem[] {
   const sorted = [...items]
@@ -849,12 +882,8 @@ export function allImportantNews(items: ImportantItem[]): ImportantItem[] {
     deduped.push(item)
   }
 
-  return deduped.sort((a, b) => {
-    const aTime = new Date(importantDateIso(a)).getTime()
-    const bTime = new Date(importantDateIso(b)).getTime()
-    if (aTime !== bTime) return bTime - aTime
-    return a.id.localeCompare(b.id)
-  })
+  // Dedupe can drop items, so re-assert the strict dated → undated order.
+  return deduped.sort(compareFeedOrder)
 }
 
 /** Managed «Важное» ids that mean alpine slopes are open (info severity). */

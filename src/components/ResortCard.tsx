@@ -55,6 +55,36 @@ export function ResortCard({
     !inactive && !seasonConflict ? seasonOpenBadgeLabel(resort.id, important) : null
   // «Склоны закрыты» is already covered by the slope badge — do not print it twice.
   const newsTags = rawNewsTags.filter((tag) => tag.id !== 'closure.slopes')
+  // One ordered badge list: status, brush, season, news. The card shows at most
+  // three, so the stacked column stays compact on narrow screens.
+  const cardBadges = [
+    ...(badge
+      ? [
+          {
+            key: 'slopes',
+            className: `badge ${closed ? 'badge--warn' : 'badge--open'}`,
+            label: badge,
+          },
+        ]
+      : []),
+    ...(brushBadge
+      ? [
+          {
+            key: 'brushes',
+            className: `badge ${brushesClosed ? 'badge--warn' : 'badge--open'}`,
+            label: brushBadge,
+          },
+        ]
+      : []),
+    ...(seasonBadge
+      ? [{ key: 'season', className: 'badge badge--season', label: seasonBadge }]
+      : []),
+    ...newsTags.map((tag) => ({
+      key: tag.id,
+      className: cardTagBadgeClass(tag),
+      label: tag.label,
+    })),
+  ].slice(0, 3)
 
   // Active only: primary site schedule + optional highlighted news overlay.
   // Дикие / неясные / закрытые — omit facts entirely.
@@ -82,28 +112,11 @@ export function ResortCard({
         <h3>
           <Link to={`/resort/${resort.id}`}>{resort.name}</Link>
         </h3>
-        {!inactive && (badge || brushBadge || seasonBadge || newsTags.length > 0) ? (
+        {!inactive && cardBadges.length > 0 ? (
           <div className="resort-card__badges">
-            {badge ? (
-              closed ? (
-                <span className="badge badge--warn">{badge}</span>
-              ) : (
-                <span className="badge badge--open">{badge}</span>
-              )
-            ) : null}
-            {brushBadge ? (
-              brushesClosed ? (
-                <span className="badge badge--warn">{brushBadge}</span>
-              ) : (
-                <span className="badge badge--open">{brushBadge}</span>
-              )
-            ) : null}
-            {seasonBadge ? (
-              <span className="badge badge--season">{seasonBadge}</span>
-            ) : null}
-            {newsTags.map((tag) => (
-              <span key={tag.id} className={cardTagBadgeClass(tag)}>
-                {tag.label}
+            {cardBadges.map((item) => (
+              <span key={item.key} className={item.className}>
+                {item.label}
               </span>
             ))}
           </div>

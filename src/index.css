@@ -622,11 +622,13 @@ main {
   color: var(--ice);
 }
 
+/* Vertical stack (status → brush → season → news, max 3) so the column does
+   not push the title away; badges keep their intrinsic width. */
 .resort-card__badges {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 0.35rem;
-  justify-content: flex-end;
   margin-left: auto;
 }
 
