@@ -1,0 +1,3 @@
+# MountHunt
+
+@AGENTS.md

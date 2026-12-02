@@ -57,12 +57,17 @@ export const PUTILOVO_TG_IMPORTANT_LIMIT = 5
 /**
  * @param {string | null | undefined} iso
  * @param {number} [maxAgeDays]
+ * @param {number} [nowMs] injectable clock (tests / backfills)
  */
-export function isFreshPublishedAt(iso, maxAgeDays = IMPORTANT_NEWS_MAX_AGE_DAYS) {
+export function isFreshPublishedAt(
+  iso,
+  maxAgeDays = IMPORTANT_NEWS_MAX_AGE_DAYS,
+  nowMs = Date.now(),
+) {
   if (!iso) return false
   const t = Date.parse(iso)
   if (!Number.isFinite(t)) return false
-  return Date.now() - t <= maxAgeDays * 86_400_000
+  return nowMs - t <= maxAgeDays * 86_400_000
 }
 
 /**

@@ -1,5 +1,6 @@
 import { stripUrlsFromText } from './links'
 import type {
+  CardTagsDocument,
   HoursSnapshot,
   ImportantItem,
   Meta,
@@ -19,14 +20,16 @@ async function loadJson<T>(path: string): Promise<T> {
 }
 
 export async function loadSiteData(): Promise<SiteData> {
-  const [resorts, hours, prices, important, meta] = await Promise.all([
+  const [resorts, hours, prices, important, meta, cardTags] = await Promise.all([
     loadJson<Resort[]>('data/resorts.json'),
     loadJson<HoursSnapshot[]>('data/hours.json'),
     loadJson<PriceSnapshot[]>('data/prices.json'),
     loadJson<ImportantItem[]>('data/important.json'),
     loadJson<Meta>('data/meta.json'),
+    // Optional: a missing file must not break the whole site.
+    loadJson<CardTagsDocument>('data/card-tags.json').catch(() => null),
   ])
-  return { resorts, hours, prices, important, meta }
+  return { resorts, hours, prices, important, meta, cardTags }
 }
 
 export function statusLabel(status: Resort['status']): string {
@@ -528,7 +531,13 @@ export function stripSlopeStatusFromCardHours(text: string): string {
  */
 function hasRealCardHoursTimes(text: string): boolean {
   if (/\d{1,2}:\d{2}/.test(text)) return true
-  if (/\d{1,2}\.\d{2}\s*[-−—–]\s*\d{1,2}([:.]\d{2})?/.test(text)) return true
+  // HH.MM–HH.MM only for plausible clock values; a date header «30.11–06.12:»
+  // must not be mistaken for operating hours.
+  if (
+    /\b([01]?\d|2[0-3])\.[0-5]\d\s*[-−—–]\s*([01]?\d|2[0-3])\.[0-5]\d(?!\s*:)/.test(text)
+  ) {
+    return true
+  }
   return false
 }
 
@@ -569,9 +578,12 @@ export function normalizeCardHoursSummary(text: string): string {
     // Newlines and `;`/`|` are segment separators (card lines use `\n`, no `;`).
     .replace(/\n+/g, ';')
     .replace(/\s*[;|]\s*/g, '; ')
-    // Convert HH.MM→HH:MM only inside time ranges (do not touch dates like 25.11.2026).
-    .replace(/(\d{1,2})\.(\d{2})(?=\s*[-−—–]\s*\d)/g, '$1:$2')
-    .replace(/(?<=[-−—–]\s*)(\d{1,2})\.(\d{2})\b/g, '$1:$2')
+    // Convert HH.MM→HH:MM only inside real clock ranges. Date headers
+    // («30.11–06.12: 11:00–17:45») are protected by the trailing `:`.
+    .replace(
+      /\b([01]?\d|2[0-3])\.([0-5]\d)\s*[-−—–]\s*([01]?\d|2[0-3])\.([0-5]\d)(?!\s*:)/g,
+      '$1:$2–$3:$4',
+    )
     .replace(/(\d{1,2}:\d{2})\s*[-−—]\s*(\d{1,2}:\d{2})/g, '$1–$2')
     // «будни 12:00–18:00» / «ежедневно 10:00–21:00» → colon before times
     .replace(

@@ -63,16 +63,7 @@
       }
     ],
     "status": "failed",
-    "slopesOpen": false,
-    "newsPeriods": [
-      {
-        "days": "12.00",
-        "open": "12:00",
-        "close": "18:00"
-      }
-    ],
-    "newsSummary": "12.00: 12:00–18:00",
-    "newsSourceUrl": "https://vk.com/wall-38655690_9603"
+    "slopesOpen": false
   },
   {
     "resortId": "krasnoe-ozero",
@@ -95,12 +86,12 @@
     "slopesOpen": false,
     "newsPeriods": [
       {
-        "days": "по новости",
+        "days": "30.11–06.12",
         "open": "11:00",
         "close": "17:45"
       }
     ],
-    "newsSummary": "по новости: 11:00–17:45",
+    "newsSummary": "30.11–06.12: 11:00–17:45",
     "newsSourceUrl": "https://t.me/redlakeclub/1872"
   },
   {
@@ -143,12 +134,12 @@
     "slopesOpen": false,
     "newsPeriods": [
       {
-        "days": "по новости",
+        "days": "04.12",
         "open": "12:00",
         "close": "22:00"
       }
     ],
-    "newsSummary": "по новости: 12:00–22:00",
+    "newsSummary": "04.12: 12:00–22:00",
     "newsSourceUrl": "https://t.me/kurort_snegny/2467"
   },
   {
@@ -263,12 +254,12 @@
     "brushesOpen": false,
     "newsPeriods": [
       {
-        "days": "вт",
+        "days": "пн–пт",
         "open": "11:00",
         "close": "21:30"
       }
     ],
-    "newsSummary": "вт: 11:00–21:30",
+    "newsSummary": "пн–пт: 11:00–21:30",
     "newsSourceUrl": "https://t.me/dropsnowpark/912"
   },
   {

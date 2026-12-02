@@ -7,6 +7,7 @@ import {
   collectNewsHoursByResort,
   enrichHoursFromImportant,
   extractOperatingClockFromNewsText,
+  extractNewsHoursDaysLabel,
   isLegacyNewsWipedSnapshot,
   newsHoursDayIsPast,
   newsTextHasOperatingHours,
@@ -98,6 +99,139 @@ describe('news → hours extractors', () => {
       newsHoursDayIsPast('28.11', '2026-11-27T12:00:00Z', Date.parse('2026-11-28T10:00:00Z')),
       false,
     )
+  })
+
+  it('uses the last day of a date range for staleness', () => {
+    const published = '2026-11-29T10:00:00Z'
+    assert.equal(
+      newsHoursDayIsPast('30.11–06.12', published, Date.parse('2026-12-02T10:00:00Z')),
+      false,
+    )
+    assert.equal(
+      newsHoursDayIsPast('30.11–06.12', published, Date.parse('2026-12-07T10:00:00Z')),
+      true,
+    )
+    // «30.12–06.01» ends next year, not in the past.
+    assert.equal(
+      newsHoursDayIsPast('30.12–06.01', '2026-12-28T10:00:00Z', Date.parse('2026-12-31T10:00:00Z')),
+      false,
+    )
+  })
+
+  it('ignores impossible calendar days instead of rolling them over', () => {
+    // Date.UTC would silently turn 31.02 into 03.03 and mark it past.
+    assert.equal(
+      newsHoursDayIsPast('31.02', '2026-12-01T10:00:00Z', Date.parse('2026-04-01T10:00:00Z')),
+      false,
+    )
+    assert.equal(
+      newsHoursDayIsPast('29.02', '2026-12-01T10:00:00Z', Date.parse('2026-04-01T10:00:00Z')),
+      false,
+    )
+    assert.equal(
+      newsHoursDayIsPast('31.04', '2026-12-01T10:00:00Z', Date.parse('2026-04-01T10:00:00Z')),
+      false,
+    )
+  })
+})
+
+describe('news hours date label (cards never say «по новости»)', () => {
+  it('renders a weekly bulletin range as дд.мм–дд.мм', () => {
+    const text =
+      'График работы «Красного Озера» на ближайшую неделю с 30 ноября по 6 декабря. Время работы: с 11:00 до 17:45'
+    assert.equal(extractNewsHoursDaysLabel(text, '2026-11-29T20:05:10Z'), '30.11–06.12')
+  })
+
+  it('renders a Russian date from an opening post as дд.мм', () => {
+    const text =
+      '4 декабря открываем зимний сезон! Планируем первые встречи: 4 декабря, пятница — 12:00–22:00'
+    assert.equal(extractNewsHoursDaysLabel(text, '2026-12-01T13:23:16Z'), '04.12')
+  })
+
+  it('does not read weekday abbreviations inside words', () => {
+    const text =
+      'Напоминаем, со вторника (с 1.12) временный режим работы: будни – 11:00–21:30 выходные – 10:00–20:30'
+    assert.equal(extractNewsHoursDaysLabel(text, '2026-11-30T15:22:35Z'), 'пн–пт')
+  })
+
+  it('falls back to the publication day (MSK) when the text has no date', () => {
+    assert.equal(
+      extractNewsHoursDaysLabel('Время работы: 11:00–17:45', '2026-12-01T13:23:16Z'),
+      '01.12',
+    )
+    // 21:30 UTC is already the next day in Moscow.
+    assert.equal(
+      extractNewsHoursDaysLabel('Время работы: 11:00–17:45', '2026-12-01T21:30:00Z'),
+      '02.12',
+    )
+  })
+
+  it('does not read clock ranges as dates', () => {
+    assert.equal(
+      extractNewsHoursDaysLabel('Работаем 10.15 - 18.00', '2026-12-01T10:00:00Z'),
+      '01.12',
+    )
+  })
+
+  it('returns null when neither text nor post carries a date', () => {
+    assert.equal(extractNewsHoursDaysLabel('Время работы: 11:00–17:45', null), null)
+  })
+
+  it('drops an undated post from the hours overlay', () => {
+    const pack = parseHoursFromImportantItem({
+      id: 'undated',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро',
+      body: 'График работы: 11:00–17:45',
+      publishedAt: null,
+    })
+    assert.equal(pack, null)
+  })
+})
+
+describe('recurring news schedules expire with the post', () => {
+  const recurring = {
+    id: 'drop-tg-912',
+    resortId: 'drop-park',
+    title: 'Drop Park: режим работы',
+    body: 'Напоминаем, со вторника (с 1.12) временный режим работы: будни – 11:00–21:30 выходные – 10:00–20:30',
+    publishedAt: '2026-11-30T15:22:35Z',
+  }
+
+  it('keeps a weekday label while the post is fresh', () => {
+    const pack = parseHoursFromImportantItem(recurring, {
+      nowMs: Date.parse('2026-12-05T10:00:00Z'),
+    })
+    assert.equal(pack?.summary, 'пн–пт: 11:00–21:30')
+  })
+
+  it('drops it after NEWS_HOURS_MAX_AGE_DAYS', () => {
+    const pack = parseHoursFromImportantItem(recurring, {
+      nowMs: Date.parse('2026-12-20T10:00:00Z'),
+    })
+    assert.equal(pack, null)
+  })
+
+  it('strips a stale overlay from hours.json', () => {
+    const prev = [
+      {
+        resortId: 'drop-park',
+        scrapedAt: '2026-11-30T07:00:00Z',
+        sourceUrl: 'https://drop-park.ru/',
+        summary: '',
+        periods: [],
+        status: 'ok',
+        newsSummary: 'пн–пт: 11:00–21:30',
+        newsPeriods: [{ days: 'пн–пт', open: '11:00', close: '21:30' }],
+        newsSourceUrl: 'https://t.me/dropsnowpark/912',
+      },
+    ]
+    const next = enrichHoursFromImportant(prev, [recurring], {
+      nowMs: Date.parse('2026-12-20T10:00:00Z'),
+    })
+    assert.equal(next[0].newsSummary, undefined)
+    assert.equal(next[0].newsPeriods, undefined)
+    assert.equal(next[0].newsSourceUrl, undefined)
   })
 })
 

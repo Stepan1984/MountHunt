@@ -1,0 +1,110 @@
+[
+  {
+    "id": "krasnoe-closed",
+    "resortId": "krasnoe-ozero",
+    "title": "Красное озеро: склоны закрыты",
+    "body": "Трассы и подъёмники закрыты до сезона.",
+    "severity": "warn",
+    "updatedAt": "2026-12-01T10:00:00Z",
+    "publishedAt": "2026-12-01T00:00:00Z",
+    "sourceUrl": "https://krasnoeozero.ru/grafik/"
+  },
+  {
+    "id": "krasnoe-weather",
+    "resortId": "krasnoe-ozero",
+    "title": "Красное озеро: UPD",
+    "body": "Завтра открывается учебный склон. Погодные условия вносят коррективы: основному склону нужно чуть больше времени.",
+    "severity": "warn",
+    "updatedAt": "2026-11-27T18:44:28Z",
+    "publishedAt": "2026-11-27T18:44:28Z"
+  },
+  {
+    "id": "krasnoe-open",
+    "resortId": "krasnoe-ozero",
+    "title": "Красное озеро: основной склон открыт",
+    "body": "Сегодня работают основной склон и кресельный подъёмник.",
+    "severity": "info",
+    "updatedAt": "2026-11-27T21:00:00Z",
+    "publishedAt": "2026-11-27T21:00:00Z"
+  },
+  {
+    "id": "zolotaya-holiday",
+    "resortId": "zolotaya-dolina",
+    "title": "Золотая Долина: 12 декабря — зимний праздник",
+    "body": "Приглашаем на праздник в «Золотую Долину».",
+    "severity": "info",
+    "updatedAt": "2026-11-26T07:53:02Z",
+    "publishedAt": "2026-11-26T07:53:02Z"
+  },
+  {
+    "id": "igora-season",
+    "resortId": "igora",
+    "title": "Игора: открываем сезон",
+    "body": "4 декабря в 18:00 открываем склоны.",
+    "severity": "info",
+    "updatedAt": "2026-12-01T15:57:51Z",
+    "publishedAt": "2026-12-01T15:57:51Z"
+  },
+  {
+    "id": "contest-guard",
+    "resortId": "krasnoe-ozero",
+    "title": "Розыгрыш ски-пассов",
+    "body": "Угадай дату открытия и напиши в комментариях. Праздник и фестиваль не считаются.",
+    "severity": "info",
+    "updatedAt": "2026-11-20T10:00:00Z",
+    "publishedAt": "2026-11-20T10:00:00Z"
+  },
+  {
+    "id": "undated-warning",
+    "resortId": "lazurnye-ozera",
+    "title": "Лазурные озёра: склон закрыт",
+    "body": "По погодным условиям склон закрыт.",
+    "severity": "warn",
+    "updatedAt": "2026-12-01T10:00:00Z"
+  },
+  {
+    "id": "yukki-dictation",
+    "resortId": "yukki",
+    "title": "Юкки: Спортивный диктант",
+    "body": "4 октября пройдёт интеллектуальное соревнование.",
+    "severity": "info",
+    "updatedAt": "2026-12-01T10:00:00Z",
+    "publishedAt": "2026-12-01T10:00:00Z"
+  },
+  {
+    "id": "okhta-lift",
+    "resortId": "okhta-park",
+    "title": "Охта-Парк: ограничения",
+    "body": "Кресельный подъёмник №1 закрыт на техническое обслуживание.",
+    "severity": "warn",
+    "updatedAt": "2026-12-02T09:00:00Z",
+    "publishedAt": "2026-12-02T09:00:00Z"
+  },
+  {
+    "id": "festival-range",
+    "resortId": "puhtolova-gora",
+    "title": "Пухтолова гора: фестиваль",
+    "body": "Фестиваль пройдёт с 3 по 14 августа.",
+    "severity": "info",
+    "updatedAt": "2026-12-01T10:00:00Z",
+    "publishedAt": "2026-12-01T10:00:00Z"
+  },
+  {
+    "id": "competition-ski",
+    "resortId": "snezhny",
+    "title": "Снежный: чемпионат по сноуборду",
+    "body": "20 декабря на склоне пройдёт чемпионат.",
+    "severity": "info",
+    "updatedAt": "2026-12-01T10:00:00Z",
+    "publishedAt": "2026-12-01T10:00:00Z"
+  },
+  {
+    "id": "orekhovo-closed",
+    "resortId": "orekhovo",
+    "title": "Орехово: склоны закрыты до сезона",
+    "body": "Курорт не работает.",
+    "severity": "warn",
+    "updatedAt": "2026-12-01T10:00:00Z",
+    "publishedAt": "2026-12-01T00:00:00Z"
+  }
+]

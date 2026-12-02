@@ -3,7 +3,8 @@
  *
  * Prefer labeled slope/resort clocks; skip vacancies, elections, café-only ranges.
  * News hours are additive: primary site scrape periods/summary stay intact;
- * overlay lives in `newsPeriods` / `newsSummary` (highlighted in UI, no «из новости» label).
+ * overlay lives in `newsPeriods` / `newsSummary`; the label is the schedule date
+ * («дд.мм» or «дд.мм–дд.мм»), never an opaque «по новости».
  */
 import { isFreshPublishedAt } from './important.mjs'
 import { normalizeCardTime } from './card-hours-format.mjs'
@@ -12,7 +13,12 @@ import { cleanText, hoursSnapshot, nowIso } from './parse.mjs'
 /** @deprecated No longer written into hours.json or shown in UI. */
 export const NEWS_HOURS_CARD_NOTE = 'из новости'
 
-/** Do not apply week-old schedule posts to live hours. */
+/**
+ * Do not apply week-old schedule posts to live hours.
+ * Applies to recurring labels too (`пн–пт`, `ежедневно`): they are not tied to
+ * a calendar day, so the post age is their TTL — after this many days the
+ * overlay is dropped on the next refresh.
+ */
 export const NEWS_HOURS_MAX_AGE_DAYS = 14
 
 const CLOCK =
@@ -83,27 +89,99 @@ export function extractOperatingClockFromNewsText(text) {
   return null
 }
 
+/** Russian month names as printed in news schedules. */
+const RU_MONTHS = {
+  января: 1,
+  февраля: 2,
+  марта: 3,
+  апреля: 4,
+  мая: 5,
+  июня: 6,
+  июля: 7,
+  августа: 8,
+  сентября: 9,
+  октября: 10,
+  ноября: 11,
+  декабря: 12,
+}
+
+const RU_MONTH_RE =
+  '(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)'
+
+/** Max days per month; February allows 29 (leap year is unknown without a year). */
+const MONTH_MAX_DAY = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
 /**
- * Day label for a one-shot news schedule (date / завтра / ежедневно).
+ * Card date label `дд.мм`; null for impossible values (also filters clock
+ * fragments like «12.00» that look like a date).
+ * @param {string | number} day
+ * @param {string | number} month
+ */
+function ddmm(day, month) {
+  const d = Number(day)
+  const m = Number(month)
+  if (!Number.isFinite(d) || !Number.isFinite(m) || d < 1 || m < 1 || m > 12) {
+    return null
+  }
+  if (d > MONTH_MAX_DAY[m - 1]) return null
+  return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`
+}
+
+/** Calendar day (дд.мм) of the news post in Moscow time. */
+function publishedDdmm(publishedAt) {
+  const base = Date.parse(publishedAt || '')
+  if (!Number.isFinite(base)) return null
+  const msk = new Date(base + 3 * 3600_000)
+  return ddmm(msk.getUTCDate(), msk.getUTCMonth() + 1)
+}
+
+/**
+ * First «дд.мм» that is a real calendar day (skips clock ranges like «12.00 - 21.45»).
+ * @param {string} text
+ */
+function firstDateLabel(text) {
+  for (const m of text.matchAll(/(\d{1,2})\.(\d{1,2})(?:\.\d{2,4})?/g)) {
+    const after = text.slice((m.index ?? 0) + m[0].length)
+    if (/^\s*[-–—]\s*\d{1,2}[.:]\d{2}/.test(after)) continue
+    const label = ddmm(m[1], m[2])
+    if (label) return label
+  }
+  return null
+}
+
+/**
+ * Day label for a one-shot news schedule: the date from the text («4 декабря»,
+ * «с 30 ноября по 6 декабря», «28.11»), else the publication date. Cards show
+ * the date, never an opaque «по новости». Null when no honest date exists.
  * @param {string} text
  * @param {string | null | undefined} publishedAt
+ * @returns {string | null}
  */
 export function extractNewsHoursDaysLabel(text, publishedAt) {
   const t = cleanText(text)
 
-  const stripYear = (d) => String(d).replace(/\.\d{4}$/, '')
-
   const datedTomorrow = t.match(
     /завтра\s*,?\s*(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)/i,
   )
-  if (datedTomorrow) return stripYear(datedTomorrow[1])
+  if (datedTomorrow) {
+    const label = ddmm(datedTomorrow[1].split('.')[0], datedTomorrow[1].split('.')[1])
+    if (label) return label
+  }
 
-  const bareDate = t.match(
-    /(?:^|[^\d])(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)(?:\s|,|$)/,
+  // Weekly bulletin: «на неделю с 30 ноября по 6 декабря» → 30.11–06.12
+  const monthRange = t.match(
+    new RegExp(`с\\s+(\\d{1,2})\\s+${RU_MONTH_RE}\\s+по\\s+(\\d{1,2})\\s+${RU_MONTH_RE}`, 'i'),
   )
+  if (monthRange) {
+    const from = ddmm(monthRange[1], RU_MONTHS[monthRange[2].toLowerCase()])
+    const to = ddmm(monthRange[3], RU_MONTHS[monthRange[4].toLowerCase()])
+    if (from && to) return `${from}–${to}`
+  }
+
+  const bareDateLabel = firstDateLabel(t)
   // Prefer an explicit calendar day near the top (opening posts).
-  if (/завтра|сегодня|открыва/i.test(t) && bareDate) {
-    return stripYear(bareDate[1])
+  if (/завтра|сегодня|открыва/i.test(t) && bareDateLabel) {
+    return bareDateLabel
   }
 
   if (/завтра/i.test(t) && publishedAt) {
@@ -123,7 +201,7 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
   if (/по\s+сеансам|сеанс/i.test(t)) return 'по сеансам'
 
   const weekdays = t.match(
-    /(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн\w*)(?:\s*[–\-−—,]\s*(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн\w*))?/i,
+    /(?<![а-яё])(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн[а-яё]*)(?:\s*[–\-−—,]\s*(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн[а-яё]*))?(?![а-яё])/i,
   )
   if (weekdays && /график|режим|работаем/i.test(t)) {
     const w = weekdays[0].toLowerCase()
@@ -132,35 +210,61 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
     return w.replace(/\s*[–\-−—]\s*/g, '–')
   }
 
-  if (bareDate) return stripYear(bareDate[1])
-  return 'по новости'
+  // «4 декабря, пятница — 12:00–22:00» → 04.12
+  const monthDay = t.match(
+    new RegExp(`(\\d{1,2})(?:-?го|ое|е)?\\s+${RU_MONTH_RE}`, 'i'),
+  )
+  if (monthDay) {
+    const label = ddmm(monthDay[1], RU_MONTHS[monthDay[2].toLowerCase()])
+    if (label) return label
+  }
+
+  if (bareDateLabel) return bareDateLabel
+
+  // No date in the text: the post day is the only honest label.
+  return publishedDdmm(publishedAt)
 }
 
 /**
- * Parse «DD.MM» / «DD.MM.YYYY» with optional year from publishedAt → UTC midnight.
+ * Parse «DD.MM» / «DD.MM.YYYY» (or a range «DD.MM–DD.MM», last day wins)
+ * with optional year from publishedAt → UTC midnight.
  * @param {string} label
  * @param {string | null | undefined} publishedAt
  * @returns {number | null} epoch ms at UTC midnight of that calendar day
  */
 function newsDayLabelToUtcMs(label, publishedAt) {
-  const m = String(label || '').trim().match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?$/)
-  if (!m) return null
-  const dd = Number(m[1])
-  const mm = Number(m[2])
-  let yyyy = m[3] != null ? Number(m[3]) : NaN
+  const dates = [...String(label || '').matchAll(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/g)]
+  if (!dates.length) return null
+  const last = dates[dates.length - 1]
+  const dd = Number(last[1])
+  const mm = Number(last[2])
+  let yyyy = last[3] != null ? Number(last[3]) : NaN
   if (!Number.isFinite(yyyy)) {
     const pub = publishedAt ? Date.parse(publishedAt) : Date.now()
     if (!Number.isFinite(pub)) return null
-    yyyy = new Date(pub).getUTCFullYear()
+    // Year in Moscow time (a 22:00Z post on 31.12 is already 01.01 next year).
+    const msk = new Date(pub + 3 * 3600_000)
+    yyyy = msk.getUTCFullYear()
+    // «30.12–06.01» ends in January of the next year.
+    if (dates.length > 1 && mm < Number(dates[0][2])) yyyy += 1
   } else if (yyyy < 100) {
     yyyy += 2000
   }
   if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null
-  return Date.UTC(yyyy, mm - 1, dd)
+  const dt = new Date(Date.UTC(yyyy, mm - 1, dd))
+  // Reject impossible days (31.02, 30.02, 31.04, 29.02 in a non-leap year).
+  if (
+    dt.getUTCFullYear() !== yyyy ||
+    dt.getUTCMonth() !== mm - 1 ||
+    dt.getUTCDate() !== dd
+  ) {
+    return null
+  }
+  return dt.getTime()
 }
 
 /**
- * Skip schedules whose named day is already in the past (MSK calendar).
+ * Skip schedules whose named day (range → its last day) is already in the past.
  * @param {string} daysLabel
  * @param {string | null | undefined} publishedAt
  * @param {number} [nowMs]
@@ -208,13 +312,16 @@ export function parseHoursFromImportantItem(item, opts = {}) {
 
   const publishedAt = item.publishedAt || null
   const maxAge = opts.maxAgeDays ?? NEWS_HOURS_MAX_AGE_DAYS
-  if (publishedAt && !isFreshPublishedAt(publishedAt, maxAge)) return null
+  const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now()
+  if (publishedAt && !isFreshPublishedAt(publishedAt, maxAge, nowMs)) return null
   // Managed chrome / undated items: require a parseable clock but allow without date.
 
   const clock = extractOperatingClockFromNewsText(text)
   if (!clock) return null
 
   const days = extractNewsHoursDaysLabel(text, publishedAt)
+  // No date in text and no publication date → no honest label to show.
+  if (!days) return null
   if (newsHoursDayIsPast(days, publishedAt, opts.nowMs)) return null
 
   const summary = `${days}: ${clock.open}–${clock.close}`

@@ -178,6 +178,32 @@ export type Meta = {
   /** Last successful «Важное» scrape (hourly job). */
   importantScrapedAt?: string
   importantNote?: string
+  /** Last successful card-tags rebuild (hourly job). */
+  cardTagsUpdatedAt?: string
+}
+
+/** Fixed-taxonomy news badge from public/data/card-tags.json. */
+export type CardTagKind = 'warning' | 'closure' | 'event'
+
+export type CardTag = {
+  id: string
+  kind: CardTagKind
+  /** Fixed Ru label from the server catalog — never free-form model text. */
+  label: string
+  severity: 'info' | 'warn'
+  sourceItemIds?: string[]
+  sourceUrl?: string
+  /** Event calendar day (YYYY-MM-DD, MSK) when parsed from the news text. */
+  eventDate?: string
+  /** ISO expiry (end of the source day, MSK). Missing/invalid values are hidden. */
+  expiresAt: string
+  updatedAt?: string
+}
+
+export type CardTagsDocument = {
+  updatedAt: string
+  mode: 'rules'
+  resorts: Record<string, CardTag[]>
 }
 
 export type SiteData = {
@@ -186,4 +212,6 @@ export type SiteData = {
   prices: PriceSnapshot[]
   important: ImportantItem[]
   meta: Meta
+  /** Optional — missing file → no news badges (fail-soft). */
+  cardTags?: CardTagsDocument | null
 }

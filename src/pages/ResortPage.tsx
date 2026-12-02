@@ -90,10 +90,16 @@ export function ResortPage({ data }: { data: SiteData }) {
     !inactive && hours?.summary ? localizePublicText(hours.summary) : null
   const hoursLead = hoursLeadText(hoursSummaryRaw, hours?.periods)
   // Additive news overlay — above the main table, highlighted (no «из новости» label).
-  const newsHoursExtra = inactive ? null : cardNewsHoursText(hours)
+  const newsHoursRaw = inactive ? null : cardNewsHoursText(hours)
+  // A «Нет данных…» stub must not sit above real news hours, and an identical
+  // news line must not repeat the main schedule.
+  const hoursLeadIsStub = Boolean(hoursLead && /^нет\s+данных(?:\s|$)/i.test(hoursLead))
+  const effectiveHoursLead = hoursLeadIsStub && newsHoursRaw ? null : hoursLead
+  const newsHoursExtra =
+    newsHoursRaw && newsHoursRaw !== effectiveHoursLead ? newsHoursRaw : null
   const hoursSummary = inactive
     ? null
-    : (hoursLead ??
+    : (effectiveHoursLead ??
       (hours?.periods?.length || newsHoursExtra ? null : 'Нет данных'))
   const hoursTableRows = inactive ? null : formatHoursTablePeriods(hours?.periods)
   // Slope badges only for active resorts; inactive detail pages show none.
