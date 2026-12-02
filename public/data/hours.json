@@ -63,16 +63,7 @@
       }
     ],
     "status": "failed",
-    "slopesOpen": false,
-    "newsPeriods": [
-      {
-        "days": "12.00",
-        "open": "12:00",
-        "close": "18:00"
-      }
-    ],
-    "newsSummary": "12.00: 12:00–18:00",
-    "newsSourceUrl": "https://vk.com/wall-38655690_9603"
+    "slopesOpen": false
   },
   {
     "resortId": "krasnoe-ozero",

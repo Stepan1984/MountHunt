@@ -1,7 +1,20 @@
 {
-  "updatedAt": "2026-12-02T06:11:04.292Z",
+  "updatedAt": "2026-12-02T17:08:47.296Z",
   "mode": "rules",
   "resorts": {
+    "krasnoe-ozero": [
+      {
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
+        "severity": "warn",
+        "sourceItemIds": [
+          "krasnoe-slopes-closed"
+        ],
+        "sourceUrl": "https://krasnoeozero.ru/grafik/",
+        "expiresAt": "2026-12-02T20:59:59.999Z"
+      }
+    ],
     "zolotaya-dolina": [
       {
         "id": "event.holiday",
