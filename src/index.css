@@ -607,6 +607,7 @@ main {
 }
 
 .resort-card__top h3 {
+  flex: 1 1 0;
   font-size: 1.1rem;
   line-height: 1.2;
   min-width: 0;
@@ -776,12 +777,6 @@ main {
 .badge--warn {
   color: var(--warn);
   background: rgba(166, 107, 43, 0.14);
-}
-
-/* Upcoming season start from news (future / today only). */
-.badge--season {
-  color: #2d647a;
-  background: rgba(63, 122, 146, 0.12);
 }
 
 /* News event badge (competition / festival / holiday). */

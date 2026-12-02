@@ -6,15 +6,26 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { restrictionExcerpt, restrictionNewsItems } from '../../../src/lib/restriction-notes.ts'
+import { restrictionExcerpt, restrictionNoteRows } from '../../../src/lib/restriction-notes.ts'
 
-const tag = (id, sourceItemIds) => ({
+const tag = (id, sourceItemIds, extra = {}) => ({
   id,
   kind: 'warning',
   label: 'Частичное ограничение',
   severity: 'warn',
   sourceItemIds,
   expiresAt: '2026-12-02T20:59:59.999Z',
+  ...extra,
+})
+
+const closure = (sourceItemIds, extra = {}) => ({
+  id: 'closure.until_season',
+  kind: 'closure',
+  label: 'Закрыто до сезона',
+  severity: 'warn',
+  sourceItemIds,
+  expiresAt: '2026-12-02T20:59:59.999Z',
+  ...extra,
 })
 
 describe('restriction excerpt', () => {
@@ -68,38 +79,57 @@ describe('restriction excerpt', () => {
   })
 })
 
-describe('restriction news items', () => {
+describe('restriction note rows', () => {
   const important = [
     { id: 'lift', resortId: 'okhta-park', title: 'Охта-Парк: ограничения', body: 'Подъёмник закрыт.', severity: 'warn', updatedAt: '2026-12-02T09:00:00Z', sourceUrl: 'https://t.me/x/1' },
+    { id: 'closed', resortId: 'okhta-park', title: 'Охта: закрыто до сезона', body: 'Склоны закрыты до сезона.', severity: 'warn', updatedAt: '2026-12-02T09:00:00Z', sourceUrl: 'https://t.me/x/2' },
     { id: 'other', resortId: 'igora', title: 'Игора', body: '', severity: 'info', updatedAt: '2026-12-02T09:00:00Z' },
   ]
 
-  it('pairs live restriction tags with their source item for the same resort', () => {
-    const rows = restrictionNewsItems(
-      [tag('restriction.partial', ['lift']), tag('restriction.partial', ['other'])],
+  it('lists «Закрыто до сезона» first, then partial restrictions, each with its source item', () => {
+    const rows = restrictionNoteRows(
+      [tag('restriction.partial', ['lift']), closure(['closed'])],
       important,
       'okhta-park',
     )
     assert.deepEqual(
-      rows.map((r) => r.item.id),
-      ['lift'],
+      rows.map((r) => [r.tag.id, r.item?.id ?? null]),
+      [
+        ['closure.until_season', 'closed'],
+        ['restriction.partial', 'lift'],
+      ],
     )
   })
 
-  it('skips tags whose source item is missing (fail-soft)', () => {
-    assert.deepEqual(
-      restrictionNewsItems([tag('restriction.partial', ['gone'])], important, 'okhta-park'),
-      [],
+  it('keeps «Закрыто до сезона» without a usable source item (label and link only)', () => {
+    const rows = restrictionNoteRows(
+      [closure(['gone'], { sourceUrl: 'https://t.me/x/9' })],
+      important,
+      'okhta-park',
     )
     assert.deepEqual(
-      restrictionNewsItems([tag('restriction.partial', undefined)], important, 'okhta-park'),
-      [],
+      rows.map((r) => [r.tag.id, r.item]),
+      [['closure.until_season', null]],
     )
   })
 
-  it('ignores non-restriction tags', () => {
+  it('does not take a source item from another resort', () => {
+    const rows = restrictionNoteRows([closure(['other'])], important, 'okhta-park')
+    assert.deepEqual(rows.map((r) => [r.tag.id, r.item]), [['closure.until_season', null]])
+  })
+
+  it('skips a partial restriction whose source is missing (fail-soft)', () => {
+    assert.deepEqual(restrictionNoteRows([tag('restriction.partial', ['gone'])], important, 'okhta-park'), [])
+    assert.deepEqual(restrictionNoteRows([tag('restriction.partial', undefined)], important, 'okhta-park'), [])
+  })
+
+  it('ignores tags that are neither a closure nor a partial restriction', () => {
     assert.deepEqual(
-      restrictionNewsItems([tag('closure.until_season', ['lift'])], important, 'okhta-park'),
+      restrictionNoteRows(
+        [{ id: 'brushes.open', kind: 'status', label: 'Щётки открыты', severity: 'info', sourceItemIds: ['lift'], expiresAt: '2026-12-02T20:59:59.999Z' }],
+        important,
+        'okhta-park',
+      ),
       [],
     )
   })

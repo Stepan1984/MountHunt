@@ -227,6 +227,23 @@ describe('card-tags merge', () => {
     )
   })
 
+  it('keeps brush state next to «Закрыто до сезона»', () => {
+    const brush = {
+      ...brushItem('b-closed', 'Щётки закрыты', '2026-11-27T08:00:00Z'),
+      resortId: 'krasnoe-ozero',
+    }
+    const tags = buildResortTags(
+      'krasnoe-ozero',
+      [item('krasnoe-closed'), item('krasnoe-weather'), brush],
+      new Date('2026-11-27T12:00:00+03:00'),
+      { brushes: true },
+    )
+    assert.deepEqual(
+      tags.map((t) => t.id),
+      ['closure.until_season', 'brushes.closed'],
+    )
+  })
+
   it('keeps at most one restriction and the newest brush state', () => {
     const multi = {
       id: 'multi',
@@ -249,7 +266,7 @@ describe('card-tags merge', () => {
       brushes: true,
     })
     assert.ok(both.length <= CARD_TAGS_MAX_PER_RESORT)
-    assert.equal(CARD_TAGS_MAX_PER_RESORT, 2)
+    assert.equal(CARD_TAGS_MAX_PER_RESORT, 3)
     assert.deepEqual(
       both.map((t) => t.id),
       ['brushes.closed', 'restriction.partial'],
