@@ -39,11 +39,14 @@ export function sortResortsForCards(
   const decorated = resorts.map((resort, index) => {
     const inactive = resort.status !== 'active'
     const h = hoursFor(resort.id, hours)
-    const restricted =
+    // Same as the card: «Закрыто до сезона» replaces the slopes status and hides the season date.
+    const untilSeason =
       !inactive &&
-      liveCardTags(cardTags, resort.id, now).some((t) => t.id === 'restriction.partial')
-    const slopesBadge = !inactive ? slopesBadgeLabel(resort.id, h, important, restricted) : null
-    const seasonBadge = !inactive ? seasonOpenBadgeLabel(resort.id, important, now) : null
+      liveCardTags(cardTags, resort.id, now).some((t) => t.id === 'closure.until_season')
+    const slopesBadge =
+      !inactive && !untilSeason ? slopesBadgeLabel(resort.id, h, important) : null
+    const seasonBadge =
+      !inactive && !untilSeason ? seasonOpenBadgeLabel(resort.id, important, now) : null
     return {
       resort,
       index,

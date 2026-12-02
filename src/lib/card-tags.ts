@@ -81,22 +81,104 @@ export type SlopeSignal = { open: boolean; ts: number }
 
 export type SlopesLabel = 'Работает по расписанию' | 'Склоны закрыты'
 
+/** Managed «Важное» ids that mean alpine slopes are open (info severity). */
+const SLOPES_OPEN_IMPORTANT_IDS = new Set([
+  'okhta-season-open',
+  'tuutari-season-open',
+  'puhtolova-season-open',
+  'lazurnye-season-open',
+])
+
+/** News «склоны закрыты» (warn «Важное»); the newest signal wins over the scrape flag. */
+const NEWS_SLOPES_CLOSED_RE =
+  /склон[а-я]*\s+закрыт|закрыт[а-я]*\s+склон|сезон\s+закрыт|закрыт[а-я]*\s+до\s+сезон|трасс[а-я]*.{0,20}закрыт/i
+const NEWS_SLOPES_OPEN_RE = /склон[а-я]*\s+открыт|трасс[а-я]*\s+открыт|открыт[а-я]*\s+склон/i
+
 /**
- * Slopes status from all known signals (scrape first, then news). The newest
- * signal wins; ties keep the scrape. A live partial restriction hides the
- * «Работает по расписанию» status, but never produces «Склоны закрыты».
- * Returns null when the status should be hidden.
+ * Slope signals for one resort. Only a scrape «open» flag and live news count:
+ * a scrape «closed» flag is not a closure, so it adds no signal at all.
  */
-export function resolveSlopesStatus(
-  signals: SlopeSignal[],
-  restricted: boolean,
-): SlopesLabel | null {
+export function collectSlopeSignals(
+  resortId: string,
+  hours: { scrapedAt?: string | null; slopesOpen?: boolean } | null | undefined,
+  important: ImportantItem[],
+): SlopeSignal[] {
+  const signals: SlopeSignal[] = []
+  if (hours?.slopesOpen === true) {
+    signals.push({ open: true, ts: Date.parse(hours.scrapedAt || '') || 0 })
+  }
+  let closedTs = 0
+  let openTs = 0
+  for (const item of important) {
+    if (item.resortId !== resortId) continue
+    const ts = Date.parse(item.publishedAt || item.updatedAt || '') || 0
+    if (SLOPES_OPEN_IMPORTANT_IDS.has(item.id)) {
+      openTs = Math.max(openTs, ts)
+      continue
+    }
+    const text = `${item.title} ${item.body ?? ''}`
+    if (
+      item.severity === 'warn' &&
+      NEWS_SLOPES_CLOSED_RE.test(text) &&
+      !NEWS_SLOPES_OPEN_RE.test(text)
+    ) {
+      closedTs = Math.max(closedTs, ts)
+    }
+  }
+  if (closedTs) signals.push({ open: false, ts: closedTs })
+  if (openTs) signals.push({ open: true, ts: openTs })
+  return signals
+}
+
+/**
+ * Slopes status from the signals: the newest one wins. No signal → no status
+ * (never invent open or closed).
+ */
+export function resolveSlopesStatus(signals: SlopeSignal[]): SlopesLabel | null {
   let winner: SlopeSignal | null = null
   for (const signal of signals) {
     if (!winner || signal.ts > winner.ts) winner = signal
   }
-  if (!winner || !winner.open) return 'Склоны закрыты'
-  return restricted ? null : 'Работает по расписанию'
+  if (!winner) return null
+  return winner.open ? 'Работает по расписанию' : 'Склоны закрыты'
+}
+
+export type CardBadgeSlot = {
+  key: 'status' | 'brushes' | 'partial' | 'season'
+  className: string
+  label: string
+}
+
+/**
+ * Ordered badges for one card: status → brushes → partial restriction → season
+ * date. Without a status nothing is shown. At most three badges; the tail is cut.
+ * «Закрыто до сезона» hides the partial restriction but not the brush state.
+ */
+export function cardBadgeSlots(input: {
+  status: { label: string; className: string } | null
+  brushesLabel: string | null
+  partialLabel: string | null
+  seasonLabel: string | null
+  untilSeason: boolean
+}): CardBadgeSlot[] {
+  if (!input.status) return []
+  const slots: (CardBadgeSlot | null)[] = [
+    { key: 'status', className: input.status.className, label: input.status.label },
+    input.brushesLabel
+      ? {
+          key: 'brushes',
+          className: input.brushesLabel === 'Щётки открыты' ? 'badge badge--open' : 'badge badge--warn',
+          label: input.brushesLabel,
+        }
+      : null,
+    input.partialLabel && !input.untilSeason
+      ? { key: 'partial', className: 'badge badge--warn', label: input.partialLabel }
+      : null,
+    input.seasonLabel
+      ? { key: 'season', className: 'badge badge--season', label: input.seasonLabel }
+      : null,
+  ]
+  return slots.filter((slot): slot is CardBadgeSlot => slot !== null).slice(0, 3)
 }
 
 /**

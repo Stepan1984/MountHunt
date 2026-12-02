@@ -108,10 +108,9 @@ export function ResortPage({ data }: { data: SiteData }) {
       (hours?.periods?.length || newsHoursExtra ? null : 'Нет данных'))
   const hoursTableRows = inactive ? null : formatHoursTablePeriods(hours?.periods)
   const liveTags = !inactive ? liveCardTags(data.cardTags, resort.id, tagClock) : []
-  const restricted = liveTags.some((tag) => tag.id === 'restriction.partial')
   const restrictionNotes = restrictionNewsItems(liveTags, data.important, resort.id)
   // Slope badges only for active resorts; inactive detail pages show none.
-  const badge = !inactive ? slopesBadgeLabel(resort.id, hours, data.important, restricted) : null
+  const badge = !inactive ? slopesBadgeLabel(resort.id, hours, data.important) : null
   const closed = badge === 'Склоны закрыты'
   // Brush tags only when the resort has щётки features.
   const brushBadge = !inactive

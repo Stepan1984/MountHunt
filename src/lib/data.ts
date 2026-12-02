@@ -1,5 +1,10 @@
 import { stripUrlsFromText } from './links'
-import { resolveBrushesStatus, resolveSlopesStatus, type SlopeSignal } from './card-tags'
+import {
+  collectSlopeSignals,
+  resolveBrushesStatus,
+  resolveSlopesStatus,
+  type SlopesLabel,
+} from './card-tags'
 import type {
   CardTagsDocument,
   HoursSnapshot,
@@ -887,73 +892,20 @@ export function allImportantNews(items: ImportantItem[]): ImportantItem[] {
   return deduped.sort(compareFeedOrder)
 }
 
-/** Managed «Важное» ids that mean alpine slopes are open (info severity). */
-const SLOPES_OPEN_IMPORTANT_IDS = new Set([
-  'okhta-season-open',
-  'tuutari-season-open',
-  'puhtolova-season-open',
-  'lazurnye-season-open',
-])
-
-/** News «склоны закрыты» (warn «Важное»); the newest signal wins over the scrape flag. */
-const NEWS_SLOPES_CLOSED_RE =
-  /склон[а-я]*\s+закрыт|закрыт[а-я]*\s+склон|сезон\s+закрыт|закрыт[а-я]*\s+до\s+сезон|трасс[а-я]*.{0,20}закрыт/i
-const NEWS_SLOPES_OPEN_RE = /склон[а-я]*\s+открыт|трасс[а-я]*\s+открыт|открыт[а-я]*\s+склон/i
-const SUMMARY_SLOPES_CLOSED_RE =
-  /сезон закрыт|склон\w*\s+закрыт|закрыты на летний|закрыты до сезона/i
-
 function timestampMs(iso: string | null | undefined): number {
   return Date.parse(iso || '') || 0
 }
 
-/** Scrape flag (or closed summary) and news signals, each with its own time. */
-function slopeSignals(
-  resortId: string,
-  hours: HoursSnapshot | undefined,
-  important: ImportantItem[],
-): SlopeSignal[] {
-  const signals: SlopeSignal[] = []
-  const scrapeTs = timestampMs(hours?.scrapedAt)
-  if (hours?.slopesOpen === true || hours?.slopesOpen === false) {
-    signals.push({ open: hours.slopesOpen, ts: scrapeTs })
-  } else if (hours?.summary && SUMMARY_SLOPES_CLOSED_RE.test(hours.summary)) {
-    signals.push({ open: false, ts: scrapeTs })
-  }
-  let closedTs = 0
-  let openTs = 0
-  for (const item of important) {
-    if (item.resortId !== resortId) continue
-    const ts = timestampMs(importantDateIso(item))
-    if (SLOPES_OPEN_IMPORTANT_IDS.has(item.id)) {
-      openTs = Math.max(openTs, ts)
-      continue
-    }
-    const text = `${item.title} ${item.body ?? ''}`
-    if (
-      item.severity === 'warn' &&
-      NEWS_SLOPES_CLOSED_RE.test(text) &&
-      !NEWS_SLOPES_OPEN_RE.test(text)
-    ) {
-      closedTs = Math.max(closedTs, ts)
-    }
-  }
-  if (closedTs) signals.push({ open: false, ts: closedTs })
-  if (openTs) signals.push({ open: true, ts: openTs })
-  return signals
-}
-
 /**
- * Active-card status: «Работает по расписанию» with a positive signal and no live
- * partial restriction; «Склоны закрыты» from scrape or news. Unknown → closed
- * (never invent open). Returns null when the status must be hidden.
+ * Active-card slopes status from scrape «open» and live news signals (see
+ * collectSlopeSignals). No signal → null: the status is simply not shown.
  */
 export function slopesBadgeLabel(
   resortId: string,
   hours: HoursSnapshot | undefined,
   important: ImportantItem[],
-  restricted = false,
-): 'Работает по расписанию' | 'Склоны закрыты' | null {
-  return resolveSlopesStatus(slopeSignals(resortId, hours, important), restricted)
+): SlopesLabel | null {
+  return resolveSlopesStatus(collectSlopeSignals(resortId, hours, important))
 }
 
 /** Resort has an in-page щётки / Jib Palace feature section. */

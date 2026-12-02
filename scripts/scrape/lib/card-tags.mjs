@@ -418,9 +418,9 @@ export function buildResortTags(resortId, items, now = new Date(), options = {})
   let tags = [...newest.values()]
     .filter((c) => c.tag.kind !== 'status' || c === brushWinner)
     .map((c) => c.tag)
-  // «Закрыто до сезона» is the dominant state — no extra warning noise on the card.
+  // «Закрыто до сезона» is the dominant state — it drops the partial warning, but brush state stays.
   if (tags.some((tag) => tag.id === 'closure.until_season')) {
-    tags = tags.filter((tag) => tag.id === 'closure.until_season')
+    tags = tags.filter((tag) => tag.id === 'closure.until_season' || tag.kind === 'status')
   }
 
   tags.sort(

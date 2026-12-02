@@ -7,7 +7,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  cardBadgeSlots,
   cardTagBadgeClass,
+  collectSlopeSignals,
   liveBrushNews,
   liveCardTags,
   nextCardTagExpiryDelayMs,
@@ -147,45 +149,209 @@ describe('brush status: scrape vs news by time', () => {
   })
 })
 
-describe('slopes status: newest signal wins, restriction hides open', () => {
-  it('is closed without any signal', () => {
-    assert.equal(resolveSlopesStatus([], false), 'Склоны закрыты')
+const ALPINE = 'okhta-park'
+
+function importantItem(id, title, extra = {}) {
+  return {
+    id,
+    resortId: ALPINE,
+    title,
+    body: '',
+    severity: 'info',
+    updatedAt: '2026-12-02T06:00:00Z',
+    publishedAt: '2026-12-02T06:00:00Z',
+    ...extra,
+  }
+}
+
+describe('slopes status: only the newest signal wins', () => {
+  it('has no status without any signal', () => {
+    assert.equal(resolveSlopesStatus([]), null)
   })
 
   it('shows «Работает по расписанию» for a positive signal', () => {
-    assert.equal(
-      resolveSlopesStatus([{ open: true, ts: 10 }], false),
-      'Работает по расписанию',
-    )
-  })
-
-  it('hides the open status while a partial restriction is live', () => {
-    assert.equal(resolveSlopesStatus([{ open: true, ts: 10 }], true), null)
+    assert.equal(resolveSlopesStatus([{ open: true, ts: 10 }]), 'Работает по расписанию')
   })
 
   it('a newer closed news signal beats an older open scrape flag', () => {
     assert.equal(
-      resolveSlopesStatus(
-        [
-          { open: true, ts: 10 },
-          { open: false, ts: 20 },
-        ],
-        false,
-      ),
+      resolveSlopesStatus([
+        { open: true, ts: 10 },
+        { open: false, ts: 20 },
+      ]),
       'Склоны закрыты',
     )
   })
 
-  it('a newer opening news beats an older closed signal', () => {
+  it('a newer opening signal beats an older closed news', () => {
     assert.equal(
-      resolveSlopesStatus(
-        [
-          { open: false, ts: 10 },
-          { open: true, ts: 20 },
-        ],
-        false,
-      ),
+      resolveSlopesStatus([
+        { open: false, ts: 10 },
+        { open: true, ts: 20 },
+      ]),
       'Работает по расписанию',
+    )
+  })
+})
+
+describe('slopes signals: scrape false is not a closure', () => {
+  it('scrape «closed» without news gives no status', () => {
+    const hours = { scrapedAt: '2026-12-02T10:00:00Z', slopesOpen: false }
+    assert.deepEqual(collectSlopeSignals(ALPINE, hours, []), [])
+    assert.equal(resolveSlopesStatus(collectSlopeSignals(ALPINE, hours, [])), null)
+  })
+
+  it('scrape «open» is a signal stamped with scrapedAt', () => {
+    const hours = { scrapedAt: '2026-12-02T10:00:00Z', slopesOpen: true }
+    assert.deepEqual(collectSlopeSignals(ALPINE, hours, []), [
+      { open: true, ts: Date.parse('2026-12-02T10:00:00Z') },
+    ])
+  })
+
+  it('a live closure news (warn) gives «Склоны закрыты» with its publication time', () => {
+    const important = [
+      importantItem('closed-news', 'Склоны закрыты', { severity: 'warn' }),
+    ]
+    const hours = { scrapedAt: '2026-12-02T08:00:00Z', slopesOpen: false }
+    assert.equal(resolveSlopesStatus(collectSlopeSignals(ALPINE, hours, important)), 'Склоны закрыты')
+  })
+
+  it('closure news newer than a scrape «open» wins; older one loses', () => {
+    const closed = importantItem('closed-news', 'Склоны закрыты', {
+      severity: 'warn',
+      publishedAt: '2026-12-02T12:00:00Z',
+    })
+    const hours = { scrapedAt: '2026-12-02T10:00:00Z', slopesOpen: true }
+    assert.equal(resolveSlopesStatus(collectSlopeSignals(ALPINE, hours, [closed])), 'Склоны закрыты')
+    const older = { ...closed, publishedAt: '2026-12-02T09:00:00Z' }
+    assert.equal(
+      resolveSlopesStatus(collectSlopeSignals(ALPINE, hours, [older])),
+      'Работает по расписанию',
+    )
+  })
+
+  it('a closure text that also says «открыт» and non-warn news are not closures', () => {
+    const important = [
+      importantItem('mixed', 'Склоны закрыты, трасса открыта', { severity: 'warn' }),
+      importantItem('info-closed', 'Склоны закрыты', { severity: 'info' }),
+    ]
+    assert.deepEqual(collectSlopeSignals(ALPINE, undefined, important), [])
+  })
+
+  it('a managed season-open item is an opening signal at its publication time', () => {
+    const important = [
+      importantItem('closed-news', 'Склоны закрыты', {
+        severity: 'warn',
+        publishedAt: '2026-12-01T10:00:00Z',
+      }),
+      importantItem('okhta-season-open', 'Охта: сезон', {
+        publishedAt: '2026-12-02T09:00:00Z',
+      }),
+    ]
+    const hours = { scrapedAt: '2026-12-02T08:00:00Z', slopesOpen: false }
+    assert.equal(
+      resolveSlopesStatus(collectSlopeSignals(ALPINE, hours, important)),
+      'Работает по расписанию',
+    )
+  })
+
+  it('ignores news of other resorts', () => {
+    const important = [
+      { ...importantItem('closed-news', 'Склоны закрыты', { severity: 'warn' }), resortId: 'snezhny' },
+    ]
+    assert.deepEqual(collectSlopeSignals(ALPINE, undefined, important), [])
+  })
+})
+
+describe('card badge slots', () => {
+  const OPEN = { label: 'Работает по расписанию', className: 'badge badge--open' }
+  const CLOSED = { label: 'Склоны закрыты', className: 'badge badge--warn' }
+  const base = {
+    status: OPEN,
+    brushesLabel: null,
+    partialLabel: null,
+    seasonLabel: null,
+    untilSeason: false,
+  }
+
+  it('shows nothing without a status, whatever else is known', () => {
+    assert.deepEqual(
+      cardBadgeSlots({
+        ...base,
+        status: null,
+        brushesLabel: 'Щётки открыты',
+        partialLabel: 'Частичное ограничение',
+        seasonLabel: 'Начало сезона 05.12.2026',
+      }),
+      [],
+    )
+  })
+
+  it('keeps the status first and a partial restriction next to it', () => {
+    assert.deepEqual(
+      cardBadgeSlots({ ...base, partialLabel: 'Частичное ограничение' }),
+      [
+        { key: 'status', className: 'badge badge--open', label: 'Работает по расписанию' },
+        { key: 'partial', className: 'badge badge--warn', label: 'Частичное ограничение' },
+      ],
+    )
+  })
+
+  it('orders status, brushes, partial, season', () => {
+    assert.deepEqual(
+      cardBadgeSlots({
+        status: CLOSED,
+        brushesLabel: 'Щётки закрыты',
+        partialLabel: 'Частичное ограничение',
+        seasonLabel: 'Начало сезона 05.12.2026',
+        untilSeason: false,
+      }).map((s) => s.key),
+      ['status', 'brushes', 'partial'],
+    )
+  })
+
+  it('caps the card at three badges and drops the tail', () => {
+    const slots = cardBadgeSlots({
+      status: OPEN,
+      brushesLabel: 'Щётки открыты',
+      partialLabel: 'Частичное ограничение',
+      seasonLabel: 'Начало сезона 05.12.2026',
+      untilSeason: false,
+    })
+    assert.deepEqual(
+      slots.map((s) => s.key),
+      ['status', 'brushes', 'partial'],
+    )
+    const withoutPartial = cardBadgeSlots({
+      ...base,
+      brushesLabel: 'Щётки закрыты',
+      seasonLabel: 'Начало сезона 05.12.2026',
+    })
+    assert.deepEqual(
+      withoutPartial.map((s) => s.key),
+      ['status', 'brushes', 'season'],
+    )
+  })
+
+  it('gives brush badges the open / closed classes', () => {
+    const slots = cardBadgeSlots({ ...base, brushesLabel: 'Щётки закрыты' })
+    assert.deepEqual(slots[1], { key: 'brushes', className: 'badge badge--warn', label: 'Щётки закрыты' })
+    assert.equal(
+      cardBadgeSlots({ ...base, brushesLabel: 'Щётки открыты' })[1].className,
+      'badge badge--open',
+    )
+  })
+
+  it('keeps brushes next to «Закрыто до сезона» and hides the partial there', () => {
+    assert.deepEqual(
+      cardBadgeSlots({
+        status: { label: 'Закрыто до сезона', className: 'badge badge--warn' },
+        brushesLabel: 'Щётки закрыты',
+        partialLabel: 'Частичное ограничение',
+        seasonLabel: null,
+        untilSeason: true,
+      }).map((s) => s.label),
+      ['Закрыто до сезона', 'Щётки закрыты'],
     )
   })
 })

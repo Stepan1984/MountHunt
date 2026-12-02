@@ -61,5 +61,6 @@ describe('resort-card-sort tiers', () => {
     assert.match(sortSrc, /slopesBadgeLabel/)
     assert.match(sortSrc, /seasonOpenBadgeLabel/)
     assert.match(sortSrc, /Работает по расписанию/)
+    assert.match(sortSrc, /closure\.until_season/)
   })
 })
