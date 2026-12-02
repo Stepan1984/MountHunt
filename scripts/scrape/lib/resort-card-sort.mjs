@@ -9,7 +9,7 @@
  * @returns {0 | 1 | 2}
  */
 export function resortCardSortTier(slopesBadge, seasonBadge) {
-  if (slopesBadge === 'Склоны открыты') return 0
+  if (slopesBadge === 'Работает по расписанию') return 0
   if (seasonBadge) return 1
   return 2
 }

@@ -187,6 +187,37 @@ describe('news hours date label (cards never say «по новости»)', () =
     })
     assert.equal(pack, null)
   })
+
+  it('strips a one-day overlay whose date has passed, even from a fresh post', () => {
+    const prev = [
+      {
+        resortId: 'okhta-park',
+        scrapedAt: '2026-11-28T07:00:00Z',
+        sourceUrl: 'https://ohtapark.ru/',
+        summary: 'пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30',
+        periods: [],
+        status: 'ok',
+        newsSummary: '28.11: 9:00–22:30',
+        newsPeriods: [{ days: '28.11', open: '9:00', close: '22:30' }],
+        newsSourceUrl: 'https://t.me/ohtapark/1',
+      },
+    ]
+    const important = [
+      {
+        id: 'okhta-one-day',
+        resortId: 'okhta-park',
+        title: 'Охта-Парк',
+        body: 'В субботу, 28.11, работаем с 9:00 до 22:30',
+        publishedAt: '2026-11-27T10:00:00Z',
+      },
+    ]
+    const next = enrichHoursFromImportant(prev, important, {
+      nowMs: Date.parse('2026-12-02T10:00:00Z'),
+    })
+    assert.equal(next[0].newsSummary, undefined)
+    assert.equal(next[0].newsPeriods, undefined)
+    assert.equal(next[0].newsSourceUrl, undefined)
+  })
 })
 
 describe('recurring news schedules expire with the post', () => {

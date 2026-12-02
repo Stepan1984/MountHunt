@@ -9,6 +9,8 @@ export function HomePage({ data }: { data: SiteData }) {
     data.resorts.filter((r) => r.status === 'active'),
     data.hours,
     data.important,
+    undefined,
+    data.cardTags,
   )
   const secondary = data.resorts.filter((r) => r.status !== 'active')
 

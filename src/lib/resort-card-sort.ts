@@ -8,9 +8,10 @@
  * Keep ranking rules in sync with scripts/scrape/lib/resort-card-sort.mjs.
  */
 
+import { liveCardTags } from './card-tags'
 import { hoursFor, slopesBadgeLabel } from './data'
 import { seasonOpenBadgeLabel } from './season-open-badge'
-import type { HoursSnapshot, ImportantItem, Resort } from '../types'
+import type { CardTagsDocument, HoursSnapshot, ImportantItem, Resort } from '../types'
 
 /** Lower sorts earlier. */
 export type ResortCardSortTier = 0 | 1 | 2
@@ -19,7 +20,7 @@ export function resortCardSortTier(
   slopesBadge: string | null | undefined,
   seasonBadge: string | null | undefined,
 ): ResortCardSortTier {
-  if (slopesBadge === 'Склоны открыты') return 0
+  if (slopesBadge === 'Работает по расписанию') return 0
   if (seasonBadge) return 1
   return 2
 }
@@ -33,11 +34,15 @@ export function sortResortsForCards(
   hours: HoursSnapshot[],
   important: ImportantItem[],
   now: Date = new Date(),
+  cardTags: CardTagsDocument | null = null,
 ): Resort[] {
   const decorated = resorts.map((resort, index) => {
     const inactive = resort.status !== 'active'
     const h = hoursFor(resort.id, hours)
-    const slopesBadge = !inactive ? slopesBadgeLabel(resort.id, h, important) : null
+    const restricted =
+      !inactive &&
+      liveCardTags(cardTags, resort.id, now).some((t) => t.id === 'restriction.partial')
+    const slopesBadge = !inactive ? slopesBadgeLabel(resort.id, h, important, restricted) : null
     const seasonBadge = !inactive ? seasonOpenBadgeLabel(resort.id, important, now) : null
     return {
       resort,

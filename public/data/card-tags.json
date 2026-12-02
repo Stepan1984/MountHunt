@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-02T17:08:47.296Z",
+  "updatedAt": "2026-12-02T20:10:04.574Z",
   "mode": "rules",
   "resorts": {
     "krasnoe-ozero": [
@@ -17,16 +17,30 @@
     ],
     "zolotaya-dolina": [
       {
-        "id": "event.holiday",
-        "kind": "event",
-        "label": "Праздник",
-        "severity": "info",
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
         "sourceItemIds": [
           "zoldol-tg-921"
         ],
         "sourceUrl": "https://t.me/zoldoll/921",
         "eventDate": "2026-12-12",
         "expiresAt": "2026-12-12T20:59:59.999Z"
+      }
+    ],
+    "lazurnye-ozera": [
+      {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "lazurnye-vk-2551"
+        ],
+        "sourceUrl": "https://vk.com/wall-50634456_2551",
+        "eventDate": "2027-04-01",
+        "expiresAt": "2027-04-01T20:59:59.999Z"
       }
     ]
   }
