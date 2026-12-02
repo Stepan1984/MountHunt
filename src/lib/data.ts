@@ -1,4 +1,5 @@
 import { stripUrlsFromText } from './links'
+import { resolveBrushesStatus, resolveSlopesStatus, type SlopeSignal } from './card-tags'
 import type {
   CardTagsDocument,
   HoursSnapshot,
@@ -479,7 +480,7 @@ const CY = '[а-яёa-z]*'
 
 /**
  * Drop slope open/closed status prose that duplicates card badges
- * («Склоны открыты/закрыты»). Keep real schedule fragments.
+ * («Работает по расписанию» / «Склоны закрыты»). Keep real schedule fragments.
  */
 export function stripSlopeStatusFromCardHours(text: string): string {
   let t = text.trim()
@@ -894,49 +895,65 @@ const SLOPES_OPEN_IMPORTANT_IDS = new Set([
   'lazurnye-season-open',
 ])
 
-/**
- * Legacy closed signals from warn «Важное» / hours prose.
- * Prefer hours.slopesOpen when the scrape set it.
- */
-export function slopesClosedHint(
+/** News «склоны закрыты» (warn «Важное»); the newest signal wins over the scrape flag. */
+const NEWS_SLOPES_CLOSED_RE =
+  /склон[а-я]*\s+закрыт|закрыт[а-я]*\s+склон|сезон\s+закрыт|закрыт[а-я]*\s+до\s+сезон|трасс[а-я]*.{0,20}закрыт/i
+const NEWS_SLOPES_OPEN_RE = /склон[а-я]*\s+открыт|трасс[а-я]*\s+открыт|открыт[а-я]*\s+склон/i
+const SUMMARY_SLOPES_CLOSED_RE =
+  /сезон закрыт|склон\w*\s+закрыт|закрыты на летний|закрыты до сезона/i
+
+function timestampMs(iso: string | null | undefined): number {
+  return Date.parse(iso || '') || 0
+}
+
+/** Scrape flag (or closed summary) and news signals, each with its own time. */
+function slopeSignals(
   resortId: string,
   hours: HoursSnapshot | undefined,
   important: ImportantItem[],
-): string | null {
-  if (hours?.slopesOpen === false) return 'Склоны закрыты'
-  const warn = important.find(
-    (i) =>
-      i.resortId === resortId &&
-      i.severity === 'warn' &&
-      /закрыт|сезон закрыт|склоны закрыты/i.test(`${i.title} ${i.body ?? ''}`),
-  )
-  if (warn) return 'Склоны закрыты'
-  if (
-    hours?.summary &&
-    /сезон закрыт|склон\w*\s+закрыт|закрыты на летний|закрыты до сезона/i.test(hours.summary)
-  ) {
-    return 'Склоны закрыты'
+): SlopeSignal[] {
+  const signals: SlopeSignal[] = []
+  const scrapeTs = timestampMs(hours?.scrapedAt)
+  if (hours?.slopesOpen === true || hours?.slopesOpen === false) {
+    signals.push({ open: hours.slopesOpen, ts: scrapeTs })
+  } else if (hours?.summary && SUMMARY_SLOPES_CLOSED_RE.test(hours.summary)) {
+    signals.push({ open: false, ts: scrapeTs })
   }
-  return null
+  let closedTs = 0
+  let openTs = 0
+  for (const item of important) {
+    if (item.resortId !== resortId) continue
+    const ts = timestampMs(importantDateIso(item))
+    if (SLOPES_OPEN_IMPORTANT_IDS.has(item.id)) {
+      openTs = Math.max(openTs, ts)
+      continue
+    }
+    const text = `${item.title} ${item.body ?? ''}`
+    if (
+      item.severity === 'warn' &&
+      NEWS_SLOPES_CLOSED_RE.test(text) &&
+      !NEWS_SLOPES_OPEN_RE.test(text)
+    ) {
+      closedTs = Math.max(closedTs, ts)
+    }
+  }
+  if (closedTs) signals.push({ open: false, ts: closedTs })
+  if (openTs) signals.push({ open: true, ts: openTs })
+  return signals
 }
 
 /**
- * Active-card badge: «Склоны открыты» only with positive scrape/important signal.
- * Fail-soft — unknown / scrape miss → closed (never invent open).
+ * Active-card status: «Работает по расписанию» with a positive signal and no live
+ * partial restriction; «Склоны закрыты» from scrape or news. Unknown → closed
+ * (never invent open). Returns null when the status must be hidden.
  */
 export function slopesBadgeLabel(
   resortId: string,
   hours: HoursSnapshot | undefined,
   important: ImportantItem[],
-): 'Склоны открыты' | 'Склоны закрыты' {
-  if (hours?.slopesOpen === true) return 'Склоны открыты'
-  if (hours?.slopesOpen === false) return 'Склоны закрыты'
-  if (slopesClosedHint(resortId, hours, important)) return 'Склоны закрыты'
-  const openImportant = important.some(
-    (i) => i.resortId === resortId && SLOPES_OPEN_IMPORTANT_IDS.has(i.id),
-  )
-  if (openImportant) return 'Склоны открыты'
-  return 'Склоны закрыты'
+  restricted = false,
+): 'Работает по расписанию' | 'Склоны закрыты' | null {
+  return resolveSlopesStatus(slopeSignals(resortId, hours, important), restricted)
 }
 
 /** Resort has an in-page щётки / Jib Palace feature section. */
@@ -975,32 +992,23 @@ function brushesOpenFromText(text: string): boolean | null {
   return null
 }
 
+/** Scrape brush flag, else the hours summary text. Null when unknown. */
+function scrapeBrushesOpen(hours: HoursSnapshot | undefined): boolean | null {
+  if (hours?.brushesOpen === true) return true
+  if (hours?.brushesOpen === false) return false
+  return brushesOpenFromText(hours?.summary ?? '')
+}
+
 /**
- * Card/page brush badge for resorts that have щётки features only.
+ * Card/page brush badge for resorts that have щётки features only. The scrape
+ * flag and the live brush news (card-tags) compete by time; see resolveBrushesStatus.
  * Fail-soft unknown → «Щётки закрыты» (never invent open).
  */
 export function brushesBadgeLabel(
   resort: Resort,
   hours: HoursSnapshot | undefined,
-  important: ImportantItem[] = [],
+  news: { open: boolean; ts: number } | null = null,
 ): 'Щётки открыты' | 'Щётки закрыты' | null {
   if (resort.status !== 'active' || !resortHasBrushes(resort)) return null
-  if (hours?.brushesOpen === true) return 'Щётки открыты'
-  if (hours?.brushesOpen === false) return 'Щётки закрыты'
-
-  const fromSummary = brushesOpenFromText(hours?.summary ?? '')
-  if (fromSummary === true) return 'Щётки открыты'
-  if (fromSummary === false) return 'Щётки закрыты'
-
-  const items = important.filter((i) => i.resortId === resort.id)
-  let sawClosed = false
-  for (const item of items) {
-    const signal = brushesOpenFromText(`${item.title} ${item.body ?? ''}`)
-    if (signal === true) return 'Щётки открыты'
-    if (signal === false) sawClosed = true
-  }
-  if (sawClosed) return 'Щётки закрыты'
-
-  // Honest fallback: no positive open signal → closed (do not invent open).
-  return 'Щётки закрыты'
+  return resolveBrushesStatus(scrapeBrushesOpen(hours), timestampMs(hours?.scrapedAt), news)
 }

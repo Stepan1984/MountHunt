@@ -719,6 +719,37 @@ main {
   white-space: pre-line;
 }
 
+/* Live partial restrictions above the hours table: same warn palette as .badge--warn. */
+.resort-restrictions__list {
+  list-style: none;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.resort-restrictions__item {
+  min-width: 0;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius);
+  border: 1px solid rgba(166, 107, 43, 0.28);
+  background: rgba(166, 107, 43, 0.1);
+  color: var(--graphite);
+  overflow-wrap: anywhere;
+}
+
+.resort-restrictions__item p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.resort-restrictions__source {
+  display: inline-block;
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;

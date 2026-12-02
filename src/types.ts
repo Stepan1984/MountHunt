@@ -65,7 +65,7 @@ export type HoursSnapshot = {
   status: 'ok' | 'partial' | 'failed' | 'pending'
   /**
    * Alpine slopes open/closed from scrape detectors.
-   * true → badge «Склоны открыты»; false/omit → do not invent open
+   * true → status «Работает по расписанию»; false/omit → do not invent open
    * (щётки / подушка are not alpine — stay in summary / brushesOpen).
    */
   slopesOpen?: boolean
@@ -183,7 +183,7 @@ export type Meta = {
 }
 
 /** Fixed-taxonomy news badge from public/data/card-tags.json. */
-export type CardTagKind = 'warning' | 'closure' | 'event'
+export type CardTagKind = 'warning' | 'closure' | 'status'
 
 export type CardTag = {
   id: string

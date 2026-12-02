@@ -9,14 +9,19 @@
  * - No season tags: season start/open already has a dedicated badge
  *   (season-open-badge.mjs); duplicating it on the card adds noise.
  * - Expiry follows the source date, not a rolling TTL:
- *     event tag   → end of the event day (MSK) from the text, else publication day
- *     warn/closure→ end of the publication day (MSK)
- *   An item without publishedAt contributes only dated event tags; an undated
- *   warning is skipped (the scrape stamp is not a publication date).
- * - A dated opening post supersedes earlier warn/closure signals.
+ *     restriction.partial → end of the event day (MSK) from the text, else publication day
+ *     closure / brushes   → end of the publication day (MSK)
+ *   An item without publishedAt contributes only dated restrictions; an undated
+ *   item is skipped (the scrape stamp is not a publication date).
+ * - A dated opening post supersedes earlier closure / undated restriction
+ *   signals. Brush state is independent of opening posts.
+ * - Brush tags exist only for resorts with brush features (one newest state).
  */
 
-/** Fixed badge copy. `id` is stable; `label` is the only Ru UI copy. */
+/**
+ * Fixed badge copy. `id` is stable; `label` is the only Ru UI copy.
+ * `eventDated`: the tag expires at the event date from the text, else at publication day.
+ */
 export const CARD_TAG_CATALOG = Object.freeze({
   'closure.until_season': {
     id: 'closure.until_season',
@@ -25,65 +30,34 @@ export const CARD_TAG_CATALOG = Object.freeze({
     severity: 'warn',
     priority: 10,
   },
-  'warning.postponed': {
-    id: 'warning.postponed',
-    kind: 'warning',
-    label: 'Открытие перенесено',
-    severity: 'warn',
+  'brushes.open': {
+    id: 'brushes.open',
+    kind: 'status',
+    label: 'Щётки открыты',
+    severity: 'info',
     priority: 20,
   },
-  'closure.slopes': {
-    id: 'closure.slopes',
-    kind: 'closure',
-    label: 'Склоны закрыты',
+  'brushes.closed': {
+    id: 'brushes.closed',
+    kind: 'status',
+    label: 'Щётки закрыты',
     severity: 'warn',
-    priority: 30,
+    priority: 21,
   },
-  'warning.weather': {
-    id: 'warning.weather',
-    kind: 'warning',
-    label: 'Погодные ограничения',
-    severity: 'warn',
-    priority: 40,
-  },
-  'warning.lift': {
-    id: 'warning.lift',
-    kind: 'warning',
-    label: 'Подъёмник закрыт',
-    severity: 'warn',
-    priority: 50,
-  },
-  'warning.partial': {
-    id: 'warning.partial',
+  'restriction.partial': {
+    id: 'restriction.partial',
     kind: 'warning',
     label: 'Частичное ограничение',
     severity: 'warn',
-    priority: 60,
-  },
-  'event.competition': {
-    id: 'event.competition',
-    kind: 'event',
-    label: 'Соревнования',
-    severity: 'info',
-    priority: 70,
-  },
-  'event.festival': {
-    id: 'event.festival',
-    kind: 'event',
-    label: 'Фестиваль',
-    severity: 'info',
-    priority: 80,
-  },
-  'event.holiday': {
-    id: 'event.holiday',
-    kind: 'event',
-    label: 'Праздник',
-    severity: 'info',
-    priority: 90,
+    priority: 30,
+    eventDated: true,
   },
 })
 
-/** Keep home cards compact: existing UI already shows slopes / brushes / season. */
+/**
+ * Card news tags per resort. Closure is exclusive, brushes are one newest
+ * state and restriction is one merged id, so a resort gets at most 2 here.
+ */
 export const CARD_TAGS_MAX_PER_RESORT = 2
 
 const MSK_TZ = 'Europe/Moscow'
@@ -126,13 +100,13 @@ const PAST_RE = /прош[её]л|прошли|прошла|итоги|позд�
 /** Non-visitor posts: hiring, vacancies, internal news. */
 const NO_TAG_RE = /приглашаем\s+в\s+команду|ваканси|резюме|собеседован/
 
-const POSTPONED_RE =
-  /перенос[а-я]*.{0,40}неопределен|на\s+неопределенн[а-я]*\s+срок|отложен[а-я]*\s+на\s+неопределен|открытие\s+перенесено|перенос\s+открытия/
 const UNTIL_SEASON_RE =
   /закрыт[а-я]*.{0,40}до\s+сезон|до\s+сезон[а-я]*.{0,20}закрыт|сезон\s+закрыт|склон[а-я]*.{0,30}закрыт[а-я]*\s+до\s+сезон/
-const SLOPES_CLOSED_RE =
-  /склон[а-я]*\s+закрыт|закрыт[а-я]*\s+склон|трасс[а-я]*.{0,20}закрыт/
-const SLOPES_OPEN_RE = /склон[а-я]*\s+открыт|трасс[а-я]*\s+открыт|открыт[а-я]*\s+склон/
+const BRUSH_RE = /щетк|джиб[\s-]*палас|jib\s*palace/
+const BRUSH_CLOSED_RE =
+  /(?:джиб[\s-]*палас|jib\s*palace|щетк\w*)[^.!?\n]{0,40}(?:не\s+работа|закрыт)|не\s+работа[^.!?\n]{0,40}(?:джиб[\s-]*палас|jib\s*palace|щетк)/
+const BRUSH_OPEN_RE =
+  /(?:открыл\w*|открыт\w*)[^.!?\n]{0,40}(?:джиб|щетк)|(?:джиб|щетк)\w*[^.!?\n]{0,40}(?:работа|открыт|открыл)/
 const LIFT_CLOSED_RE =
   /подъемник[а-я]*(?:\s*№?\s*\d+)?\s*(?:закрыт|не\s+работа)|(?:кресел|ленточн|бугельн)[а-я]*\s+подъемник[а-я]*\s*(?:закрыт|не\s+работа)/
 const WEATHER_RE =
@@ -332,21 +306,33 @@ export function classifyItem(item, resortId) {
   const ids = []
 
   const closedUntilSeason = UNTIL_SEASON_RE.test(t)
-  if (POSTPONED_RE.test(t)) ids.push('warning.postponed')
   if (closedUntilSeason) ids.push('closure.until_season')
-  else if (SLOPES_CLOSED_RE.test(t) && !SLOPES_OPEN_RE.test(t)) ids.push('closure.slopes')
 
-  if (WEATHER_RE.test(t)) ids.push('warning.weather')
-  if (!closedUntilSeason && LIFT_CLOSED_RE.test(t)) ids.push('warning.lift')
-  if (PARTIAL_RE.test(t)) ids.push('warning.partial')
-
+  let restricted = WEATHER_RE.test(t) || PARTIAL_RE.test(t)
+  if (!closedUntilSeason && LIFT_CLOSED_RE.test(t)) restricted = true
   if (!CONTEST_RE.test(t) && !PAST_RE.test(t)) {
-    if (FESTIVAL_RE.test(t)) ids.push('event.festival')
-    else if (HOLIDAY_RE.test(t)) ids.push('event.holiday')
-    else if (COMPETITION_RE.test(t) && SKI_CONTEXT_RE.test(t)) ids.push('event.competition')
+    if (FESTIVAL_RE.test(t) || HOLIDAY_RE.test(t)) restricted = true
+    else if (COMPETITION_RE.test(t) && SKI_CONTEXT_RE.test(t)) restricted = true
+  }
+  if (restricted) ids.push('restriction.partial')
+
+  if (BRUSH_RE.test(t)) {
+    if (BRUSH_CLOSED_RE.test(t)) ids.push('brushes.closed')
+    else if (BRUSH_OPEN_RE.test(t)) ids.push('brushes.open')
   }
 
   return [...new Set(ids)].filter(isKnownCardTagId)
+}
+
+/**
+ * Resort has щётки / Jib Palace features (same rule as the client helper).
+ * @param {{ features?: { id?: string, title?: string, summary?: string }[] } | null | undefined} resort
+ * @returns {boolean}
+ */
+export function resortHasBrushes(resort) {
+  return (resort?.features ?? []).some((f) =>
+    /щ[её]тк|джиб|jib\s*palace|brushes/i.test(`${f?.id ?? ''} ${f?.title ?? ''} ${f?.summary ?? ''}`),
+  )
 }
 
 /**
@@ -354,9 +340,10 @@ export function classifyItem(item, resortId) {
  * @param {string} resortId
  * @param {object[]} items important.json items
  * @param {Date} [now]
+ * @param {{ brushes?: boolean }} [options] brushes: resort has щётки features
  * @returns {object[]}
  */
-export function buildResortTags(resortId, items, now = new Date()) {
+export function buildResortTags(resortId, items, now = new Date(), options = {}) {
   if (!resortId || !Array.isArray(items)) return []
   const nowMs = now.getTime()
   const relevant = items.filter((item) => item && item.resortId === resortId)
@@ -387,14 +374,18 @@ export function buildResortTags(resortId, items, now = new Date()) {
 
     for (const id of ids) {
       const meta = CARD_TAG_CATALOG[id]
-      const isEvent = meta.kind === 'event'
-      const baseYmd = isEvent ? eventYmd || publishedYmd : publishedYmd
+      if (meta.kind === 'status' && !options.brushes) continue
+      const dated = Boolean(meta.eventDated && eventYmd)
+      const baseYmd = dated ? eventYmd : publishedYmd
       if (!baseYmd) continue
 
       const expiresAt = endOfMskDay(baseYmd)
       if (!expiresAt || Date.parse(expiresAt) <= nowMs) continue
 
-      if (meta.kind !== 'event' && openedAt > sourceTs) continue
+      // A dated event notice keeps its own date; warnings and closures are
+      // superseded by a later opening post. Brush state is independent.
+      const supersedable = meta.kind === 'closure' || (meta.kind === 'warning' && !dated)
+      if (supersedable && openedAt > sourceTs) continue
 
       candidates.push({
         sourceTs,
@@ -405,7 +396,7 @@ export function buildResortTags(resortId, items, now = new Date()) {
           severity: meta.severity,
           sourceItemIds: item.id ? [item.id] : [],
           ...(item.sourceUrl ? { sourceUrl: item.sourceUrl } : {}),
-          ...(isEvent && eventYmd ? { eventDate: eventYmd } : {}),
+          ...(dated ? { eventDate: eventYmd } : {}),
           expiresAt,
         },
       })
@@ -419,7 +410,14 @@ export function buildResortTags(resortId, items, now = new Date()) {
     if (!prev || candidate.sourceTs >= prev.sourceTs) newest.set(candidate.tag.id, candidate)
   }
 
-  let tags = [...newest.values()].map((c) => c.tag)
+  // One brush state per resort: the most recent of open / closed wins.
+  const brushWinner = [...newest.values()]
+    .filter((c) => c.tag.kind === 'status')
+    .sort((a, b) => b.sourceTs - a.sourceTs)[0]
+
+  let tags = [...newest.values()]
+    .filter((c) => c.tag.kind !== 'status' || c === brushWinner)
+    .map((c) => c.tag)
   // «Закрыто до сезона» is the dominant state — no extra warning noise on the card.
   if (tags.some((tag) => tag.id === 'closure.until_season')) {
     tags = tags.filter((tag) => tag.id === 'closure.until_season')
@@ -437,7 +435,7 @@ export function buildResortTags(resortId, items, now = new Date()) {
  * Build the whole public/data/card-tags.json document.
  * @param {{
  *   important?: object[],
- *   resorts?: { id?: string, status?: string }[],
+ *   resorts?: { id?: string, status?: string, features?: object[] }[],
  *   now?: Date,
  * }} [input]
  */
@@ -447,15 +445,15 @@ export function buildCardTagsDocument(input = {}) {
 
   // Only resorts explicitly marked active get badges. A missing/unreadable
   // resorts.json must not promote unclear/closed resorts (fail-soft = fewer badges).
-  const activeIds = (Array.isArray(input.resorts) ? input.resorts : [])
-    .filter((r) => r?.id && r.status === 'active')
-    .map((r) => r.id)
+  const activeResorts = (Array.isArray(input.resorts) ? input.resorts : []).filter(
+    (r) => r?.id && r.status === 'active',
+  )
 
   /** @type {Record<string, object[]>} */
   const resorts = {}
-  for (const resortId of activeIds) {
-    const tags = buildResortTags(resortId, items, now)
-    if (tags.length) resorts[resortId] = tags
+  for (const resort of activeResorts) {
+    const tags = buildResortTags(resort.id, items, now, { brushes: resortHasBrushes(resort) })
+    if (tags.length) resorts[resort.id] = tags
   }
 
   return {

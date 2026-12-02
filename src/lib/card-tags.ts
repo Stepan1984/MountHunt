@@ -1,4 +1,4 @@
-import type { CardTag, CardTagsDocument } from '../types'
+import type { CardTag, CardTagsDocument, ImportantItem } from '../types'
 
 /**
  * Live resort card badges from public/data/card-tags.json (scrape/CI written).
@@ -39,8 +39,64 @@ export function liveCardTags(
 }
 
 /** CSS modifier for a card badge (all warnings/closures share one style). */
-export function cardTagBadgeClass(tag: Pick<CardTag, 'kind'>): string {
-  return tag.kind === 'event' ? 'badge badge--event' : 'badge badge--warn'
+export function cardTagBadgeClass(tag: Pick<CardTag, 'id' | 'kind'>): string {
+  if (tag.kind === 'status' && tag.id === 'brushes.open') return 'badge badge--open'
+  return 'badge badge--warn'
+}
+
+export type BrushesLabel = 'Щётки открыты' | 'Щётки закрыты'
+
+/** Newest live brush news as a time-stamped open/closed signal (publication time, ms). */
+export function liveBrushNews(
+  tags: CardTag[] | null | undefined,
+  important: ImportantItem[] = [],
+): { open: boolean; ts: number } | null {
+  let best: { open: boolean; ts: number } | null = null
+  for (const tag of tags ?? []) {
+    if (tag.id !== 'brushes.open' && tag.id !== 'brushes.closed') continue
+    const source = important.find((item) => item.id === tag.sourceItemIds?.[0])
+    const ts = Date.parse(source?.publishedAt || '') || 0
+    if (!best || ts > best.ts) best = { open: tag.id === 'brushes.open', ts }
+  }
+  return best
+}
+
+/**
+ * Brush badge from the scrape flag and live news: the more recent source wins.
+ * News beats scrape only when it is strictly newer; scrape wins ties. With no
+ * scrape flag, news decides; with neither, the honest fallback is closed.
+ */
+export function resolveBrushesStatus(
+  scrapeOpen: boolean | null,
+  scrapeTs: number,
+  news: { open: boolean; ts: number } | null,
+): BrushesLabel {
+  if (news && (scrapeOpen === null || news.ts > scrapeTs)) {
+    return news.open ? 'Щётки открыты' : 'Щётки закрыты'
+  }
+  return scrapeOpen === true ? 'Щётки открыты' : 'Щётки закрыты'
+}
+
+export type SlopeSignal = { open: boolean; ts: number }
+
+export type SlopesLabel = 'Работает по расписанию' | 'Склоны закрыты'
+
+/**
+ * Slopes status from all known signals (scrape first, then news). The newest
+ * signal wins; ties keep the scrape. A live partial restriction hides the
+ * «Работает по расписанию» status, but never produces «Склоны закрыты».
+ * Returns null when the status should be hidden.
+ */
+export function resolveSlopesStatus(
+  signals: SlopeSignal[],
+  restricted: boolean,
+): SlopesLabel | null {
+  let winner: SlopeSignal | null = null
+  for (const signal of signals) {
+    if (!winner || signal.ts > winner.ts) winner = signal
+  }
+  if (!winner || !winner.open) return 'Склоны закрыты'
+  return restricted ? null : 'Работает по расписанию'
 }
 
 /**

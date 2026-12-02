@@ -9,6 +9,7 @@ import { describe, it } from 'node:test'
 import {
   buildCardTagsDocument,
   buildResortTags,
+  CARD_TAG_CATALOG,
   CARD_TAGS_MAX_PER_RESORT,
   classifyItem,
   endOfMskDay,
@@ -38,22 +39,20 @@ function item(id) {
 }
 
 describe('card-tags rules', () => {
-  it('classifies closure, warnings and events from news text', () => {
+  it('classifies closure and restrictions from news text', () => {
     assert.deepEqual(classifyItem(item('krasnoe-closed'), 'krasnoe-ozero'), [
       'closure.until_season',
     ])
-    assert.ok(
-      classifyItem(item('krasnoe-weather'), 'krasnoe-ozero').includes('warning.weather'),
-    )
-    assert.ok(
-      classifyItem(item('krasnoe-weather'), 'krasnoe-ozero').includes('warning.partial'),
-    )
-    assert.deepEqual(classifyItem(item('okhta-lift'), 'okhta-park'), ['warning.lift'])
-    assert.deepEqual(classifyItem(item('festival-range'), 'puhtolova-gora'), [
-      'event.festival',
+    assert.deepEqual(classifyItem(item('krasnoe-weather'), 'krasnoe-ozero'), [
+      'restriction.partial',
     ])
-    assert.deepEqual(classifyItem(item('competition-ski'), 'snezhny'), [
-      'event.competition',
+    assert.deepEqual(classifyItem(item('okhta-lift'), 'okhta-park'), ['restriction.partial'])
+    assert.deepEqual(classifyItem(item('festival-range'), 'puhtolova-gora'), [
+      'restriction.partial',
+    ])
+    assert.deepEqual(classifyItem(item('competition-ski'), 'snezhny'), ['restriction.partial'])
+    assert.deepEqual(classifyItem(item('zolotaya-holiday'), 'zolotaya-dolina'), [
+      'restriction.partial',
     ])
   })
 
@@ -61,6 +60,27 @@ describe('card-tags rules', () => {
     assert.deepEqual(classifyItem(item('contest-guard'), 'krasnoe-ozero'), [])
     assert.deepEqual(classifyItem(item('yukki-dictation'), 'yukki'), [])
     assert.deepEqual(classifyItem(item('igora-season'), 'igora'), [])
+  })
+
+  it('uses only the agreed catalog and never emits retired ids', () => {
+    assert.deepEqual(Object.keys(CARD_TAG_CATALOG).sort(), [
+      'brushes.closed',
+      'brushes.open',
+      'closure.until_season',
+      'restriction.partial',
+    ])
+    const retired = [
+      'warning.postponed',
+      'warning.partial',
+      'warning.lift',
+      'warning.weather',
+      'closure.slopes',
+      'event.competition',
+      'event.festival',
+      'event.holiday',
+    ]
+    const emitted = news.flatMap((n) => classifyItem(n, n.resortId))
+    for (const id of retired) assert.ok(!emitted.includes(id), id)
   })
 
   it('never emits season tags (season badge is rendered separately)', () => {
@@ -115,15 +135,15 @@ describe('card-tags expiry', () => {
     assert.equal(parseEventYmd('с 30 декабря до 2 января', '2026-12-20T10:00:00Z'), '2027-01-02')
   })
 
-  it('expires a tag at the end of the event day in Moscow time', () => {
+  it('expires a dated restriction at the end of the event day in Moscow time', () => {
     assert.equal(endOfMskDay('2026-12-12'), '2026-12-12T20:59:59.999Z')
     const live = buildResortTags('zolotaya-dolina', news, new Date('2026-12-12T23:59:00+03:00'))
-    assert.ok(live.some((t) => t.id === 'event.holiday'))
+    assert.ok(live.some((t) => t.id === 'restriction.partial'))
     const gone = buildResortTags('zolotaya-dolina', news, new Date('2026-12-13T00:00:00+03:00'))
     assert.deepEqual(gone, [])
   })
 
-  it('expires a warning at the end of its publication day in Moscow time', () => {
+  it('expires an undated restriction at the end of its publication day in Moscow time', () => {
     const live = buildResortTags('krasnoe-ozero', [item('krasnoe-weather')], new Date('2026-11-27T22:00:00+03:00'))
     assert.ok(live.length > 0)
     const gone = buildResortTags('krasnoe-ozero', [item('krasnoe-weather')], new Date('2026-11-28T00:00:00+03:00'))
@@ -143,7 +163,7 @@ describe('card-tags expiry', () => {
 })
 
 describe('card-tags merge', () => {
-  it('drops an earlier warning once a newer opening post is live', () => {
+  it('drops an earlier restriction once a newer opening post is live', () => {
     const base = {
       resortId: 'okhta-park',
       updatedAt: '2026-12-02T06:00:00Z',
@@ -159,20 +179,47 @@ describe('card-tags merge', () => {
     }
 
     const before = buildResortTags('okhta-park', [closed], new Date('2026-12-02T09:00:00Z'))
-    assert.ok(before.some((t) => t.id === 'warning.weather'))
+    assert.ok(before.some((t) => t.id === 'restriction.partial'))
 
     const after = buildResortTags('okhta-park', [closed, open], new Date('2026-12-02T09:00:00Z'))
     assert.deepEqual(after, [])
 
     const early = buildResortTags('okhta-park', [closed, open], new Date('2026-12-02T06:30:00Z'))
-    assert.ok(early.some((t) => t.id === 'warning.weather'))
+    assert.ok(early.some((t) => t.id === 'restriction.partial'))
+  })
+
+  it('keeps a dated event notice after a later opening post', () => {
+    const festival = {
+      id: 'fest',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: фестиваль',
+      body: 'Фестиваль пройдёт 20 декабря.',
+      severity: 'info',
+      updatedAt: '2026-12-01T10:00:00Z',
+      publishedAt: '2026-12-01T10:00:00Z',
+    }
+    const open = {
+      id: 'open-post',
+      resortId: 'okhta-park',
+      title: 'Склоны открыты',
+      body: 'Работаем.',
+      severity: 'info',
+      updatedAt: '2026-12-02T09:00:00Z',
+      publishedAt: '2026-12-02T09:00:00Z',
+    }
+    const tags = buildResortTags('okhta-park', [festival, open], new Date('2026-12-02T10:00:00Z'))
+    assert.deepEqual(
+      tags.map((t) => t.id),
+      ['restriction.partial'],
+    )
   })
 
   it('keeps only «Закрыто до сезона» when that state is present', () => {
     const tags = buildResortTags(
       'krasnoe-ozero',
-      [item('krasnoe-closed')],
-      new Date('2026-12-01T12:00:00+03:00'),
+      [item('krasnoe-closed'), item('krasnoe-weather')],
+      new Date('2026-11-27T12:00:00+03:00'),
+      { brushes: true },
     )
     assert.deepEqual(
       tags.map((t) => t.id),
@@ -180,7 +227,7 @@ describe('card-tags merge', () => {
     )
   })
 
-  it('caps badges by priority and keeps the card compact', () => {
+  it('keeps at most one restriction and the newest brush state', () => {
     const multi = {
       id: 'multi',
       resortId: 'okhta-park',
@@ -190,11 +237,98 @@ describe('card-tags merge', () => {
       updatedAt: '2026-12-02T06:00:00Z',
       publishedAt: '2026-12-02T06:00:00Z',
     }
-    const tags = buildResortTags('okhta-park', [multi], new Date('2026-12-02T09:00:00Z'))
-    assert.equal(tags.length, CARD_TAGS_MAX_PER_RESORT)
+    const plain = buildResortTags('okhta-park', [multi], new Date('2026-12-02T09:00:00Z'))
+    assert.deepEqual(
+      plain.map((t) => t.id),
+      ['restriction.partial'],
+    )
+
+    const brush = brushItem('b-closed', 'Щётки закрыты', '2026-12-02T06:00:00Z')
+    const dropMulti = { ...multi, id: 'multi-drop', resortId: 'drop-park' }
+    const both = buildResortTags('drop-park', [dropMulti, brush], new Date('2026-12-02T09:00:00Z'), {
+      brushes: true,
+    })
+    assert.ok(both.length <= CARD_TAGS_MAX_PER_RESORT)
+    assert.equal(CARD_TAGS_MAX_PER_RESORT, 2)
+    assert.deepEqual(
+      both.map((t) => t.id),
+      ['brushes.closed', 'restriction.partial'],
+    )
+  })
+})
+
+/**
+ * @param {string} id
+ * @param {string} title
+ * @param {string} publishedAt
+ */
+function brushItem(id, title, publishedAt) {
+  return {
+    id,
+    resortId: 'drop-park',
+    title,
+    body: '',
+    severity: 'info',
+    updatedAt: publishedAt,
+    publishedAt,
+  }
+}
+
+describe('card-tags brushes', () => {
+  it('classifies brush open and closed news', () => {
+    assert.deepEqual(
+      classifyItem(brushItem('b1', 'Щётки открыты', '2026-12-02T08:00:00Z'), 'drop-park'),
+      ['brushes.open'],
+    )
+    assert.deepEqual(
+      classifyItem(brushItem('b2', 'Джиб-палас не работает', '2026-12-02T08:00:00Z'), 'drop-park'),
+      ['brushes.closed'],
+    )
+    assert.deepEqual(
+      classifyItem(brushItem('b3', 'Щётки закрыты на ремонт', '2026-12-02T08:00:00Z'), 'drop-park'),
+      ['brushes.closed'],
+    )
+  })
+
+  it('emits brush tags only for resorts with brush features, newest state only', () => {
+    const now = new Date('2026-12-02T12:00:00Z')
+    const items = [
+      brushItem('b-open', 'Щётки открыты', '2026-12-02T08:00:00Z'),
+      brushItem('b-closed', 'Щётки закрыты', '2026-12-02T09:00:00Z'),
+    ]
+    assert.deepEqual(buildResortTags('drop-park', items, now), [])
+
+    const tags = buildResortTags('drop-park', items, now, { brushes: true })
     assert.deepEqual(
       tags.map((t) => t.id),
-      ['closure.slopes', 'warning.weather'],
+      ['brushes.closed'],
+    )
+    assert.equal(tags[0].kind, 'status')
+    assert.deepEqual(tags[0].sourceItemIds, ['b-closed'])
+    assert.equal(tags[0].expiresAt, '2026-12-02T20:59:59.999Z')
+  })
+
+  it('a later «склоны открыты» post does not clear brush state', () => {
+    const tags = buildResortTags(
+      'drop-park',
+      [
+        brushItem('b-closed', 'Щётки закрыты', '2026-12-02T08:00:00Z'),
+        {
+          id: 'open-post',
+          resortId: 'drop-park',
+          title: 'Склоны открыты',
+          body: 'Работаем.',
+          severity: 'info',
+          updatedAt: '2026-12-02T09:00:00Z',
+          publishedAt: '2026-12-02T09:00:00Z',
+        },
+      ],
+      new Date('2026-12-02T12:00:00Z'),
+      { brushes: true },
+    )
+    assert.deepEqual(
+      tags.map((t) => t.id),
+      ['brushes.closed'],
     )
   })
 })
@@ -239,6 +373,32 @@ describe('card-tags safety', () => {
     )
   })
 
+  it('reads brush features from resorts.json as the server gate', () => {
+    const important = [brushItem('b-closed', 'Щётки закрыты', '2026-12-02T08:00:00Z')]
+    const now = new Date('2026-12-02T12:00:00Z')
+    const withBrushes = buildCardTagsDocument({
+      important,
+      resorts: [
+        {
+          id: 'drop-park',
+          status: 'active',
+          features: [{ id: 'brushes', title: 'Щётки и джиб-палас', summary: '' }],
+        },
+      ],
+      now,
+    })
+    assert.deepEqual(
+      withBrushes.resorts['drop-park'].map((t) => t.id),
+      ['brushes.closed'],
+    )
+    const plain = buildCardTagsDocument({
+      important,
+      resorts: [{ id: 'drop-park', status: 'active' }],
+      now,
+    })
+    assert.equal(plain.resorts['drop-park'], undefined)
+  })
+
   it('is idempotent when the visible tags do not change', () => {
     const now = new Date('2026-12-02T10:00:00+03:00')
     const later = new Date('2026-12-02T11:00:00+03:00')
@@ -256,21 +416,21 @@ describe('card-tags document', () => {
     const doc = buildCardTagsDocument({ important: news, resorts, now })
     assert.equal(doc.mode, 'rules')
     assert.equal(doc.updatedAt, now.toISOString())
-    assert.ok(doc.resorts['zolotaya-dolina'].some((t) => t.id === 'event.holiday'))
-    assert.ok(doc.resorts['okhta-park'].some((t) => t.id === 'warning.lift'))
-    assert.ok(doc.resorts['snezhny'].some((t) => t.id === 'event.competition'))
+    assert.ok(doc.resorts['zolotaya-dolina'].some((t) => t.id === 'restriction.partial'))
+    assert.ok(doc.resorts['okhta-park'].some((t) => t.id === 'restriction.partial'))
+    assert.ok(doc.resorts['snezhny'].some((t) => t.id === 'restriction.partial'))
     assert.equal(doc.resorts['krasnoe-ozero'], undefined)
     assert.equal(doc.resorts['orekhovo'], undefined)
   })
 
   it('writes source ids, urls and nullable event dates', () => {
     const doc = buildCardTagsDocument({ important: news, resorts, now })
-    const holiday = doc.resorts['zolotaya-dolina'].find((t) => t.id === 'event.holiday')
+    const holiday = doc.resorts['zolotaya-dolina'].find((t) => t.id === 'restriction.partial')
     assert.deepEqual(holiday.sourceItemIds, ['zolotaya-holiday'])
     assert.equal(holiday.eventDate, '2026-12-12')
     assert.equal(holiday.expiresAt, '2026-12-12T20:59:59.999Z')
 
-    const lift = doc.resorts['okhta-park'].find((t) => t.id === 'warning.lift')
+    const lift = doc.resorts['okhta-park'].find((t) => t.id === 'restriction.partial')
     assert.equal(lift.eventDate, undefined)
     assert.equal(lift.expiresAt, '2026-12-02T20:59:59.999Z')
   })

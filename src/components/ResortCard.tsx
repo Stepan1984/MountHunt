@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { cardTagBadgeClass, liveCardTags } from '../lib/card-tags'
+import { cardTagBadgeClass, liveBrushNews, liveCardTags } from '../lib/card-tags'
 import { useCardTagClock } from '../lib/use-card-tag-clock'
 import {
   brushesBadgeLabel,
@@ -31,30 +31,25 @@ export function ResortCard({
   const tagClock = useCardTagClock(cardTags, resort.id)
   const rawNewsTags = !inactive ? liveCardTags(cardTags, resort.id, tagClock) : []
   const newsUntilSeason = rawNewsTags.some((tag) => tag.id === 'closure.until_season')
-  const newsSlopesClosed = rawNewsTags.some((tag) => tag.id === 'closure.slopes')
-  // Slope open/closed badges only on active resorts; дикие/закрытые — no status badges.
-  // A live news closure wins over a stale scrape signal: «Склоны открыты» must not
-  // appear next to «Склоны закрыты» / «Закрыто до сезона».
-  const badge = !inactive
-    ? newsUntilSeason
-      ? null
-      : newsSlopesClosed
-        ? 'Склоны закрыты'
-        : slopesBadgeLabel(resort.id, h, important)
-    : null
+  const restricted = rawNewsTags.some((tag) => tag.id === 'restriction.partial')
+  // Slope status only on active resorts; «Закрыто до сезона» hides every other status.
+  const badge =
+    !inactive && !newsUntilSeason
+      ? slopesBadgeLabel(resort.id, h, important, restricted)
+      : null
   const closed = badge === 'Склоны закрыты' || newsUntilSeason
-  // Brush tags only for resorts with щётки features (Drop Park, Красное озеро, …).
-  const brushBadge = !inactive ? brushesBadgeLabel(resort, h, important) : null
+  // Brush state: scrape flag vs live brush news, whichever is newer (see resolveBrushesStatus).
+  const brushBadge =
+    !inactive && !newsUntilSeason
+      ? brushesBadgeLabel(resort, h, liveBrushNews(rawNewsTags, important))
+      : null
   const brushesClosed = brushBadge === 'Щётки закрыты'
   // Future season start from scraped news (hide once the date has passed, MSK).
-  // A postponed/closed-until-season signal contradicts an old opening date.
-  const seasonConflict = rawNewsTags.some(
-    (tag) => tag.id === 'warning.postponed' || tag.id === 'closure.until_season',
-  )
+  // A closed-until-season signal contradicts an old opening date.
   const seasonBadge =
-    !inactive && !seasonConflict ? seasonOpenBadgeLabel(resort.id, important) : null
-  // «Склоны закрыты» is already covered by the slope badge — do not print it twice.
-  const newsTags = rawNewsTags.filter((tag) => tag.id !== 'closure.slopes')
+    !inactive && !newsUntilSeason ? seasonOpenBadgeLabel(resort.id, important) : null
+  // Brush state is shown by the brush badge, not as a news tag.
+  const newsTags = rawNewsTags.filter((tag) => tag.kind !== 'status')
   // One ordered badge list: status, brush, season, news. The card shows at most
   // three, so the stacked column stays compact on narrow screens.
   const cardBadges = [
