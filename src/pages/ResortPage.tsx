@@ -5,6 +5,7 @@ import { ExternalLink, LinkedText } from '../components/LinkedText'
 import { ResortMap } from '../components/ResortMap'
 import { SkipassTables } from '../components/SkipassTables'
 import { WebcamSection } from '../components/WebcamPlayer'
+import { liveBrushNews, liveCardTags } from '../lib/card-tags'
 import {
   brushesBadgeLabel,
   cardNewsHoursText,
@@ -15,14 +16,17 @@ import {
   hoursPeriodDisplayValue,
   localizePublicText,
   pricesFor,
+  publicImportantBody,
   publicPriceNote,
   resortAddressQuery,
   scrapeStatusLabel,
   slopesBadgeLabel,
   yandexMapsUrl,
 } from '../lib/data'
-import { linkLabelForUrl, sameExternalUrl } from '../lib/links'
+import { linkLabelForUrl, newsSourceLabel, sameExternalUrl } from '../lib/links'
+import { restrictionExcerpt, restrictionNewsItems } from '../lib/restriction-notes'
 import { resolveWebcamPlayers, webcamExternalLink } from '../lib/webcam'
+import { useCardTagClock } from '../lib/use-card-tag-clock'
 import type { SiteData } from '../types'
 
 const PRICE_PREVIEW = 8
@@ -40,6 +44,7 @@ export function ResortPage({ data }: { data: SiteData }) {
   const { id } = useParams()
   const resort = data.resorts.find((r) => r.id === id)
   const [showAllPrices, setShowAllPrices] = useState(false)
+  const tagClock = useCardTagClock(data.cardTags, id ?? '')
 
   function formatRub(price: number | null | undefined): string {
     if (price == null) return '—'
@@ -102,12 +107,15 @@ export function ResortPage({ data }: { data: SiteData }) {
     : (effectiveHoursLead ??
       (hours?.periods?.length || newsHoursExtra ? null : 'Нет данных'))
   const hoursTableRows = inactive ? null : formatHoursTablePeriods(hours?.periods)
+  const liveTags = !inactive ? liveCardTags(data.cardTags, resort.id, tagClock) : []
+  const restricted = liveTags.some((tag) => tag.id === 'restriction.partial')
+  const restrictionNotes = restrictionNewsItems(liveTags, data.important, resort.id)
   // Slope badges only for active resorts; inactive detail pages show none.
-  const badge = !inactive ? slopesBadgeLabel(resort.id, hours, data.important) : null
+  const badge = !inactive ? slopesBadgeLabel(resort.id, hours, data.important, restricted) : null
   const closed = badge === 'Склоны закрыты'
   // Brush tags only when the resort has щётки features.
   const brushBadge = !inactive
-    ? brushesBadgeLabel(resort, hours, data.important)
+    ? brushesBadgeLabel(resort, hours, liveBrushNews(liveTags, data.important))
     : null
   const brushesClosed = brushBadge === 'Щётки закрыты'
   const visitorPriceNote = inactive || hasBookingLink ? null : publicPriceNote(prices?.note)
@@ -186,6 +194,34 @@ export function ResortPage({ data }: { data: SiteData }) {
       )}
 
       <div className="detail-grid">
+        {/* Live partial restrictions from «Важное»; excerpts are deterministic, not generated. */}
+        {restrictionNotes.length > 0 && (
+          <section
+            className="detail-grid__wide resort-restrictions"
+            aria-labelledby="resort-restrictions-title"
+          >
+            <div className="detail-section__head">
+              <h2 id="resort-restrictions-title">Ограничения</h2>
+            </div>
+            <ul className="resort-restrictions__list">
+              {restrictionNotes.map(({ item }) => {
+                const sourceUrl = item.sourceUrl?.trim() || ''
+                const sourceKind = sourceUrl ? newsSourceLabel(sourceUrl) : ''
+                return (
+                  <li key={item.id} className="resort-restrictions__item">
+                    <p>{restrictionExcerpt(item.title, publicImportantBody(item.body))}</p>
+                    {sourceUrl ? (
+                      <ExternalLink className="resort-restrictions__source" href={sourceUrl}>
+                        {sourceKind === 'Источник' ? 'Источник' : `Источник · ${sourceKind}`}
+                      </ExternalLink>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+
         {/* Active only — same rule as ResortCard: no empty / stub hours·prices for secondary. */}
         {!inactive && (
           <section className="detail-grid__wide" aria-labelledby="resort-hours-title">

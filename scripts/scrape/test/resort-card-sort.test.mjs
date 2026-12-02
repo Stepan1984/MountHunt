@@ -15,8 +15,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
 describe('resort-card-sort tiers', () => {
   it('ranks open before season-date before closed', () => {
-    assert.equal(resortCardSortTier('Склоны открыты', null), 0)
-    assert.equal(resortCardSortTier('Склоны открыты', 'Начало сезона 28.11.2026'), 0)
+    assert.equal(resortCardSortTier('Работает по расписанию', null), 0)
+    assert.equal(resortCardSortTier('Работает по расписанию', 'Начало сезона 28.11.2026'), 0)
     assert.equal(resortCardSortTier('Склоны закрыты', 'Начало сезона 28.11.2026'), 1)
     assert.equal(resortCardSortTier(null, 'Начало сезона 01.12.2026'), 1)
     assert.equal(resortCardSortTier('Склоны закрыты', null), 2)
@@ -38,13 +38,13 @@ describe('resort-card-sort tiers', () => {
         slopesBadge: 'Склоны закрыты',
         seasonBadge: 'Начало сезона 28.11.2026',
       },
-      'open-c': { slopesBadge: 'Склоны открыты', seasonBadge: null },
+      'open-c': { slopesBadge: 'Работает по расписанию', seasonBadge: null },
       'closed-d': { slopesBadge: 'Склоны закрыты', seasonBadge: null },
       'season-e': {
         slopesBadge: 'Склоны закрыты',
         seasonBadge: 'Начало сезона 05.12.2026',
       },
-      'open-f': { slopesBadge: 'Склоны открыты', seasonBadge: null },
+      'open-f': { slopesBadge: 'Работает по расписанию', seasonBadge: null },
     }
     const sorted = sortByResortCardTiers(items, (item) => badges[item.id])
     assert.deepEqual(
@@ -60,6 +60,6 @@ describe('resort-card-sort tiers', () => {
     const sortSrc = readFileSync(join(root, 'src/lib/resort-card-sort.ts'), 'utf8')
     assert.match(sortSrc, /slopesBadgeLabel/)
     assert.match(sortSrc, /seasonOpenBadgeLabel/)
-    assert.match(sortSrc, /Склоны открыты/)
+    assert.match(sortSrc, /Работает по расписанию/)
   })
 })
