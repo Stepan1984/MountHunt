@@ -15,11 +15,26 @@ export function liveCardTags(
   const list = doc?.resorts?.[resortId]
   if (!Array.isArray(list)) return []
   const nowMs = now.getTime()
+  if (!Number.isFinite(nowMs)) return []
+  const seen = new Set<string>()
   return list.filter((tag) => {
-    if (!tag?.id || !tag?.label) return false
-    if (!tag.expiresAt) return true
+    if (
+      !tag ||
+      typeof tag.id !== 'string' ||
+      !tag.id ||
+      typeof tag.label !== 'string' ||
+      !tag.label ||
+      typeof tag.expiresAt !== 'string' ||
+      !tag.expiresAt
+    ) {
+      return false
+    }
     const exp = Date.parse(tag.expiresAt)
-    return !Number.isFinite(exp) || exp > nowMs
+    // Fail-closed: a missing/invalid expiry must not keep a badge forever.
+    if (!Number.isFinite(exp) || exp <= nowMs) return false
+    if (seen.has(tag.id)) return false
+    seen.add(tag.id)
+    return true
   })
 }
 

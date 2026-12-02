@@ -103,6 +103,9 @@ const RU_MONTHS = {
 const RU_MONTH_RE =
   '(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)'
 
+/** Max days per month; February allows 29 (leap year is unknown without a year). */
+const MONTH_MAX_DAY = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
 /**
  * Card date label `дд.мм`; null for impossible values (also filters clock
  * fragments like «12.00» that look like a date).
@@ -112,9 +115,10 @@ const RU_MONTH_RE =
 function ddmm(day, month) {
   const d = Number(day)
   const m = Number(month)
-  if (!Number.isFinite(d) || !Number.isFinite(m) || d < 1 || d > 31 || m < 1 || m > 12) {
+  if (!Number.isFinite(d) || !Number.isFinite(m) || d < 1 || m < 1 || m > 12) {
     return null
   }
+  if (d > MONTH_MAX_DAY[m - 1]) return null
   return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`
 }
 
@@ -192,7 +196,7 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
   if (/по\s+сеансам|сеанс/i.test(t)) return 'по сеансам'
 
   const weekdays = t.match(
-    /(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн\w*)(?:\s*[–\-−—,]\s*(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн\w*))?/i,
+    /(?<![а-яё])(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн[а-яё]*)(?:\s*[–\-−—,]\s*(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн[а-яё]*))?(?![а-яё])/i,
   )
   if (weekdays && /график|режим|работаем/i.test(t)) {
     const w = weekdays[0].toLowerCase()
@@ -233,14 +237,25 @@ function newsDayLabelToUtcMs(label, publishedAt) {
   if (!Number.isFinite(yyyy)) {
     const pub = publishedAt ? Date.parse(publishedAt) : Date.now()
     if (!Number.isFinite(pub)) return null
-    yyyy = new Date(pub).getUTCFullYear()
+    // Year in Moscow time (a 22:00Z post on 31.12 is already 01.01 next year).
+    const msk = new Date(pub + 3 * 3600_000)
+    yyyy = msk.getUTCFullYear()
     // «30.12–06.01» ends in January of the next year.
     if (dates.length > 1 && mm < Number(dates[0][2])) yyyy += 1
   } else if (yyyy < 100) {
     yyyy += 2000
   }
   if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null
-  return Date.UTC(yyyy, mm - 1, dd)
+  const dt = new Date(Date.UTC(yyyy, mm - 1, dd))
+  // Reject impossible days (31.02, 30.02, 31.04, 29.02 in a non-leap year).
+  if (
+    dt.getUTCFullYear() !== yyyy ||
+    dt.getUTCMonth() !== mm - 1 ||
+    dt.getUTCDate() !== dd
+  ) {
+    return null
+  }
+  return dt.getTime()
 }
 
 /**

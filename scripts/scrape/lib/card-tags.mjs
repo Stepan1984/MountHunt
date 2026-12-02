@@ -121,6 +121,8 @@ const RU_MONTH_RE =
 
 /** Contest / giveaway posts mention dates but do not announce an event. */
 const CONTEST_RE = /угада|напиши\s+в\s+коммент|розыгрыш|итоги\s+розыгрыша/
+/** Post-event reports («прошёл чемпионат», «итоги», «поздравляем победителей»). */
+const PAST_RE = /прош[её]л|прошли|прошла|итоги|поздравляем\s+победител/
 /** Non-visitor posts: hiring, vacancies, internal news. */
 const NO_TAG_RE = /приглашаем\s+в\s+команду|ваканси|резюме|собеседован/
 
@@ -236,6 +238,27 @@ function resolveYmd(day, month, refYmd, explicitYear) {
 }
 
 /**
+ * True when a dotted token starts a clock range like «12.12 - 19.45» or
+ * «12.12 до 19.45» (two valid HH.MM values), not a calendar date.
+ * @param {string} text
+ * @param {RegExpMatchArray} match
+ */
+function isClockRangeAt(text, match) {
+  if (match[3]) return false // explicit year → a date, not a clock
+  const token = match[0]
+  const time = token.match(/^(\d{1,2})\.(\d{2})$/)
+  if (!time) return false
+  const after = text.slice((match.index ?? 0) + token.length)
+  const next = after.match(/^\s*(?:[-–—]\s*|до\s+)(\d{1,2})[.:](\d{2})/)
+  if (!next) return false
+  const h1 = Number(time[1])
+  const m1 = Number(time[2])
+  const h2 = Number(next[1])
+  const m2 = Number(next[2])
+  return h1 <= 23 && m1 <= 59 && h2 <= 23 && m2 <= 59
+}
+
+/**
  * First explicit calendar date in the text (range end wins).
  * @param {string} text
  * @param {string | null | undefined} refIso publication date used to infer the year
@@ -248,7 +271,7 @@ export function parseEventYmd(text, refIso) {
 
   const twoMonths = t.match(
     new RegExp(
-      `(\\d{1,2})\\s+${RU_MONTH_RE}\\s*(?:–|—|-|по)\\s*(\\d{1,2})\\s+${RU_MONTH_RE}(?:\\s+(\\d{4}))?`,
+      `(\\d{1,2})\\s+${RU_MONTH_RE}\\s*(?:–|—|-|по|до)\\s*(\\d{1,2})\\s+${RU_MONTH_RE}(?:\\s+(\\d{4}))?`,
       'i',
     ),
   )
@@ -257,13 +280,29 @@ export function parseEventYmd(text, refIso) {
   }
 
   const dayRange = t.match(
-    new RegExp(`(\\d{1,2})\\s*(?:–|—|-|по)\\s*(\\d{1,2})\\s+${RU_MONTH_RE}(?:\\s+(\\d{4}))?`, 'i'),
+    new RegExp(`(\\d{1,2})\\s*(?:–|—|-|по|до)\\s*(\\d{1,2})\\s+${RU_MONTH_RE}(?:\\s+(\\d{4}))?`, 'i'),
   )
   if (dayRange) {
     return resolveYmd(Number(dayRange[2]), RU_MONTHS[dayRange[3]], refYmd, dayRange[4])
   }
 
+  // Dotted ranges «1.12–3.12», «28.11-30.11», «30.12–06.01»: range end wins.
+  // A clock range like «12.12-19.45» fails the month check and falls through.
+  const dottedRange = t.match(
+    /(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?\s*(?:–|—|-|по|до)\s*(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/,
+  )
+  if (dottedRange) {
+    const out = resolveYmd(
+      Number(dottedRange[4]),
+      Number(dottedRange[5]),
+      refYmd,
+      dottedRange[6],
+    )
+    if (out) return out
+  }
+
   for (const m of t.matchAll(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/g)) {
+    if (isClockRangeAt(t, m)) continue
     const out = resolveYmd(Number(m[1]), Number(m[2]), refYmd, m[3])
     if (out) return out
   }
@@ -301,7 +340,7 @@ export function classifyItem(item, resortId) {
   if (!closedUntilSeason && LIFT_CLOSED_RE.test(t)) ids.push('warning.lift')
   if (PARTIAL_RE.test(t)) ids.push('warning.partial')
 
-  if (!CONTEST_RE.test(t)) {
+  if (!CONTEST_RE.test(t) && !PAST_RE.test(t)) {
     if (FESTIVAL_RE.test(t)) ids.push('event.festival')
     else if (HOLIDAY_RE.test(t)) ids.push('event.holiday')
     else if (COMPETITION_RE.test(t) && SKI_CONTEXT_RE.test(t)) ids.push('event.competition')
@@ -368,7 +407,6 @@ export function buildResortTags(resortId, items, now = new Date()) {
           ...(item.sourceUrl ? { sourceUrl: item.sourceUrl } : {}),
           ...(isEvent && eventYmd ? { eventDate: eventYmd } : {}),
           expiresAt,
-          updatedAt: now.toISOString(),
         },
       })
     }
@@ -407,10 +445,11 @@ export function buildCardTagsDocument(input = {}) {
   const items = Array.isArray(input.important) ? input.important : []
   const now = input.now || new Date()
 
-  const activeIds =
-    Array.isArray(input.resorts) && input.resorts.length
-      ? input.resorts.filter((r) => r?.id && r.status === 'active').map((r) => r.id)
-      : [...new Set(items.map((i) => i?.resortId).filter(Boolean))]
+  // Only resorts explicitly marked active get badges. A missing/unreadable
+  // resorts.json must not promote unclear/closed resorts (fail-soft = fewer badges).
+  const activeIds = (Array.isArray(input.resorts) ? input.resorts : [])
+    .filter((r) => r?.id && r.status === 'active')
+    .map((r) => r.id)
 
   /** @type {Record<string, object[]>} */
   const resorts = {}

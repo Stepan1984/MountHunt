@@ -89,6 +89,30 @@ describe('card-tags expiry', () => {
 
   it('does not mistake clock times for dates', () => {
     assert.equal(parseEventYmd('10.00 - 19.45', '2026-12-01T10:00:00Z'), null)
+    assert.equal(parseEventYmd('12.12-19.45', '2026-12-01T10:00:00Z'), null)
+    assert.equal(parseEventYmd('работаем с 12.12 до 19.45', '2026-12-01T10:00:00Z'), null)
+  })
+
+  it('prefers a named event date over a clock range', () => {
+    assert.equal(
+      parseEventYmd('Фестиваль 4 декабря. Работаем 12.12-19.45', '2026-12-01T10:00:00Z'),
+      '2026-12-04',
+    )
+    assert.equal(
+      parseEventYmd('4 декабря фестиваль, с 12.12 до 19.45', '2026-12-01T10:00:00Z'),
+      '2026-12-04',
+    )
+  })
+
+  it('takes the end of a dotted date range', () => {
+    assert.equal(parseEventYmd('1.12-3.12', '2026-11-20T10:00:00Z'), '2026-12-03')
+    assert.equal(parseEventYmd('01.12–03.12', '2026-11-20T10:00:00Z'), '2026-12-03')
+    assert.equal(parseEventYmd('28.11-30.11', '2026-11-20T10:00:00Z'), '2026-11-30')
+    assert.equal(parseEventYmd('28.11-1.12', '2026-11-20T10:00:00Z'), '2026-12-01')
+    assert.equal(parseEventYmd('5.12.2026-7.12.2026', '2026-11-20T10:00:00Z'), '2026-12-07')
+    assert.equal(parseEventYmd('30.12–06.01', '2026-12-20T10:00:00Z'), '2027-01-06')
+    assert.equal(parseEventYmd('с 30.12 до 6.01', '2026-12-20T10:00:00Z'), '2027-01-06')
+    assert.equal(parseEventYmd('с 30 декабря до 2 января', '2026-12-20T10:00:00Z'), '2027-01-02')
   })
 
   it('expires a tag at the end of the event day in Moscow time', () => {
@@ -172,6 +196,56 @@ describe('card-tags merge', () => {
       tags.map((t) => t.id),
       ['closure.slopes', 'warning.weather'],
     )
+  })
+})
+
+describe('card-tags safety', () => {
+  it('does not turn a past-event report into a future badge', () => {
+    const report = {
+      id: 'past-competition',
+      resortId: 'snezhny',
+      title: 'Итоги сезона',
+      body: '20 мая прошёл чемпионат по слалому на склоне.',
+      severity: 'info',
+      updatedAt: '2026-12-01T10:00:00Z',
+      publishedAt: '2026-12-01T10:00:00Z',
+    }
+    assert.deepEqual(
+      buildResortTags('snezhny', [report], new Date('2026-12-02T10:00:00Z')),
+      [],
+    )
+  })
+
+  it('only tags resorts explicitly marked active', () => {
+    const important = [
+      {
+        id: 'unclear-closed',
+        resortId: 'orekhovo',
+        title: 'Склоны закрыты до сезона',
+        severity: 'warn',
+        updatedAt: '2026-12-02T06:00:00Z',
+        publishedAt: '2026-12-02T06:00:00Z',
+      },
+    ]
+    const now = new Date('2026-12-02T10:00:00Z')
+    assert.deepEqual(buildCardTagsDocument({ important, now }).resorts, {})
+    assert.deepEqual(
+      buildCardTagsDocument({
+        important,
+        resorts: [{ id: 'orekhovo', status: 'unclear' }],
+        now,
+      }).resorts,
+      {},
+    )
+  })
+
+  it('is idempotent when the visible tags do not change', () => {
+    const now = new Date('2026-12-02T10:00:00+03:00')
+    const later = new Date('2026-12-02T11:00:00+03:00')
+    const first = buildCardTagsDocument({ important: news, resorts, now })
+    const second = buildCardTagsDocument({ important: news, resorts, now: later })
+    assert.deepEqual(second.resorts, first.resorts)
+    assert.equal(second.mode, first.mode)
   })
 })
 

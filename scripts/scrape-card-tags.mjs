@@ -9,7 +9,7 @@
  *   npm run scrape:card-tags
  *   npm run scrape:card-tags -- --dry-run
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildCardTagsDocument } from './scrape/lib/card-tags.mjs'
@@ -36,7 +36,10 @@ function readJson(path) {
 
 /** @param {string} path @param {unknown} data */
 function writeJson(path, data) {
-  writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`)
+  // Atomic replace: a crash mid-write must not truncate the committed JSON.
+  const tmp = `${path}.tmp`
+  writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`)
+  renameSync(tmp, path)
 }
 
 function main() {
@@ -47,10 +50,12 @@ function main() {
   }
 
   const resorts = readJson(resortsPath)
-  const doc = buildCardTagsDocument({
-    important,
-    resorts: Array.isArray(resorts) ? resorts : undefined,
-  })
+  if (!Array.isArray(resorts)) {
+    console.warn('[card-tags] resorts.json отсутствует или не массив — файл не меняем')
+    return
+  }
+
+  const doc = buildCardTagsDocument({ important, resorts })
 
   const resortCount = Object.keys(doc.resorts).length
   const tagCount = Object.values(doc.resorts).reduce((sum, tags) => sum + tags.length, 0)
@@ -59,6 +64,18 @@ function main() {
   if (dryRun) {
     console.log(`[dry-run] ${summary}`)
     console.log(JSON.stringify(doc, null, 2))
+    return
+  }
+
+  // Keep the file (and its updatedAt) stable when the visible tags did not change,
+  // so the hourly job does not create an empty-content commit every hour.
+  const prev = readJson(cardTagsPath)
+  const unchanged =
+    prev &&
+    prev.mode === doc.mode &&
+    JSON.stringify(prev.resorts || {}) === JSON.stringify(doc.resorts)
+  if (unchanged) {
+    console.log(`[card-tags] без изменений: ${summary}`)
     return
   }
 
@@ -72,4 +89,9 @@ function main() {
   console.log(`[card-tags] записано: ${summary}`)
 }
 
-main()
+try {
+  main()
+} catch (err) {
+  console.error(`[card-tags] ошибка: ${err?.stack || err}`)
+  process.exitCode = 1
+}

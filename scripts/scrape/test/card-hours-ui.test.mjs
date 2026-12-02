@@ -56,7 +56,11 @@ function stripSlopeStatusFromCardHours(text) {
 
 function hasRealCardHoursTimes(text) {
   if (/\d{1,2}:\d{2}/.test(text)) return true
-  if (/\d{1,2}\.\d{2}\s*[-−—–]\s*\d{1,2}([:.]\d{2})?/.test(text)) return true
+  if (
+    /\b([01]?\d|2[0-3])\.[0-5]\d\s*[-−—–]\s*([01]?\d|2[0-3])\.[0-5]\d(?!\s*:)/.test(text)
+  ) {
+    return true
+  }
   return false
 }
 
@@ -85,8 +89,10 @@ function normalizeCardHoursSummary(text) {
   t = t
     .replace(/\n+/g, ';')
     .replace(/\s*[;|]\s*/g, '; ')
-    .replace(/(\d{1,2})\.(\d{2})(?=\s*[-−—–]\s*\d)/g, '$1:$2')
-    .replace(/(?<=[-−—–]\s*)(\d{1,2})\.(\d{2})\b/g, '$1:$2')
+    .replace(
+      /\b([01]?\d|2[0-3])\.([0-5]\d)\s*[-−—–]\s*([01]?\d|2[0-3])\.([0-5]\d)(?!\s*:)/g,
+      '$1:$2–$3:$4',
+    )
     .replace(/(\d{1,2}:\d{2})\s*[-−—]\s*(\d{1,2}:\d{2})/g, '$1–$2')
     .replace(
       /(^|;\s*)([^;:]+?)\s+(\d{1,2}:\d{2}\s*–\s*\d{1,2}:\d{2})/g,
@@ -172,6 +178,19 @@ describe('card hours UI helpers', () => {
       normalizeCardHoursSummary('График на 25.11.2026: 10:00–18:00'),
       'График на 25.11.2026: 10:00–18:00',
     )
+  })
+
+  it('keeps date-range headers intact and still converts dotted clocks', () => {
+    assert.equal(
+      normalizeCardHoursSummary('30.11–06.12: 11:00–17:45'),
+      '30.11–06.12: 11:00–17:45',
+    )
+    assert.equal(
+      normalizeCardHoursSummary('01.12–03.12: 11:00–17:45'),
+      '01.12–03.12: 11:00–17:45',
+    )
+    assert.equal(normalizeCardHoursSummary('График работы: 12.12 - 19.45'), 'График работы: 12:12–19:45')
+    assert.equal(normalizeCardHoursSummary('График работы: 11.00 - 21.45'), 'График работы: 11:00–21:45')
   })
 
   it('formats periods: abbr, Mon-first, grouping, line breaks without ;', () => {

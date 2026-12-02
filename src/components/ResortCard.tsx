@@ -25,22 +25,33 @@ export function ResortCard({
 }: Props) {
   const inactive = resort.status !== 'active'
   const h = hoursFor(resort.id, hours)
+  // News-derived badges (rules, MSK end-of-day expiry).
+  const rawNewsTags = !inactive ? liveCardTags(cardTags, resort.id) : []
+  const newsUntilSeason = rawNewsTags.some((tag) => tag.id === 'closure.until_season')
+  const newsSlopesClosed = rawNewsTags.some((tag) => tag.id === 'closure.slopes')
   // Slope open/closed badges only on active resorts; дикие/закрытые — no status badges.
-  // Fail-soft: open only when scrape/important positively says so.
-  const badge = !inactive ? slopesBadgeLabel(resort.id, h, important) : null
-  const closed = badge === 'Склоны закрыты'
+  // A live news closure wins over a stale scrape signal: «Склоны открыты» must not
+  // appear next to «Склоны закрыты» / «Закрыто до сезона».
+  const badge = !inactive
+    ? newsUntilSeason
+      ? null
+      : newsSlopesClosed
+        ? 'Склоны закрыты'
+        : slopesBadgeLabel(resort.id, h, important)
+    : null
+  const closed = badge === 'Склоны закрыты' || newsUntilSeason
   // Brush tags only for resorts with щётки features (Drop Park, Красное озеро, …).
   const brushBadge = !inactive ? brushesBadgeLabel(resort, h, important) : null
   const brushesClosed = brushBadge === 'Щётки закрыты'
   // Future season start from scraped news (hide once the date has passed, MSK).
-  const seasonBadge = !inactive ? seasonOpenBadgeLabel(resort.id, important) : null
-  // News-derived badges (rules, MSK end-of-day expiry). «Склоны закрыты» is
-  // already covered by the slope badge — do not print it twice.
-  const newsTags = !inactive
-    ? liveCardTags(cardTags, resort.id).filter(
-        (tag) => !(closed && tag.id === 'closure.slopes'),
-      )
-    : []
+  // A postponed/closed-until-season signal contradicts an old opening date.
+  const seasonConflict = rawNewsTags.some(
+    (tag) => tag.id === 'warning.postponed' || tag.id === 'closure.until_season',
+  )
+  const seasonBadge =
+    !inactive && !seasonConflict ? seasonOpenBadgeLabel(resort.id, important) : null
+  // «Склоны закрыты» is already covered by the slope badge — do not print it twice.
+  const newsTags = rawNewsTags.filter((tag) => tag.id !== 'closure.slopes')
 
   // Active only: primary site schedule + optional highlighted news overlay.
   // Дикие / неясные / закрытые — omit facts entirely.
@@ -48,8 +59,15 @@ export function ResortCard({
   // Primary + news share one <dd> so the news line is the same text flow /
   // left edge as «пн–пт» (separate <dd> + highlight chrome was shifting ink).
   const hoursText = !inactive ? cardHoursText(h) : null
-  const newsHoursText = !inactive ? cardNewsHoursText(h) : null
-  const hasPrimaryHours = Boolean(hoursText && hoursText !== 'нет данных')
+  const newsHoursRaw = !inactive ? cardNewsHoursText(h) : null
+  const isExactNoData = hoursText === 'нет данных'
+  const isNoDataStub = Boolean(hoursText && /^нет\s+данных(?:\s|$)/i.test(hoursText))
+  const hasPrimaryHours = Boolean(
+    hoursText && !isExactNoData && (!isNoDataStub || !newsHoursRaw),
+  )
+  // Do not repeat an identical news line under the main schedule.
+  const newsHoursText =
+    newsHoursRaw && newsHoursRaw !== hoursText ? newsHoursRaw : null
   const showHours = !inactive && (hasPrimaryHours || newsHoursText)
 
   return (

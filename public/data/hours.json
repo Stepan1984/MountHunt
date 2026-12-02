@@ -263,12 +263,12 @@
     "brushesOpen": false,
     "newsPeriods": [
       {
-        "days": "вт",
+        "days": "пн–пт",
         "open": "11:00",
         "close": "21:30"
       }
     ],
-    "newsSummary": "вт: 11:00–21:30",
+    "newsSummary": "пн–пт: 11:00–21:30",
     "newsSourceUrl": "https://t.me/dropsnowpark/912"
   },
   {

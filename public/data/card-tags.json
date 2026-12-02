@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T22:15:24.341Z",
+  "updatedAt": "2026-12-02T06:11:04.292Z",
   "mode": "rules",
   "resorts": {
     "zolotaya-dolina": [
@@ -13,8 +13,7 @@
         ],
         "sourceUrl": "https://t.me/zoldoll/921",
         "eventDate": "2026-12-12",
-        "expiresAt": "2026-12-12T20:59:59.999Z",
-        "updatedAt": "2026-12-01T22:15:24.341Z"
+        "expiresAt": "2026-12-12T20:59:59.999Z"
       }
     ]
   }

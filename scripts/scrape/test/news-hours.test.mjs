@@ -117,6 +117,22 @@ describe('news → hours extractors', () => {
       false,
     )
   })
+
+  it('ignores impossible calendar days instead of rolling them over', () => {
+    // Date.UTC would silently turn 31.02 into 03.03 and mark it past.
+    assert.equal(
+      newsHoursDayIsPast('31.02', '2026-12-01T10:00:00Z', Date.parse('2026-04-01T10:00:00Z')),
+      false,
+    )
+    assert.equal(
+      newsHoursDayIsPast('29.02', '2026-12-01T10:00:00Z', Date.parse('2026-04-01T10:00:00Z')),
+      false,
+    )
+    assert.equal(
+      newsHoursDayIsPast('31.04', '2026-12-01T10:00:00Z', Date.parse('2026-04-01T10:00:00Z')),
+      false,
+    )
+  })
 })
 
 describe('news hours date label (cards never say «по новости»)', () => {
@@ -130,6 +146,12 @@ describe('news hours date label (cards never say «по новости»)', () =
     const text =
       '4 декабря открываем зимний сезон! Планируем первые встречи: 4 декабря, пятница — 12:00–22:00'
     assert.equal(extractNewsHoursDaysLabel(text, '2026-12-01T13:23:16Z'), '04.12')
+  })
+
+  it('does not read weekday abbreviations inside words', () => {
+    const text =
+      'Напоминаем, со вторника (с 1.12) временный режим работы: будни – 11:00–21:30 выходные – 10:00–20:30'
+    assert.equal(extractNewsHoursDaysLabel(text, '2026-11-30T15:22:35Z'), 'пн–пт')
   })
 
   it('falls back to the publication day (MSK) when the text has no date', () => {
