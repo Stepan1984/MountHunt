@@ -8,20 +8,25 @@ const RESTRICTION_HINT_RE =
   /огранич|подъ[её]мник|закрыт|открыт|склон|трасс|учебн|соревнован|чемпионат|фестивал|праздник|погод|\b\d{1,2}\.\d{1,2}\b|\b\d{1,2}\s+(?:январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)/i
 
 /**
- * Live restriction tags paired with their source news item (same resort).
- * Tags without a found source are skipped (fail-soft).
+ * Rows of the resort page «Ограничения»: live «Закрыто до сезона» first, then live
+ * partial restrictions, each paired with its source item of the same resort.
+ * A closure without a found source stays (label and link only); a partial
+ * without one is skipped (fail-soft).
  */
-export function restrictionNewsItems(
+export function restrictionNoteRows(
   tags: CardTag[],
   important: ImportantItem[],
   resortId: string,
-): { tag: CardTag; item: ImportantItem }[] {
-  const rows: { tag: CardTag; item: ImportantItem }[] = []
-  for (const tag of tags) {
-    if (tag.id !== 'restriction.partial') continue
-    const sourceId = tag.sourceItemIds?.[0]
-    const item = important.find((i) => i.id === sourceId && i.resortId === resortId)
-    if (item) rows.push({ tag, item })
+): { tag: CardTag; item: ImportantItem | null }[] {
+  const rows: { tag: CardTag; item: ImportantItem | null }[] = []
+  for (const id of ['closure.until_season', 'restriction.partial']) {
+    for (const tag of tags) {
+      if (tag.id !== id) continue
+      const sourceId = tag.sourceItemIds?.[0]
+      const item = important.find((i) => i.id === sourceId && i.resortId === resortId) ?? null
+      if (!item && id === 'restriction.partial') continue
+      rows.push({ tag, item })
+    }
   }
   return rows
 }

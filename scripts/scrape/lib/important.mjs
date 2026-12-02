@@ -798,7 +798,6 @@ export function detectSnezhnyImportant(html, sourceUrl, opts = {}) {
 /**
  * MountHunt-authored Drop Park open day (YYYY-MM-DD, Europe/Moscow calendar).
  * Wins over stale prior-season «закончен» in TG about until 2026/27 is finished.
- * Body date must stay parseable by season-open-badge («Начало сезона DD.MM.YYYY»).
  */
 export const DROP_PARK_SEASON_OPEN_YMD = '2026-11-27'
 

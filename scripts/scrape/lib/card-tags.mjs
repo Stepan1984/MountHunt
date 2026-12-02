@@ -6,8 +6,7 @@
  *
  * Design:
  * - Closed taxonomy: an id exists only if it is in CARD_TAG_CATALOG.
- * - No season tags: season start/open already has a dedicated badge
- *   (season-open-badge.mjs); duplicating it on the card adds noise.
+ * - No season tags: season start/open is not a card badge.
  * - Expiry follows the source date, not a rolling TTL:
  *     restriction.partial → end of the event day (MSK) from the text, else publication day
  *     closure / brushes   → end of the publication day (MSK)

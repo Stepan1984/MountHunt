@@ -144,21 +144,20 @@ export function resolveSlopesStatus(signals: SlopeSignal[]): SlopesLabel | null 
 }
 
 export type CardBadgeSlot = {
-  key: 'status' | 'brushes' | 'partial' | 'season'
+  key: 'status' | 'brushes' | 'partial'
   className: string
   label: string
 }
 
 /**
- * Ordered badges for one card: status → brushes → partial restriction → season
- * date. Without a status nothing is shown. At most three badges; the tail is cut.
+ * Ordered badges for one card: status → brushes → partial restriction.
+ * Without a status nothing is shown. At most three badges; the tail is cut.
  * «Закрыто до сезона» hides the partial restriction but not the brush state.
  */
 export function cardBadgeSlots(input: {
   status: { label: string; className: string } | null
   brushesLabel: string | null
   partialLabel: string | null
-  seasonLabel: string | null
   untilSeason: boolean
 }): CardBadgeSlot[] {
   if (!input.status) return []
@@ -173,9 +172,6 @@ export function cardBadgeSlots(input: {
       : null,
     input.partialLabel && !input.untilSeason
       ? { key: 'partial', className: 'badge badge--warn', label: input.partialLabel }
-      : null,
-    input.seasonLabel
-      ? { key: 'season', className: 'badge badge--season', label: input.seasonLabel }
       : null,
   ]
   return slots.filter((slot): slot is CardBadgeSlot => slot !== null).slice(0, 3)

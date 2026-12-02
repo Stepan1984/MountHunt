@@ -8,7 +8,6 @@ import {
   hoursFor,
   slopesBadgeLabel,
 } from '../lib/data'
-import { seasonOpenBadgeLabel } from '../lib/season-open-badge'
 import type { CardTagsDocument, HoursSnapshot, ImportantItem, Resort } from '../types'
 
 type Props = {
@@ -47,16 +46,11 @@ export function ResortCard({
   const brushBadge = !inactive
     ? brushesBadgeLabel(resort, h, liveBrushNews(rawNewsTags, important))
     : null
-  // Future season start from scraped news (hide once the date has passed, MSK).
-  // A closed-until-season signal contradicts an old opening date.
-  const seasonBadge =
-    !inactive && !untilSeasonTag ? seasonOpenBadgeLabel(resort.id, important) : null
   // Ordered badges, at most three; see cardBadgeSlots.
   const cardBadges = cardBadgeSlots({
     status,
     brushesLabel: brushBadge,
     partialLabel: partialTag?.label ?? null,
-    seasonLabel: seasonBadge,
     untilSeason: Boolean(untilSeasonTag),
   })
 

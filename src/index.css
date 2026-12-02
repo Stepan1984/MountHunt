@@ -779,12 +779,6 @@ main {
   background: rgba(166, 107, 43, 0.14);
 }
 
-/* Upcoming season start from news (future / today only). */
-.badge--season {
-  color: #2d647a;
-  background: rgba(63, 122, 146, 0.12);
-}
-
 /* News event badge (competition / festival / holiday). */
 .badge--event {
   color: #2d647a;

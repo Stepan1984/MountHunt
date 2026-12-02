@@ -270,7 +270,6 @@ describe('card badge slots', () => {
     status: OPEN,
     brushesLabel: null,
     partialLabel: null,
-    seasonLabel: null,
     untilSeason: false,
   }
 
@@ -281,7 +280,6 @@ describe('card badge slots', () => {
         status: null,
         brushesLabel: 'Щётки открыты',
         partialLabel: 'Частичное ограничение',
-        seasonLabel: 'Начало сезона 05.12.2026',
       }),
       [],
     )
@@ -297,39 +295,22 @@ describe('card badge slots', () => {
     )
   })
 
-  it('orders status, brushes, partial, season', () => {
+  it('orders status, brushes, partial', () => {
     assert.deepEqual(
       cardBadgeSlots({
         status: CLOSED,
         brushesLabel: 'Щётки закрыты',
         partialLabel: 'Частичное ограничение',
-        seasonLabel: 'Начало сезона 05.12.2026',
         untilSeason: false,
       }).map((s) => s.key),
       ['status', 'brushes', 'partial'],
     )
   })
 
-  it('caps the card at three badges and drops the tail', () => {
-    const slots = cardBadgeSlots({
-      status: OPEN,
-      brushesLabel: 'Щётки открыты',
-      partialLabel: 'Частичное ограничение',
-      seasonLabel: 'Начало сезона 05.12.2026',
-      untilSeason: false,
-    })
+  it('has no season date slot: brushes stay next to the status without a partial', () => {
     assert.deepEqual(
-      slots.map((s) => s.key),
-      ['status', 'brushes', 'partial'],
-    )
-    const withoutPartial = cardBadgeSlots({
-      ...base,
-      brushesLabel: 'Щётки закрыты',
-      seasonLabel: 'Начало сезона 05.12.2026',
-    })
-    assert.deepEqual(
-      withoutPartial.map((s) => s.key),
-      ['status', 'brushes', 'season'],
+      cardBadgeSlots({ ...base, brushesLabel: 'Щётки закрыты' }).map((s) => s.key),
+      ['status', 'brushes'],
     )
   })
 
@@ -348,7 +329,6 @@ describe('card badge slots', () => {
         status: { label: 'Закрыто до сезона', className: 'badge badge--warn' },
         brushesLabel: 'Щётки закрыты',
         partialLabel: 'Частичное ограничение',
-        seasonLabel: null,
         untilSeason: true,
       }).map((s) => s.label),
       ['Закрыто до сезона', 'Щётки закрыты'],

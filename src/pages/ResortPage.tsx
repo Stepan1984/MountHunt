@@ -24,7 +24,7 @@ import {
   yandexMapsUrl,
 } from '../lib/data'
 import { linkLabelForUrl, newsSourceLabel, sameExternalUrl } from '../lib/links'
-import { restrictionExcerpt, restrictionNewsItems } from '../lib/restriction-notes'
+import { restrictionExcerpt, restrictionNoteRows } from '../lib/restriction-notes'
 import { resolveWebcamPlayers, webcamExternalLink } from '../lib/webcam'
 import { useCardTagClock } from '../lib/use-card-tag-clock'
 import type { SiteData } from '../types'
@@ -108,7 +108,7 @@ export function ResortPage({ data }: { data: SiteData }) {
       (hours?.periods?.length || newsHoursExtra ? null : 'Нет данных'))
   const hoursTableRows = inactive ? null : formatHoursTablePeriods(hours?.periods)
   const liveTags = !inactive ? liveCardTags(data.cardTags, resort.id, tagClock) : []
-  const restrictionNotes = restrictionNewsItems(liveTags, data.important, resort.id)
+  const restrictionNotes = restrictionNoteRows(liveTags, data.important, resort.id)
   // Slope badges only for active resorts; inactive detail pages show none.
   const badge = !inactive ? slopesBadgeLabel(resort.id, hours, data.important) : null
   const closed = badge === 'Склоны закрыты'
@@ -193,7 +193,7 @@ export function ResortPage({ data }: { data: SiteData }) {
       )}
 
       <div className="detail-grid">
-        {/* Live partial restrictions from «Важное»; excerpts are deterministic, not generated. */}
+        {/* Live «Закрыто до сезона» and partial restrictions; excerpts are deterministic, not generated. */}
         {restrictionNotes.length > 0 && (
           <section
             className="detail-grid__wide resort-restrictions"
@@ -203,12 +203,13 @@ export function ResortPage({ data }: { data: SiteData }) {
               <h2 id="resort-restrictions-title">Ограничения</h2>
             </div>
             <ul className="resort-restrictions__list">
-              {restrictionNotes.map(({ item }) => {
-                const sourceUrl = item.sourceUrl?.trim() || ''
+              {restrictionNotes.map(({ tag, item }) => {
+                const sourceUrl = (item?.sourceUrl || tag.sourceUrl || '').trim()
                 const sourceKind = sourceUrl ? newsSourceLabel(sourceUrl) : ''
                 return (
-                  <li key={item.id} className="resort-restrictions__item">
-                    <p>{restrictionExcerpt(item.title, publicImportantBody(item.body))}</p>
+                  <li key={`${tag.id}-${item?.id ?? ''}`} className="resort-restrictions__item">
+                    <span className="badge badge--warn">{tag.label}</span>
+                    {item ? <p>{restrictionExcerpt(item.title, publicImportantBody(item.body))}</p> : null}
                     {sourceUrl ? (
                       <ExternalLink className="resort-restrictions__source" href={sourceUrl}>
                         {sourceKind === 'Источник' ? 'Источник' : `Источник · ${sourceKind}`}
