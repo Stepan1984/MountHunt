@@ -55,9 +55,9 @@ export const CARD_TAG_CATALOG = Object.freeze({
 
 /**
  * Card news tags per resort. Closure is exclusive, brushes are one newest
- * state and restriction is one merged id, so a resort gets at most 2 here.
+ * state and restriction is one merged id, the server cap is 3 tags per resort.
  */
-export const CARD_TAGS_MAX_PER_RESORT = 2
+export const CARD_TAGS_MAX_PER_RESORT = 3
 
 const MSK_TZ = 'Europe/Moscow'
 const DAY_MS = 24 * 60 * 60 * 1000

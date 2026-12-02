@@ -266,7 +266,7 @@ describe('card-tags merge', () => {
       brushes: true,
     })
     assert.ok(both.length <= CARD_TAGS_MAX_PER_RESORT)
-    assert.equal(CARD_TAGS_MAX_PER_RESORT, 2)
+    assert.equal(CARD_TAGS_MAX_PER_RESORT, 3)
     assert.deepEqual(
       both.map((t) => t.id),
       ['brushes.closed', 'restriction.partial'],
