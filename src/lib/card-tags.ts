@@ -42,3 +42,30 @@ export function liveCardTags(
 export function cardTagBadgeClass(tag: Pick<CardTag, 'kind'>): string {
   return tag.kind === 'event' ? 'badge badge--event' : 'badge badge--warn'
 }
+
+/**
+ * Milliseconds until the nearest still-live badge for this resort expires.
+ *
+ * The card clock uses this to re-render at the expiry boundary instead of
+ * waiting for navigation. Invalid or already-expired values are ignored.
+ *
+ * @returns delay in ms, or null when no badge can expire.
+ */
+export function nextCardTagExpiryDelayMs(
+  doc: CardTagsDocument | null | undefined,
+  resortId: string,
+  now: Date = new Date(),
+): number | null {
+  const nowMs = now.getTime()
+  if (!Number.isFinite(nowMs)) return null
+  const list = doc?.resorts?.[resortId]
+  if (!Array.isArray(list)) return null
+
+  let next = Number.POSITIVE_INFINITY
+  for (const tag of list) {
+    const exp = Date.parse(typeof tag?.expiresAt === 'string' ? tag.expiresAt : '')
+    if (!Number.isFinite(exp) || exp <= nowMs) continue
+    if (exp < next) next = exp
+  }
+  return Number.isFinite(next) ? next - nowMs : null
+}

@@ -189,6 +189,52 @@ describe('news hours date label (cards never say «по новости»)', () =
   })
 })
 
+describe('recurring news schedules expire with the post', () => {
+  const recurring = {
+    id: 'drop-tg-912',
+    resortId: 'drop-park',
+    title: 'Drop Park: режим работы',
+    body: 'Напоминаем, со вторника (с 1.12) временный режим работы: будни – 11:00–21:30 выходные – 10:00–20:30',
+    publishedAt: '2026-11-30T15:22:35Z',
+  }
+
+  it('keeps a weekday label while the post is fresh', () => {
+    const pack = parseHoursFromImportantItem(recurring, {
+      nowMs: Date.parse('2026-12-05T10:00:00Z'),
+    })
+    assert.equal(pack?.summary, 'пн–пт: 11:00–21:30')
+  })
+
+  it('drops it after NEWS_HOURS_MAX_AGE_DAYS', () => {
+    const pack = parseHoursFromImportantItem(recurring, {
+      nowMs: Date.parse('2026-12-20T10:00:00Z'),
+    })
+    assert.equal(pack, null)
+  })
+
+  it('strips a stale overlay from hours.json', () => {
+    const prev = [
+      {
+        resortId: 'drop-park',
+        scrapedAt: '2026-11-30T07:00:00Z',
+        sourceUrl: 'https://drop-park.ru/',
+        summary: '',
+        periods: [],
+        status: 'ok',
+        newsSummary: 'пн–пт: 11:00–21:30',
+        newsPeriods: [{ days: 'пн–пт', open: '11:00', close: '21:30' }],
+        newsSourceUrl: 'https://t.me/dropsnowpark/912',
+      },
+    ]
+    const next = enrichHoursFromImportant(prev, [recurring], {
+      nowMs: Date.parse('2026-12-20T10:00:00Z'),
+    })
+    assert.equal(next[0].newsSummary, undefined)
+    assert.equal(next[0].newsPeriods, undefined)
+    assert.equal(next[0].newsSourceUrl, undefined)
+  })
+})
+
 describe('enrichHoursFromImportant', () => {
   it('keeps primary periods and adds news overlay', () => {
     const important = [

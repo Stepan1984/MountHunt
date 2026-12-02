@@ -98,5 +98,6 @@ npm run build
 - `public/data/card-tags.json` генерируется `npm run scrape:card-tags` (hourly workflow); не редактировать вручную.
 - Срок жизни: конец дня события по МСК для `event.*`, иначе конец дня `publishedAt` по МСК. Новости без `publishedAt` дают только event-теги с явной датой; undated warnings пропускаются.
 - Серверная логика — единственный источник правил. Клиент (`src/lib/card-tags.ts`) только скрывает истёкшие теги; таксономию и resort-правила туда не дублировать.
-- Любое изменение правил или сроков — только с тестом в `scripts/scrape/test/card-tags.test.mjs` на офлайн-фикстурах.
+- Клиент перерисовывает бейджи на ближайшем `expiresAt` (`useCardTagClock`), поэтому истёкший бейдж исчезает и в давно открытой вкладке.
+- Recurring-графики из новостей (`пн–пт`, `ежедневно`) истекают через `NEWS_HOURS_MAX_AGE_DAYS` (14 дней) от `publishedAt`. Любое изменение правил или сроков — только с тестом в `scripts/scrape/test/card-tags.test.mjs` на офлайн-фикстурах.
 - Fail-soft: нечитаемый `important.json` не должен затирать прошлый `card-tags.json`.

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { cardTagBadgeClass, liveCardTags } from '../lib/card-tags'
+import { useCardTagClock } from '../lib/use-card-tag-clock'
 import {
   brushesBadgeLabel,
   cardHoursText,
@@ -25,8 +26,10 @@ export function ResortCard({
 }: Props) {
   const inactive = resort.status !== 'active'
   const h = hoursFor(resort.id, hours)
-  // News-derived badges (rules, MSK end-of-day expiry).
-  const rawNewsTags = !inactive ? liveCardTags(cardTags, resort.id) : []
+  // News-derived badges (rules, MSK end-of-day expiry). The clock re-renders
+  // at the nearest expiry, so a badge cannot outlive midnight in an open tab.
+  const tagClock = useCardTagClock(cardTags, resort.id)
+  const rawNewsTags = !inactive ? liveCardTags(cardTags, resort.id, tagClock) : []
   const newsUntilSeason = rawNewsTags.some((tag) => tag.id === 'closure.until_season')
   const newsSlopesClosed = rawNewsTags.some((tag) => tag.id === 'closure.slopes')
   // Slope open/closed badges only on active resorts; дикие/закрытые — no status badges.

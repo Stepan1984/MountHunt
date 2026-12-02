@@ -13,7 +13,12 @@ import { cleanText, hoursSnapshot, nowIso } from './parse.mjs'
 /** @deprecated No longer written into hours.json or shown in UI. */
 export const NEWS_HOURS_CARD_NOTE = 'из новости'
 
-/** Do not apply week-old schedule posts to live hours. */
+/**
+ * Do not apply week-old schedule posts to live hours.
+ * Applies to recurring labels too (`пн–пт`, `ежедневно`): they are not tied to
+ * a calendar day, so the post age is their TTL — after this many days the
+ * overlay is dropped on the next refresh.
+ */
 export const NEWS_HOURS_MAX_AGE_DAYS = 14
 
 const CLOCK =
@@ -307,7 +312,8 @@ export function parseHoursFromImportantItem(item, opts = {}) {
 
   const publishedAt = item.publishedAt || null
   const maxAge = opts.maxAgeDays ?? NEWS_HOURS_MAX_AGE_DAYS
-  if (publishedAt && !isFreshPublishedAt(publishedAt, maxAge)) return null
+  const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now()
+  if (publishedAt && !isFreshPublishedAt(publishedAt, maxAge, nowMs)) return null
   // Managed chrome / undated items: require a parseable clock but allow without date.
 
   const clock = extractOperatingClockFromNewsText(text)
