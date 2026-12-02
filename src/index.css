@@ -607,6 +607,7 @@ main {
 }
 
 .resort-card__top h3 {
+  flex: 1 1 0;
   font-size: 1.1rem;
   line-height: 1.2;
   min-width: 0;
