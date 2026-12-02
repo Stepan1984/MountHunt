@@ -7,6 +7,7 @@ import {
   collectNewsHoursByResort,
   enrichHoursFromImportant,
   extractOperatingClockFromNewsText,
+  extractNewsHoursDaysLabel,
   isLegacyNewsWipedSnapshot,
   newsHoursDayIsPast,
   newsTextHasOperatingHours,
@@ -98,6 +99,71 @@ describe('news → hours extractors', () => {
       newsHoursDayIsPast('28.11', '2026-11-27T12:00:00Z', Date.parse('2026-11-28T10:00:00Z')),
       false,
     )
+  })
+
+  it('uses the last day of a date range for staleness', () => {
+    const published = '2026-11-29T10:00:00Z'
+    assert.equal(
+      newsHoursDayIsPast('30.11–06.12', published, Date.parse('2026-12-02T10:00:00Z')),
+      false,
+    )
+    assert.equal(
+      newsHoursDayIsPast('30.11–06.12', published, Date.parse('2026-12-07T10:00:00Z')),
+      true,
+    )
+    // «30.12–06.01» ends next year, not in the past.
+    assert.equal(
+      newsHoursDayIsPast('30.12–06.01', '2026-12-28T10:00:00Z', Date.parse('2026-12-31T10:00:00Z')),
+      false,
+    )
+  })
+})
+
+describe('news hours date label (cards never say «по новости»)', () => {
+  it('renders a weekly bulletin range as дд.мм–дд.мм', () => {
+    const text =
+      'График работы «Красного Озера» на ближайшую неделю с 30 ноября по 6 декабря. Время работы: с 11:00 до 17:45'
+    assert.equal(extractNewsHoursDaysLabel(text, '2026-11-29T20:05:10Z'), '30.11–06.12')
+  })
+
+  it('renders a Russian date from an opening post as дд.мм', () => {
+    const text =
+      '4 декабря открываем зимний сезон! Планируем первые встречи: 4 декабря, пятница — 12:00–22:00'
+    assert.equal(extractNewsHoursDaysLabel(text, '2026-12-01T13:23:16Z'), '04.12')
+  })
+
+  it('falls back to the publication day (MSK) when the text has no date', () => {
+    assert.equal(
+      extractNewsHoursDaysLabel('Время работы: 11:00–17:45', '2026-12-01T13:23:16Z'),
+      '01.12',
+    )
+    // 21:30 UTC is already the next day in Moscow.
+    assert.equal(
+      extractNewsHoursDaysLabel('Время работы: 11:00–17:45', '2026-12-01T21:30:00Z'),
+      '02.12',
+    )
+  })
+
+  it('does not read clock ranges as dates', () => {
+    assert.equal(
+      extractNewsHoursDaysLabel('Работаем 10.15 - 18.00', '2026-12-01T10:00:00Z'),
+      '01.12',
+    )
+  })
+
+  it('returns null when neither text nor post carries a date', () => {
+    assert.equal(extractNewsHoursDaysLabel('Время работы: 11:00–17:45', null), null)
+  })
+
+  it('drops an undated post from the hours overlay', () => {
+    const pack = parseHoursFromImportantItem({
+      id: 'undated',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро',
+      body: 'График работы: 11:00–17:45',
+      publishedAt: null,
+    })
+    assert.equal(pack, null)
   })
 })
 

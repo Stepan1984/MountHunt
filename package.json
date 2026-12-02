@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "scrape": "node scripts/scrape.mjs",
     "scrape:important": "node scripts/scrape-important.mjs",
+    "scrape:card-tags": "node scripts/scrape-card-tags.mjs",
     "test:scrape": "node --test scripts/scrape/test/*.test.mjs",
     "data:refresh": "node scripts/refresh-seed.mjs"
   },
@@ -24,6 +25,7 @@
     "react-router-dom": "^7.18.5"
   },
   "devDependencies": {
+    "@playwright/cli": "^0.1.25",
     "@types/leaflet": "^1.9.22",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

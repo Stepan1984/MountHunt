@@ -77,6 +77,7 @@ Workflow собирает `dist`, но **деплой падает с 404**, п�
 | `public/data/hours.json` | Часы работы |
 | `public/data/prices.json` | Цены |
 | `public/data/important.json` | Блок «Важное» |
+| `public/data/card-tags.json` | Бейджи карточек из «Важного» (правила, без LLM) |
 | `public/data/meta.json` | Время последнего обновления + статус прогона |
 
 ### Локальный scrape
@@ -137,6 +138,7 @@ npm run data:refresh
 
 - **cron** `0 * * * *` (каждый час в :00 UTC ≈ каждый час в :00 Europe/Moscow) + `workflow_dispatch`
 - лёгкий HTTP-only scrape (`npm run scrape:important`) — без Playwright/OCR; только news/important
+- пересобирает `public/data/card-tags.json` правилами (`npm run scrape:card-tags`) — без сети и без LLM
 - обновляет `public/data/important.json` (+ метка в `meta.json`); push на `main` запускает Deploy to GitHub Pages
 - **fail-soft**: сбой одного курорта сохраняет прошлые пункты по нему; job не валится из‑за частичных ошибок
 - на карточках «Важного» — `publishedAt` (дата новости/графика/страницы с источника); время scrape только в «Снимок» (`meta.importantScrapedAt`)
@@ -176,4 +178,5 @@ npm run data:refresh
 | `npm run preview` | Просмотр сборки |
 | `npm run scrape` | Сбор цен/часов → `public/data` |
 | `npm run scrape:important` | Лёгкий сбор блока «Важное» → `important.json` |
+| `npm run scrape:card-tags` | Пересобрать бейджи карточек из `important.json` |
 | `npm run data:refresh` | Обновить `public/data` из seed (без сети) |

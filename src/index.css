@@ -747,6 +747,13 @@ main {
   background: rgba(63, 122, 146, 0.12);
 }
 
+/* News event badge (competition / festival / holiday). */
+.badge--event {
+  color: var(--ice);
+  background: rgba(63, 122, 146, 0.1);
+  border-color: rgba(63, 122, 146, 0.2);
+}
+
 .page-narrow {
   width: min(760px, calc(100% - 2rem));
   max-width: 100%;

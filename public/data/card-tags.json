@@ -1,0 +1,21 @@
+{
+  "updatedAt": "2026-12-01T22:15:24.341Z",
+  "mode": "rules",
+  "resorts": {
+    "zolotaya-dolina": [
+      {
+        "id": "event.holiday",
+        "kind": "event",
+        "label": "Праздник",
+        "severity": "info",
+        "sourceItemIds": [
+          "zoldol-tg-921"
+        ],
+        "sourceUrl": "https://t.me/zoldoll/921",
+        "eventDate": "2026-12-12",
+        "expiresAt": "2026-12-12T20:59:59.999Z",
+        "updatedAt": "2026-12-01T22:15:24.341Z"
+      }
+    ]
+  }
+}

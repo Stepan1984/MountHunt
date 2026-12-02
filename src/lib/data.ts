@@ -1,5 +1,6 @@
 import { stripUrlsFromText } from './links'
 import type {
+  CardTagsDocument,
   HoursSnapshot,
   ImportantItem,
   Meta,
@@ -19,14 +20,16 @@ async function loadJson<T>(path: string): Promise<T> {
 }
 
 export async function loadSiteData(): Promise<SiteData> {
-  const [resorts, hours, prices, important, meta] = await Promise.all([
+  const [resorts, hours, prices, important, meta, cardTags] = await Promise.all([
     loadJson<Resort[]>('data/resorts.json'),
     loadJson<HoursSnapshot[]>('data/hours.json'),
     loadJson<PriceSnapshot[]>('data/prices.json'),
     loadJson<ImportantItem[]>('data/important.json'),
     loadJson<Meta>('data/meta.json'),
+    // Optional: a missing file must not break the whole site.
+    loadJson<CardTagsDocument>('data/card-tags.json').catch(() => null),
   ])
-  return { resorts, hours, prices, important, meta }
+  return { resorts, hours, prices, important, meta, cardTags }
 }
 
 export function statusLabel(status: Resort['status']): string {

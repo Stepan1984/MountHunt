@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { cardTagBadgeClass, liveCardTags } from '../lib/card-tags'
 import {
   brushesBadgeLabel,
   cardHoursText,
@@ -7,18 +8,20 @@ import {
   slopesBadgeLabel,
 } from '../lib/data'
 import { seasonOpenBadgeLabel } from '../lib/season-open-badge'
-import type { HoursSnapshot, ImportantItem, Resort } from '../types'
+import type { CardTagsDocument, HoursSnapshot, ImportantItem, Resort } from '../types'
 
 type Props = {
   resort: Resort
   hours: HoursSnapshot[]
   important?: ImportantItem[]
+  cardTags?: CardTagsDocument | null
 }
 
 export function ResortCard({
   resort,
   hours,
   important = [],
+  cardTags = null,
 }: Props) {
   const inactive = resort.status !== 'active'
   const h = hoursFor(resort.id, hours)
@@ -31,6 +34,13 @@ export function ResortCard({
   const brushesClosed = brushBadge === 'Щётки закрыты'
   // Future season start from scraped news (hide once the date has passed, MSK).
   const seasonBadge = !inactive ? seasonOpenBadgeLabel(resort.id, important) : null
+  // News-derived badges (rules, MSK end-of-day expiry). «Склоны закрыты» is
+  // already covered by the slope badge — do not print it twice.
+  const newsTags = !inactive
+    ? liveCardTags(cardTags, resort.id).filter(
+        (tag) => !(closed && tag.id === 'closure.slopes'),
+      )
+    : []
 
   // Active only: primary site schedule + optional highlighted news overlay.
   // Дикие / неясные / закрытые — omit facts entirely.
@@ -51,7 +61,7 @@ export function ResortCard({
         <h3>
           <Link to={`/resort/${resort.id}`}>{resort.name}</Link>
         </h3>
-        {!inactive && (badge || brushBadge || seasonBadge) ? (
+        {!inactive && (badge || brushBadge || seasonBadge || newsTags.length > 0) ? (
           <div className="resort-card__badges">
             {badge ? (
               closed ? (
@@ -70,6 +80,11 @@ export function ResortCard({
             {seasonBadge ? (
               <span className="badge badge--season">{seasonBadge}</span>
             ) : null}
+            {newsTags.map((tag) => (
+              <span key={tag.id} className={cardTagBadgeClass(tag)}>
+                {tag.label}
+              </span>
+            ))}
           </div>
         ) : null}
       </div>
