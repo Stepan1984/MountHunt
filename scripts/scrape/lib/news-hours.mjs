@@ -136,13 +136,46 @@ function publishedDdmm(publishedAt) {
 }
 
 /**
- * First «дд.мм» that is a real calendar day (skips clock ranges like «12.00 - 21.45»).
+ * Bare «H.MM» that is a plausible clock in hours copy (not a calendar day).
+ * Yearful tokens («12.12.2026») and impossible clocks («25.12») stay dates.
+ * @param {string} text
+ * @param {RegExpMatchArray} match
+ */
+function isBareClockToken(text, match) {
+  const token = match[0]
+  if (/\.\d{2,4}$/.test(token) && token.split('.').length >= 3) return false
+  const h = Number(match[1])
+  const min = Number(match[2])
+  if (!(h <= 23 && min <= 59)) return false
+
+  const idx = match.index ?? 0
+  const before = text.slice(Math.max(0, idx - 32), idx)
+  const after = text.slice(idx + token.length, idx + token.length + 40)
+
+  if (/(?:график(?:\s+работы)?|режим(?:\s+работы)?|работаем|время\s+работы)\s*:?\s*$/i.test(before)) {
+    return true
+  }
+  // «с 12.12, затем 19.45» / neighbouring clock after a bare token
+  if (
+    /(?:^|[\s,;:])с\s+$/i.test(before) &&
+    /^\s*,?\s*(?:затем|потом)?\s*\d{1,2}[.:]\d{2}/i.test(after)
+  ) {
+    return true
+  }
+  if (/^\s*,?\s*(?:затем|потом)\s+\d{1,2}[.:]\d{2}/i.test(after)) return true
+  return false
+}
+
+/**
+ * First «дд.мм» that is a real calendar day (skips clock ranges like «12.00 - 21.45»
+ * and bare H.MM in hours context like «Работаем 12.12»).
  * @param {string} text
  */
 function firstDateLabel(text) {
   for (const m of text.matchAll(/(\d{1,2})\.(\d{1,2})(?:\.\d{2,4})?/g)) {
     const after = text.slice((m.index ?? 0) + m[0].length)
     if (/^\s*[-–—]\s*\d{1,2}[.:]\d{2}/.test(after)) continue
+    if (isBareClockToken(text, m)) continue
     const label = ddmm(m[1], m[2])
     if (label) return label
   }
@@ -210,9 +243,9 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
     return w.replace(/\s*[–\-−—]\s*/g, '–')
   }
 
-  // «4 декабря, пятница — 12:00–22:00» → 04.12
+  // «4 декабря» / «4-е декабря» / «4 ое декабря» → 04.12 (suffix synced with card-tags)
   const monthDay = t.match(
-    new RegExp(`(\\d{1,2})(?:-?го|ое|е)?\\s+${RU_MONTH_RE}`, 'i'),
+    new RegExp(`(\\d{1,2})(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}`, 'i'),
   )
   if (monthDay) {
     const label = ddmm(monthDay[1], RU_MONTHS[monthDay[2].toLowerCase()])

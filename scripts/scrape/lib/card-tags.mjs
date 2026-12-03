@@ -92,6 +92,34 @@ const RU_MONTHS = Object.freeze({
 const RU_MONTH_RE =
   '(январ[ья]|феврал[ья]|март[а]?|апрел[ья]|ма[йя]|июн[ья]|июл[ья]|август[а]?|сентябр[ья]|октябр[ья]|ноябр[ья]|декабр[ья])'
 
+/** Ordinal day suffix before a month: «4-е», «4 ое», «4ое», «4-го». Keep in sync with news-hours.mjs. */
+const ORDINAL_DAY_SUFFIX = '(?:[- ]?(?:го|ого|ое|е))?'
+
+/** Russian weekdays → Monday=0 … Sunday=6 (MSK calendar math). */
+const RU_WEEKDAY_INDEX = Object.freeze({
+  понедельник: 0,
+  вторник: 1,
+  среда: 2,
+  среды: 2,
+  среду: 2,
+  четверг: 3,
+  пятница: 4,
+  пятницы: 4,
+  пятницу: 4,
+  суббота: 5,
+  субботы: 5,
+  субботу: 5,
+  воскресенье: 6,
+  воскресенья: 6,
+  пн: 0,
+  вт: 1,
+  ср: 2,
+  чт: 3,
+  пт: 4,
+  сб: 5,
+  вс: 6,
+})
+
 /** Contest / giveaway posts mention dates but do not announce an event. */
 const CONTEST_RE = /угада|напиши\s+в\s+коммент|розыгрыш|итоги\s+розыгрыша/
 /** Post-event reports («прошёл чемпионат», «итоги», «поздравляем победителей»). */
@@ -232,6 +260,74 @@ function isClockRangeAt(text, match) {
 }
 
 /**
+ * Add whole calendar days to a Moscow YMD.
+ * @param {string} ymdStr
+ * @param {number} days
+ * @returns {string | null}
+ */
+function addMskDays(ymdStr, days) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymdStr) || !Number.isFinite(days)) return null
+  const dt = new Date(`${ymdStr}T12:00:00+03:00`)
+  if (!Number.isFinite(dt.getTime())) return null
+  dt.setTime(dt.getTime() + days * DAY_MS)
+  return mskYmdFromIso(dt.toISOString())
+}
+
+/**
+ * Next occurrence of a weekday (Mon=0…Sun=6), including today.
+ * @param {string} refYmd
+ * @param {number} targetIdx
+ * @returns {string | null}
+ */
+function mskYmdOnOrAfterWeekday(refYmd, targetIdx) {
+  const dt = new Date(`${refYmd}T12:00:00+03:00`)
+  if (!Number.isFinite(dt.getTime())) return null
+  const jsDay = dt.getUTCDay() // Sun=0
+  const current = jsDay === 0 ? 6 : jsDay - 1
+  const delta = (targetIdx - current + 7) % 7
+  return addMskDays(refYmd, delta)
+}
+
+/**
+ * Relative day words → calendar YMD from publication day (MSK).
+ * Mirrors news-hours «завтра» math; weekdays need «в/во/на».
+ * @param {string} text already normalized
+ * @param {string} refYmd
+ * @returns {string | null}
+ */
+function parseRelativeEventYmd(text, refYmd) {
+  if (!refYmd) return null
+  if (/(?:^|[^а-яё])послезавтра(?:[^а-яё]|$)/.test(text)) {
+    return addMskDays(refYmd, 2)
+  }
+  // «завтра» but not «завтрашн…»
+  if (/(?:^|[^а-яё])завтра(?!ш)(?:[^а-яё]|$)/.test(text)) {
+    return addMskDays(refYmd, 1)
+  }
+  const weekday = text.match(
+    /(?:^|[^а-яё])(?:во?|на)\s+(понедельник|вторник|сред[ауы]|четверг|пятниц[ауы]|суббот[ауы]|воскресень[ея]|пн|вт|ср|чт|пт|сб|вс)(?![а-яё])/,
+  )
+  if (weekday) {
+    const raw = weekday[1]
+    const key =
+      RU_WEEKDAY_INDEX[raw] != null
+        ? raw
+        : raw.startsWith('сред')
+          ? 'среда'
+          : raw.startsWith('пятниц')
+            ? 'пятница'
+            : raw.startsWith('суббот')
+              ? 'суббота'
+              : raw.startsWith('воскресень')
+                ? 'воскресенье'
+                : raw
+    const idx = RU_WEEKDAY_INDEX[key]
+    if (idx != null) return mskYmdOnOrAfterWeekday(refYmd, idx)
+  }
+  return null
+}
+
+/**
  * First explicit calendar date in the text (range end wins).
  * @param {string} text
  * @param {string | null | undefined} refIso publication date used to infer the year
@@ -281,13 +377,13 @@ export function parseEventYmd(text, refIso) {
   }
 
   const named = t.match(
-    new RegExp(`(\\d{1,2})(?:-?го|ое|е)?\\s+${RU_MONTH_RE}(?:\\s+(\\d{4}))?`, 'i'),
+    new RegExp(`(\\d{1,2})${ORDINAL_DAY_SUFFIX}\\s+${RU_MONTH_RE}(?:\\s+(\\d{4}))?`, 'i'),
   )
   if (named) {
     return resolveYmd(Number(named[1]), RU_MONTHS[named[2]], refYmd, named[3])
   }
 
-  return null
+  return parseRelativeEventYmd(t, refYmd)
 }
 
 /**
