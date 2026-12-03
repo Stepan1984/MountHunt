@@ -13,12 +13,15 @@ import {
   priceSnapshot,
   tableRows,
 } from '../lib/parse.mjs'
-import { detectGenericSlopeStatus } from '../lib/slope-status.mjs'
+import { detectIgoraImportant } from '../lib/important.mjs'
+import { detectIgoraSlopeStatus } from '../lib/slope-status.mjs'
 
 const PRICE_URL = 'https://igora.ru/price/'
 /** RU /working-hours/ returns 404; EN mirror has the slope schedule table. */
 const HOURS_URL = 'https://igora.ru/en/working-hours/'
 const CAM_URL = 'https://igora.ru/cam/'
+/** Season / opening announcements for alpine slopes. */
+export const SLOPES_URL = 'https://igora.ru/slopes/'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DEFAULT_SNAPSHOT_DIR = join(root, 'data', 'snapshots', 'igora')
@@ -1415,6 +1418,22 @@ export async function scrapeIgora() {
 
     await sleep(400)
 
+    let slopesHtml = ''
+    // Fail-soft: slopes opening page must not take down prices/hours scrape.
+    if (!process.env.IGORA_HTML_DIR && !process.env.SCRAPE_HTML_DIR) {
+      try {
+        const slopesLoad = await loadPageHtml(SLOPES_URL, {
+          waitForSelector: 'h1',
+          allowBundledSnapshot: false,
+        })
+        slopesHtml = slopesLoad.html
+      } catch {
+        slopesHtml = ''
+      }
+    }
+
+    await sleep(400)
+
     let camHtml = ''
     const allowCamSnap = snapshotOptIn() && !isCiEnv()
     try {
@@ -1454,6 +1473,11 @@ export async function scrapeIgora() {
     const embeds = camHtml ? parseCameras(camHtml, CAM_URL) : []
     const fromSnapshot = /snapshot/i.test(priceLoad.via)
     const incompleteLive = merged.filledSkiPass
+    const important = slopesHtml ? detectIgoraImportant(slopesHtml, SLOPES_URL) : []
+    const slopeStatus = detectIgoraSlopeStatus(
+      { slopesHtml, hoursHtml },
+      important,
+    )
 
     // Visitor-facing notes only — scrape/CI debug stays in meta/logs, not price.note.
     if (!items.length) {
@@ -1486,12 +1510,13 @@ export async function scrapeIgora() {
         summary: hours.summary,
         periods: hours.periods,
         status: hours.status,
-        // Schedule alone ≠ season open; need alpine-open copy on the page.
-        slopesOpen: detectGenericSlopeStatus(hoursHtml || '').slopesOpen,
+        // Prefer /slopes/ opening copy; hours page alone is a weak fallback.
+        slopesOpen: slopeStatus.slopesOpen,
       }),
       webcamUrl: CAM_URL,
       // exdesign iframes render empty black boxes on MountHunt — link-only.
       cameraEmbeds: embeds.filter(() => false),
+      important,
     }
   } catch (err) {
     return {

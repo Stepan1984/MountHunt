@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import {
   alpineSlopesClosedMatch,
   alpineSlopesOpenMatch,
   appendHoursExtraNote,
   detectDropParkSlopeStatus,
+  detectIgoraSlopeStatus,
   detectKrasnoeSlopeStatus,
   detectLazurnyeSlopeStatus,
   detectOkhtaSlopeStatus,
@@ -18,6 +22,11 @@ import {
 } from '../lib/slope-status.mjs'
 import { hoursSnapshot } from '../lib/parse.mjs'
 import { detectPutilovoSlopeStatus } from '../resorts/putilovo-park.mjs'
+
+const igoraSlopesFixture = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/igora-slopes.html',
+)
 
 describe('slope-status collision policy', () => {
   it('clear open wins over predprodazh; weak open does not', () => {
@@ -80,6 +89,25 @@ describe('slope-status detectors', () => {
       '<html><body><p>Горнолыжный сезон открыт! Сегодня стартует сезон 2026–2027</p></body></html>'
     assert.equal(
       detectOkhtaSlopeStatus({ trailsHtml: trails, lentaHtml: lenta }).slopesOpen,
+      true,
+    )
+  })
+
+  it('Igora /slopes/ opening copy → slopesOpen true', () => {
+    const slopesHtml = readFileSync(igoraSlopesFixture, 'utf8')
+    assert.equal(detectIgoraSlopeStatus({ slopesHtml }).slopesOpen, true)
+  })
+
+  it('Igora falls back to hours page when slopes HTML missing', () => {
+    const hoursHtml =
+      '<html><body><p>Горнолыжный сезон открыт. Working hours Mon–Fri 10:00–22:00</p></body></html>'
+    assert.equal(detectIgoraSlopeStatus({ hoursHtml }).slopesOpen, true)
+    assert.equal(detectIgoraSlopeStatus({}).slopesOpen, false)
+  })
+
+  it('Igora fresh important open wins when page copy is empty', () => {
+    assert.equal(
+      detectIgoraSlopeStatus({}, [{ id: 'igora-season-open' }]).slopesOpen,
       true,
     )
   })

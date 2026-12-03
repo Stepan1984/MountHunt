@@ -23,6 +23,7 @@ export const SLOPE_OPEN_IMPORTANT_IDS = Object.freeze([
   'tuutari-season-open',
   'puhtolova-season-open',
   'lazurnye-season-open',
+  'igora-season-open',
 ])
 
 /**
@@ -405,6 +406,27 @@ export function detectSnezhnySlopeStatus(pages = {}) {
       presale: hasPresaleSignal(noticeText),
     }),
   }
+}
+
+/**
+ * Igora: prefer /slopes/ opening copy; hours page is a fallback.
+ * Fresh managed `igora-season-open` also counts as clear open.
+ * @param {{ slopesHtml?: string, hoursHtml?: string }} pages
+ * @param {object[]} [importantItems]
+ */
+export function detectIgoraSlopeStatus(pages = {}, importantItems = []) {
+  if (hasFreshImportantOpen(importantItems, 'igora-season-open')) {
+    return { slopesOpen: true }
+  }
+  const slopesText = cleanText(
+    loadHtml(pages.slopesHtml || '<body></body>')('body').text(),
+  )
+  const hoursText = cleanText(
+    loadHtml(pages.hoursHtml || '<body></body>')('body').text(),
+  )
+  const combined = [slopesText, hoursText].filter(Boolean).join('\n')
+  if (!combined) return { slopesOpen: false }
+  return detectGenericSlopeStatus(combined, { asText: true })
 }
 
 /**

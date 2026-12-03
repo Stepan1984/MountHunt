@@ -5,6 +5,7 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
   detectDropParkImportant,
+  detectIgoraImportant,
   detectKrasnoeImportantFromFlags,
   detectKrasnoeTelegramImportant,
   detectLazurnyeImportant,
@@ -34,6 +35,10 @@ const krasnoeTgFixture = join(
 const putilovoTgFixture = join(
   dirname(fileURLToPath(import.meta.url)),
   'fixtures/sportparkputilovo-tg.html',
+)
+const igoraSlopesFixture = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/igora-slopes.html',
 )
 
 describe('important detectors', () => {
@@ -106,6 +111,34 @@ describe('important detectors', () => {
   it('clears Okhta when neither opening nor presale remain', () => {
     const html = '<html><body><p>Горнолыжные трассы работают ежедневно</p></body></html>'
     assert.equal(detectOkhtaImportant(html, 'https://www.ohtapark.ru/').length, 0)
+  })
+
+  it('detects Igora slopes opening from /slopes/ hero with calendar publishedAt', () => {
+    const html = readFileSync(igoraSlopesFixture, 'utf8')
+    const items = detectIgoraImportant(html, 'https://igora.ru/slopes/')
+    assert.equal(items.length, 1)
+    assert.equal(items[0].id, 'igora-season-open')
+    assert.equal(items[0].resortId, 'igora')
+    assert.equal(items[0].severity, 'info')
+    assert.equal(items[0].sourceUrl, 'https://igora.ru/slopes/')
+    assert.equal(items[0].publishedAt, '2026-12-04T00:00:00Z')
+    assert.match(items[0].title, /игора/i)
+    assert.match(`${items[0].title} ${items[0].body || ''}`, /открываем\s+склон/i)
+    assert.match(`${items[0].title} ${items[0].body || ''}`, /4\s+декабря/i)
+  })
+
+  it('clears Igora season-open when /slopes/ has no opening copy', () => {
+    const html = '<html><body><h1>Горнолыжный сезон 2026/27</h1><p>Карта трасс</p></body></html>'
+    assert.equal(detectIgoraImportant(html, 'https://igora.ru/slopes/').length, 0)
+  })
+
+  it('Igora opening without a calendar date keeps item but omits publishedAt', () => {
+    const html =
+      '<html><body><h1>Горнолыжный сезон 2026/27</h1><p>Открываем склоны №4 и инструкторский</p></body></html>'
+    const items = detectIgoraImportant(html, 'https://igora.ru/slopes/')
+    assert.equal(items.length, 1)
+    assert.equal(items[0].id, 'igora-season-open')
+    assert.equal(items[0].publishedAt, undefined)
   })
 
   it('sets Krasnoe publishedAt from schedule date column', () => {

@@ -21,6 +21,7 @@ import {
 import { DELAY_MS, fetchUrlResult, sleep } from './scrape/lib/http.mjs'
 import {
   detectDropParkImportant,
+  detectIgoraImportant,
   detectLazurnyeImportantFromPages,
   detectOkhtaImportant,
   detectPuhtolovaImportant,
@@ -38,6 +39,7 @@ import {
   parseHoursFromCsv,
 } from './scrape/resorts/krasnoe-ozero.mjs'
 import { DROP_PAGE_URL, DROP_TG_URL } from './scrape/resorts/drop-park.mjs'
+import { SLOPES_URL as IGORA_SLOPES_URL } from './scrape/resorts/igora.mjs'
 import {
   PUTILOVO_TG_URL,
   fetchPutilovoTelegramImportant,
@@ -288,10 +290,12 @@ const CHECKERS = [
   {
     id: 'igora',
     async run() {
-      const src = channelSource('igora')
-      if (!src) return []
-      const ch = await fetchResortChannelNews(src)
-      return { items: ch.items, clearPrefixes: ch.clearPrefixes }
+      // /slopes/ owns managed igora-season-open; on fetch failure keep previous
+      // managed + channel cards (checker throw → mergeImportantFailSoft ok:false).
+      const { body } = await fetchUrlResult(IGORA_SLOPES_URL)
+      const site = detectIgoraImportant(body, IGORA_SLOPES_URL)
+      const siteTexts = site.map((i) => `${i.title || ''} ${i.body || ''}`)
+      return withChannelNews('igora', site, siteTexts)
     },
   },
   {
