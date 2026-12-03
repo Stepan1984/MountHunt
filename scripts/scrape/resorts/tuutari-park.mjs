@@ -24,31 +24,113 @@ const WEBCAM_URL = TUUTARI_WEBCAM_URL
 const NEWS_URL = TUUTARI_NEWS_URL
 
 /**
- * @param {string} pricesHtml
+ * Day label from section heading / nearby copy around a price board.
+ * @param {string} blob
+ * @param {number} fallbackIndex
  */
-function parseTuutariPriceGroups(pricesHtml) {
-  const $p = loadHtml(pricesHtml)
+function tuutariDayLabel(blob, fallbackIndex = 0) {
+  const t = String(blob || '').toLowerCase()
+  if (/будн/.test(t)) return 'Будни'
+  if (/выходн|празднич/.test(t)) return 'Выходной/праздник'
+  return fallbackIndex === 0 ? 'Выходной/праздник' : 'Будни'
+}
+
+/**
+ * Current 2-park.ru lift board: `.rent-card` grids (no HTML tables).
+ * @param {import('cheerio').CheerioAPI} $
+ * @returns {{ category: string, columns: string[], rows: object[] }[]}
+ */
+function parseTuutariRentCardGroups($) {
+  /** @type {{ category: string, columns: string[], rows: object[] }[]} */
+  const groups = []
+  const grids = $('.rent-card-grid').toArray()
+  for (let gi = 0; gi < grids.length; gi++) {
+    const grid = grids[gi]
+    const $grid = $(grid)
+    const heading = cleanText(
+      $grid.prevAll('h1,h2,h3,h4,.rent-section-title').first().text() ||
+        $grid.parent().prevAll('h1,h2,h3,h4,.rent-section-title').first().text(),
+    )
+    const extra = cleanText($grid.prevAll('.rent-extra-info,p').first().text())
+    const dayLabel = tuutariDayLabel(`${heading} ${extra}`, gi)
+
+    /** @type {string[]} */
+    const columns = []
+    /** @type {Map<string, ({ price: number | null, rawText?: string } | null)[]>} */
+    const byDuration = new Map()
+
+    $grid.find('.rent-card').each((_, card) => {
+      const $card = $(card)
+      const colName = cleanText($card.find('h4,h3,.rent-card-title').first().text())
+      if (!colName) return
+      const colIdx = columns.length
+      columns.push(colName)
+
+      $card.find('.rent-price-row').each((__, row) => {
+        const spans = $(row)
+          .children('span')
+          .toArray()
+          .map((el) => cleanText($(el).text()))
+          .filter(Boolean)
+        if (spans.length < 2) return
+        const duration = spans[0]
+        const rawPrice = spans[spans.length - 1]
+        if (!duration || !/\d/.test(duration)) return
+        const price = parsePrice(rawPrice)
+        if (!byDuration.has(duration)) byDuration.set(duration, [])
+        const slot = byDuration.get(duration)
+        while (slot.length < colIdx) slot.push({ price: null })
+        slot[colIdx] = price == null ? { price: null } : { price, rawText: rawPrice }
+      })
+    })
+
+    if (!columns.length || !byDuration.size) continue
+
+    /** @type {{ name: string, duration?: string, prices: object[] }[]} */
+    const skipassRows = []
+    for (const [duration, prices] of byDuration) {
+      while (prices.length < columns.length) prices.push({ price: null })
+      if (!prices.some((p) => p && p.price != null)) continue
+      skipassRows.push({
+        name: 'Ски-пасс',
+        duration,
+        prices: prices.slice(0, columns.length),
+      })
+    }
+    if (skipassRows.length) {
+      groups.push({ category: dayLabel, columns, rows: skipassRows })
+    }
+  }
+  return groups
+}
+
+/**
+ * Legacy HTML `<table>` lift tariffs (kept for older snapshots / fallback pages).
+ * @param {import('cheerio').CheerioAPI} $
+ * @returns {{ category: string, columns: string[], rows: object[] }[]}
+ */
+function parseTuutariTableGroups($) {
   /** @type {{ category: string, columns: string[], rows: object[] }[]} */
   const groups = []
 
-  $p('table').each((ti, table) => {
-    const rows = tableRows($p, $p(table))
+  $('table').each((ti, table) => {
+    const rows = tableRows($, $(table))
     if (rows.length < 2) return
     const header = rows[0].map((h) => h.toLowerCase())
     if (!header.some((h) => /час|взрослый|детск/.test(h))) return
 
-    const prevText = cleanText($p(table).prevAll().first().text() || $p(table).parent().prev().text())
-    let dayLabel = ti === 0 ? 'Выходной/праздник' : 'Будни'
+    const prevText = cleanText($(table).prevAll().first().text() || $(table).parent().prev().text())
     const section = cleanText(
-      $p(table)
+      $(table)
         .closest('div')
         .prevAll('h1,h2,h3,h4,p,div')
         .first()
         .text(),
     )
-    const blob = `${prevText} ${section} ${$p(table).parent().text().slice(0, 200)}`.toLowerCase()
-    if (/будн/.test(blob)) dayLabel = 'Будни'
-    if (/выходн|празднич/.test(blob)) dayLabel = 'Выходной/праздник'
+    const dayLabel = tuutariDayLabel(
+      `${prevText} ${section} ${$(table).parent().text().slice(0, 200)}`,
+      ti,
+    )
 
     const columns = rows[0].slice(1).map((c) => cleanText(c)).filter(Boolean)
     if (!columns.length) return
@@ -85,6 +167,16 @@ function parseTuutariPriceGroups(pricesHtml) {
     }
   })
   return groups
+}
+
+/**
+ * @param {string} pricesHtml
+ */
+export function parseTuutariPriceGroups(pricesHtml) {
+  const $p = loadHtml(pricesHtml)
+  const fromCards = parseTuutariRentCardGroups($p)
+  if (fromCards.length) return fromCards
+  return parseTuutariTableGroups($p)
 }
 
 /**

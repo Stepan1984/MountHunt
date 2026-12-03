@@ -13,6 +13,11 @@ import {
   resortChannelPostRelevant,
 } from '../lib/channel-news.mjs'
 import { mergeImportantFailSoft } from '../lib/important.mjs'
+import { detectDropParkBrushExtras } from '../lib/slope-status.mjs'
+import {
+  fetchTelegramChannelDeep,
+  telegramOlderBeforeId,
+} from '../lib/telegram.mjs'
 import { parseVkCommunityHtml } from '../lib/vk.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -173,5 +178,63 @@ describe('channel-news', () => {
       ],
     )
     assert.equal(next.filter((i) => i.resortId === 'okhta-park').length, 1)
+  })
+})
+
+describe('telegram channel deep fetch', () => {
+  it('reads older-page before id from preview HTML', () => {
+    const html = `
+      <html><body>
+        <link rel="prev" href="/s/dropsnowpark?before=910">
+        <div class="tgme_widget_message_centered js-messages_more_wrap">
+          <a href="/s/dropsnowpark?before=910" class="tme_messages_more js-messages_more" data-before="910"></a>
+        </div>
+      </body></html>`
+    assert.equal(telegramOlderBeforeId(html), '910')
+    assert.equal(telegramOlderBeforeId('<html><body></body></html>'), null)
+  })
+
+  it('paginates t.me/s preview so Drop brush signals off page 1 still apply', async () => {
+    const page1 = `
+      <html><body>
+        <link rel="prev" href="/s/dropsnowpark?before=892">
+        <a class="tme_messages_more js-messages_more" data-before="892"></a>
+        <div class="tgme_widget_message" data-post="dropsnowpark/912">
+          <div class="tgme_widget_message_text">Напоминаем временный режим работы: будни 11:00–21:30. Ждём вас катать</div>
+        </div>
+      </body></html>`
+    const page2 = `
+      <html><body>
+        <div class="tgme_widget_message" data-post="dropsnowpark/892">
+          <div class="tgme_widget_message_text">
+            Это сейчас у нас на споте в Drop парке. Ждём вас в парке.
+            Чтобы приобрести проходку, переходите в бот «Джиб Палас».
+          </div>
+        </div>
+      </body></html>`
+    const urls = []
+    const html = await fetchTelegramChannelDeep('dropsnowpark', {
+      maxPages: 2,
+      delayMs: 0,
+      fetchFn: async (url) => {
+        urls.push(url)
+        if (url.includes('before=892')) return page2
+        return page1
+      },
+    })
+    assert.deepEqual(urls, [
+      'https://t.me/s/dropsnowpark',
+      'https://t.me/s/dropsnowpark?before=892',
+    ])
+    assert.equal(
+      detectDropParkBrushExtras('<html><body></body></html>', page1).brushesOpen,
+      false,
+      'page-1-only must not invent open brushes',
+    )
+    assert.equal(
+      detectDropParkBrushExtras('<html><body></body></html>', html).brushesOpen,
+      true,
+      'deep fetch must surface Jib Palace open signal',
+    )
   })
 })

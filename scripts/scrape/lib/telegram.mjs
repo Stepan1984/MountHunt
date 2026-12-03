@@ -1,6 +1,7 @@
 /**
  * Public Telegram channel helpers (t.me/s/… HTML preview — no Bot API / secrets).
  */
+import { DELAY_MS, fetchUrl, sleep } from './http.mjs'
 import { cleanText, loadHtml } from './parse.mjs'
 
 /**
@@ -76,6 +77,70 @@ export function parseTelegramChannelHtml(html) {
   })
 
   return out
+}
+
+/**
+ * Older-page cursor from t.me/s/<channel> preview («load older» / rel=prev).
+ * @param {string} html
+ * @returns {string | null}
+ */
+export function telegramOlderBeforeId(html) {
+  if (!html) return null
+  const $ = loadHtml(html)
+  const dataBefore = cleanText(
+    $('a.js-messages_more[data-before], a.tme_messages_more[data-before]')
+      .first()
+      .attr('data-before') || '',
+  )
+  if (/^\d+$/.test(dataBefore)) return dataBefore
+  const prevHref =
+    $('link[rel="prev"]').attr('href') ||
+    $('a.js-messages_more, a.tme_messages_more').first().attr('href') ||
+    ''
+  const m = String(prevHref).match(/[?&]before=(\d+)/i)
+  return m ? m[1] : null
+}
+
+/**
+ * Fetch one or more t.me/s/<channel> preview pages (newest → older).
+ * Concatenated HTML keeps all `.tgme_widget_message` widgets for detectors
+ * that only see the latest ~5 posts on page 1.
+ *
+ * @param {string} channelOrUrl channel username or full https://t.me/s/… URL
+ * @param {{
+ *   maxPages?: number,
+ *   delayMs?: number,
+ *   fetchFn?: (url: string) => Promise<string>,
+ * }} [opts]
+ * @returns {Promise<string>}
+ */
+export async function fetchTelegramChannelDeep(channelOrUrl, opts = {}) {
+  const maxPages = Math.max(1, Math.min(Number(opts.maxPages) || 3, 8))
+  const delayMs = opts.delayMs ?? DELAY_MS
+  const fetchFn = opts.fetchFn || fetchUrl
+  const channel = String(channelOrUrl || '')
+    .replace(/^https?:\/\/t\.me\/s\//i, '')
+    .replace(/^@/, '')
+    .split(/[/?#]/)[0]
+  if (!channel) return ''
+
+  /** @type {string[]} */
+  const pages = []
+  /** @type {string | null} */
+  let before = null
+  for (let i = 0; i < maxPages; i++) {
+    const url = before
+      ? `https://t.me/s/${channel}?before=${before}`
+      : `https://t.me/s/${channel}`
+    const html = await fetchFn(url)
+    if (!html) break
+    pages.push(html)
+    const next = telegramOlderBeforeId(html)
+    if (!next || next === before) break
+    before = next
+    if (i + 1 < maxPages && delayMs > 0) await sleep(delayMs)
+  }
+  return pages.join('\n')
 }
 
 /**

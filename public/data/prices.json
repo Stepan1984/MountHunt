@@ -1,7 +1,7 @@
 [
   {
     "resortId": "okhta-park",
-    "scrapedAt": "2026-12-03T08:26:46Z",
+    "scrapedAt": "2026-12-03T16:42:24Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "currency": "RUB",
     "items": [
@@ -2650,12 +2650,281 @@
   },
   {
     "resortId": "tuutari-park",
-    "scrapedAt": "2026-12-02T03:44:51Z",
+    "scrapedAt": "2026-12-03T16:39:54Z",
     "sourceUrl": "https://www.2-park.ru/prices/lift/",
     "currency": "RUB",
-    "items": [],
-    "status": "failed",
-    "note": "fetch failed"
+    "items": [
+      {
+        "title": "Ски-пасс · 1 час (Взрослый)",
+        "price": 1500,
+        "unit": "час",
+        "rawText": "1500 ₽"
+      },
+      {
+        "title": "Ски-пасс · 1 час (Детский (до 12 лет))",
+        "price": 1200,
+        "unit": "час",
+        "rawText": "1200 ₽"
+      },
+      {
+        "title": "Ски-пасс · 2 часа (Взрослый)",
+        "price": 2500,
+        "unit": "час",
+        "rawText": "2500 ₽"
+      },
+      {
+        "title": "Ски-пасс · 2 часа (Детский (до 12 лет))",
+        "price": 1600,
+        "unit": "час",
+        "rawText": "1600 ₽"
+      },
+      {
+        "title": "Ски-пасс · 3 часа (Взрослый)",
+        "price": 2800,
+        "unit": "час",
+        "rawText": "2800 ₽"
+      },
+      {
+        "title": "Ски-пасс · 3 часа (Детский (до 12 лет))",
+        "price": 1900,
+        "unit": "час",
+        "rawText": "1900 ₽"
+      },
+      {
+        "title": "Ски-пасс · 4 часа (Взрослый)",
+        "price": 3100,
+        "unit": "час",
+        "rawText": "3100 ₽"
+      },
+      {
+        "title": "Ски-пасс · 4 часа (Детский (до 12 лет))",
+        "price": 2200,
+        "unit": "час",
+        "rawText": "2200 ₽"
+      },
+      {
+        "title": "Ски-пасс · 1 час (Взрослый)",
+        "price": 1200,
+        "unit": "час",
+        "rawText": "1200 ₽"
+      },
+      {
+        "title": "Ски-пасс · 1 час (Льготный*)",
+        "price": 1100,
+        "unit": "час",
+        "rawText": "1100 ₽"
+      },
+      {
+        "title": "Ски-пасс · 1 час (Детский (до 12 лет))",
+        "price": 1000,
+        "unit": "час",
+        "rawText": "1000 ₽"
+      },
+      {
+        "title": "Ски-пасс · 2 часа (Взрослый)",
+        "price": 1600,
+        "unit": "час",
+        "rawText": "1600 ₽"
+      },
+      {
+        "title": "Ски-пасс · 2 часа (Льготный*)",
+        "price": 1400,
+        "unit": "час",
+        "rawText": "1400 ₽"
+      },
+      {
+        "title": "Ски-пасс · 2 часа (Детский (до 12 лет))",
+        "price": 1300,
+        "unit": "час",
+        "rawText": "1300 ₽"
+      },
+      {
+        "title": "Ски-пасс · 3 часа (Взрослый)",
+        "price": 2000,
+        "unit": "час",
+        "rawText": "2000 ₽"
+      },
+      {
+        "title": "Ски-пасс · 3 часа (Льготный*)",
+        "price": 1700,
+        "unit": "час",
+        "rawText": "1700 ₽"
+      },
+      {
+        "title": "Ски-пасс · 3 часа (Детский (до 12 лет))",
+        "price": 1400,
+        "unit": "час",
+        "rawText": "1400 ₽"
+      },
+      {
+        "title": "Ски-пасс · 4 часа (Взрослый)",
+        "price": 2200,
+        "unit": "час",
+        "rawText": "2200 ₽"
+      },
+      {
+        "title": "Ски-пасс · 4 часа (Льготный*)",
+        "price": 2000,
+        "unit": "час",
+        "rawText": "2000 ₽"
+      },
+      {
+        "title": "Ски-пасс · 4 часа (Детский (до 12 лет))",
+        "price": 1500,
+        "unit": "час",
+        "rawText": "1500 ₽"
+      }
+    ],
+    "groups": [
+      {
+        "category": "Выходной/праздник",
+        "columns": [
+          "Взрослый",
+          "Детский (до 12 лет)"
+        ],
+        "rows": [
+          {
+            "name": "Ски-пасс",
+            "duration": "1 час",
+            "prices": [
+              {
+                "price": 1500,
+                "rawText": "1500 ₽"
+              },
+              {
+                "price": 1200,
+                "rawText": "1200 ₽"
+              }
+            ]
+          },
+          {
+            "name": "Ски-пасс",
+            "duration": "2 часа",
+            "prices": [
+              {
+                "price": 2500,
+                "rawText": "2500 ₽"
+              },
+              {
+                "price": 1600,
+                "rawText": "1600 ₽"
+              }
+            ]
+          },
+          {
+            "name": "Ски-пасс",
+            "duration": "3 часа",
+            "prices": [
+              {
+                "price": 2800,
+                "rawText": "2800 ₽"
+              },
+              {
+                "price": 1900,
+                "rawText": "1900 ₽"
+              }
+            ]
+          },
+          {
+            "name": "Ски-пасс",
+            "duration": "4 часа",
+            "prices": [
+              {
+                "price": 3100,
+                "rawText": "3100 ₽"
+              },
+              {
+                "price": 2200,
+                "rawText": "2200 ₽"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "category": "Будни",
+        "columns": [
+          "Взрослый",
+          "Льготный*",
+          "Детский (до 12 лет)"
+        ],
+        "rows": [
+          {
+            "name": "Ски-пасс",
+            "duration": "1 час",
+            "prices": [
+              {
+                "price": 1200,
+                "rawText": "1200 ₽"
+              },
+              {
+                "price": 1100,
+                "rawText": "1100 ₽"
+              },
+              {
+                "price": 1000,
+                "rawText": "1000 ₽"
+              }
+            ]
+          },
+          {
+            "name": "Ски-пасс",
+            "duration": "2 часа",
+            "prices": [
+              {
+                "price": 1600,
+                "rawText": "1600 ₽"
+              },
+              {
+                "price": 1400,
+                "rawText": "1400 ₽"
+              },
+              {
+                "price": 1300,
+                "rawText": "1300 ₽"
+              }
+            ]
+          },
+          {
+            "name": "Ски-пасс",
+            "duration": "3 часа",
+            "prices": [
+              {
+                "price": 2000,
+                "rawText": "2000 ₽"
+              },
+              {
+                "price": 1700,
+                "rawText": "1700 ₽"
+              },
+              {
+                "price": 1400,
+                "rawText": "1400 ₽"
+              }
+            ]
+          },
+          {
+            "name": "Ски-пасс",
+            "duration": "4 часа",
+            "prices": [
+              {
+                "price": 2200,
+                "rawText": "2200 ₽"
+              },
+              {
+                "price": 2000,
+                "rawText": "2000 ₽"
+              },
+              {
+                "price": 1500,
+                "rawText": "1500 ₽"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "status": "ok"
   },
   {
     "resortId": "krasnoe-ozero",
@@ -5278,7 +5547,7 @@
   },
   {
     "resortId": "drop-park",
-    "scrapedAt": "2026-12-03T08:26:30Z",
+    "scrapedAt": "2026-12-03T16:39:47Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "currency": "RUB",
     "items": [

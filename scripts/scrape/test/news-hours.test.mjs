@@ -464,9 +464,16 @@ describe('news-hours wiring', () => {
     }
     const okhta = hours.find((h) => h.resortId === 'okhta-park')
     const kras = hours.find((h) => h.resortId === 'krasnoe-ozero')
-    assert.ok(okhta?.newsPeriods?.length)
+    // Okhta: primary site schedule must stay. Live TG/VK often has no temporary
+    // hours overlay (last one-day «28.11: 9:00–22:30» correctly expired) — do not
+    // require newsPeriods when the channel has no applicable schedule post.
+    assert.ok(okhta)
     assert.ok(okhta.periods?.length >= 2)
     assert.match(okhta.sourceUrl || '', /ohtapark\.ru/i)
+    if (okhta.newsPeriods?.length) {
+      assert.ok(Array.isArray(okhta.periods))
+      assert.ok(okhta.newsSummary)
+    }
     assert.ok(kras?.newsPeriods?.length)
     assert.match(kras.sourceUrl || '', /krasnoeozero\.ru/i)
     assert.match(kras.summary || '', /подъемник|подъёмник/i)
