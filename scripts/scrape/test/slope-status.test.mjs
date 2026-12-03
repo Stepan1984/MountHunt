@@ -249,6 +249,29 @@ describe('slope-status detectors', () => {
     assert.equal(brushesClosed.brushesOpen, false)
   })
 
+  it('Krasnoe daytime periods / open lifts beat leftover until_season trails', () => {
+    // Break caught: treating ANY «закрыта до сезона» trail as resort-wide closed
+    // while кресельный/лента have 11:00–17:45 (evening close ≠ season closed).
+    const partial = detectKrasnoeSlopeStatus({
+      closedUntilSeason: false,
+      allClosed: false,
+      slopesCount: 5,
+      dateCol: '03.12.2026',
+      hasWorkingAlpine: true,
+    })
+    assert.equal(partial.slopesOpen, true)
+
+    // Defense: even a stale closedUntilSeason pack must not close when lifts run.
+    const staleFlag = detectKrasnoeSlopeStatus({
+      closedUntilSeason: true,
+      allClosed: false,
+      slopesCount: 5,
+      dateCol: '03.12.2026',
+      hasWorkingAlpine: true,
+    })
+    assert.equal(staleFlag.slopesOpen, true)
+  })
+
   it('Zoldol closed banner → slopesOpen false', () => {
     const html =
       '<html><body><p>Горнолыжные склоны закрыты на летний период</p></body></html>'

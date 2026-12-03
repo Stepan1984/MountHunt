@@ -267,14 +267,20 @@ export function detectOkhtaSlopeStatus(pages, opts = {}) {
 /**
  * Krasnoe schedule CSV flags + optional щётки / airbag/подушка rows for today's column.
  * Brush feature on the resort page covers both щётки and прыжковая подушка.
- * @param {{ closedUntilSeason: boolean, allClosed: boolean, slopesCount: number, dateCol: string }} pack
+ * Working alpine (daytime periods / open lifts-slopes) beats leftover until_season
+ * cells on other trails — partial closure is not resort-wide season closed.
+ * @param {{ closedUntilSeason: boolean, allClosed: boolean, slopesCount: number, dateCol: string, hasWorkingAlpine?: boolean }} pack
  * @param {{ header?: string[], rows?: Record<string, string>[], dateCol?: string }} [csv]
  * @returns {{ slopesOpen: boolean, brushesOpen?: boolean, note: string | null }}
  */
 export function detectKrasnoeSlopeStatus(pack, csv = {}) {
+  const hasWorking = Boolean(pack.hasWorkingAlpine)
+  // Prefer working schedule over until_season / all-closed flags (stale pack safe).
   const alpineClosed =
-    pack.closedUntilSeason || (pack.allClosed && pack.slopesCount > 0)
-  const alpineOpen = !alpineClosed && pack.slopesCount > 0 && !pack.allClosed
+    !hasWorking &&
+    (pack.closedUntilSeason || (pack.allClosed && pack.slopesCount > 0))
+  const alpineOpen =
+    hasWorking || (!alpineClosed && pack.slopesCount > 0 && !pack.allClosed)
 
   let airbagNote = null
   /** @type {boolean | undefined} */

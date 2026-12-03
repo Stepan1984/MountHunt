@@ -337,10 +337,12 @@ export function detectOkhtaImportant(htmlOrPages, sourceUrl, opts = {}) {
 /**
  * Build Krasnoe «Важное» from an already-parsed schedule summary.
  * publishedAt comes from the CSV date column (news/schedule day), not scrape time.
- * @param {{ closedUntilSeason: boolean, allClosed: boolean, slopesCount: number, dateCol: string }} pack
+ * Do not emit resort-wide until_season when grafik has working alpine hours/open lifts.
+ * @param {{ closedUntilSeason: boolean, allClosed: boolean, slopesCount: number, dateCol: string, hasWorkingAlpine?: boolean }} pack
  * @param {string} sourceUrl
  */
 export function detectKrasnoeImportantFromFlags(pack, sourceUrl) {
+  if (pack.hasWorkingAlpine) return []
   if (!(pack.closedUntilSeason || (pack.allClosed && pack.slopesCount))) return []
   const publishedAt = ruDateLabelToIso(pack.dateCol)
   return [

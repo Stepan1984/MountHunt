@@ -84,7 +84,7 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": false,
+    "slopesOpen": true,
     "newsPeriods": [
       {
         "days": "30.11–06.12",
