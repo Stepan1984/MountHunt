@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-02T20:10:04.574Z",
+  "updatedAt": "2026-12-03T17:58:24.014Z",
   "mode": "rules",
   "resorts": {
     "krasnoe-ozero": [
@@ -12,7 +12,7 @@
           "krasnoe-slopes-closed"
         ],
         "sourceUrl": "https://krasnoeozero.ru/grafik/",
-        "expiresAt": "2026-12-02T20:59:59.999Z"
+        "expiresAt": "2026-12-03T20:59:59.999Z"
       }
     ],
     "zolotaya-dolina": [
