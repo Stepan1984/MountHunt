@@ -1,15 +1,5 @@
 [
   {
-    "id": "krasnoe-slopes-closed",
-    "resortId": "krasnoe-ozero",
-    "title": "Красное озеро: склоны закрыты до сезона",
-    "body": "На 03.12.2026 трассы и подъёмники отмечены как закрытые до сезона.",
-    "severity": "warn",
-    "updatedAt": "2026-12-03T20:10:53Z",
-    "sourceUrl": "https://krasnoeozero.ru/grafik/",
-    "publishedAt": "2026-12-03T00:00:00Z"
-  },
-  {
     "id": "okhta-season-open",
     "resortId": "okhta-park",
     "title": "Охта-Парк: горнолыжный сезон открыт",

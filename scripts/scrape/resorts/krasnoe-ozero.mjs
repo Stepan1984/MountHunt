@@ -143,7 +143,19 @@ export function parseHoursFromCsv(csv) {
 
   const periods = []
   const bits = []
-  const closedUntilSeason = [...lifts, ...slopes].some((e) => /закрыт.*сезон/i.test(e.val))
+  // Daytime open/close or «открыт(а)» on a lift/slope = working alpine.
+  // Leftover «закрыта до сезона» on other trails is partial, not resort-wide
+  // until_season (evening close times ≠ season closed).
+  const hasWorkingAlpine = [...lifts, ...slopes].some((e) => {
+    const v = e.val
+    if (!v) return false
+    if (/\d{1,2}[:.]\d{2}\s*[-–—]\s*\d{1,2}[:.]\d{2}/.test(v)) return true
+    return /открыт/i.test(v) && !/закрыт/i.test(v)
+  })
+  const anyUntilSeason = [...lifts, ...slopes].some((e) =>
+    /закрыт.*сезон/i.test(e.val),
+  )
+  const closedUntilSeason = anyUntilSeason && !hasWorkingAlpine
   const allClosed = [...lifts, ...slopes].every(
     (e) => !e.val || /закрыт|выход/i.test(e.val),
   )
@@ -174,6 +186,7 @@ export function parseHoursFromCsv(csv) {
     allClosed,
     slopesCount: slopes.length,
     dateCol,
+    hasWorkingAlpine,
   }
   const important = detectKrasnoeImportantFromFlags(pack, HOURS_PAGE_URL)
   const slopeStatus = detectKrasnoeSlopeStatus(pack, { header, rows, dateCol })
