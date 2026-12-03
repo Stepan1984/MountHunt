@@ -14,6 +14,7 @@ import {
   hoursFor,
   hoursLeadText,
   hoursPeriodDisplayValue,
+  hoursTableLabelColumn,
   localizePublicText,
   pricesFor,
   publicImportantBody,
@@ -245,7 +246,7 @@ export function ResortPage({ data }: { data: SiteData }) {
               <DataTable aria-label="Часы работы">
                 <thead>
                   <tr>
-                    <th scope="col">Дни</th>
+                    <th scope="col">{hoursTableLabelColumn(hours?.periods)}</th>
                     <th scope="col" className="mh-table__num">
                       Часы
                     </th>

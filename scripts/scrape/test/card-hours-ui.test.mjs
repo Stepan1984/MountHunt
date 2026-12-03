@@ -9,8 +9,14 @@ import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
+  aggregateFacilityHoursForCard,
   formatCardHoursFromPeriods,
+  formatHoursTablePeriods,
   groupHoursPeriods,
+  groupPeriodsByIdenticalHours,
+  hoursTableLabelColumn,
+  isNamedFacilityHoursSchedule,
+  isNamedFacilityPeriod,
   reformatCardHoursSummaryText,
   stripWeekdayAbbrDots,
 } from '../lib/card-hours-format.mjs'
@@ -108,12 +114,26 @@ function normalizeCardHoursSummary(text) {
 
 function cardHoursText(hours) {
   if (!hours) return 'нет данных'
+  // Prefer aggregate «общее время» for named-facility schedules (Krasnoe-style).
+  const aggregated = aggregateFacilityHoursForCard(hours.periods)
+  if (aggregated) return aggregated
   const fromPeriods = formatCardHoursFromPeriods(hours.periods)
   if (fromPeriods) return fromPeriods
   const raw = (hours.summary || '').trim()
   if (!raw) return 'нет данных'
   return normalizeCardHoursSummary(raw) || 'нет данных'
 }
+
+/** Krasnoe-like named lift periods (trailing date notes). */
+const KRASNOE_SAME_HOURS = [
+  { days: 'Кресельный подъемник №1 (03.12.2026)', open: '11:00', close: '17:45' },
+  { days: 'Ленточный подъемник № 6 (03.12.2026)', open: '11:00', close: '17:45' },
+]
+
+const KRASNOE_DIFF_HOURS = [
+  { days: 'Кресельный подъемник №1 (03.12.2026)', open: '10:00', close: '18:00' },
+  { days: 'Ленточный подъемник № 6 (03.12.2026)', open: '11:00', close: '17:00' },
+]
 
 const STATUS_LEAK =
   /склон[а-яё]*\s+(открыт|закрыт)|сезон\s+закрыт|закрыт[а-яё]*\s+до\s+сезон|горнолыжн[а-яё]*\s+склон/i
@@ -283,6 +303,79 @@ describe('card hours UI helpers', () => {
     }
   })
 
+  it('aggregates named-facility periods to min–max on the card (no lift names)', () => {
+    assert.equal(isNamedFacilityPeriod('Кресельный подъемник №1 (03.12.2026)'), true)
+    assert.equal(isNamedFacilityHoursSchedule(KRASNOE_SAME_HOURS), true)
+    assert.equal(aggregateFacilityHoursForCard(KRASNOE_SAME_HOURS), '11:00–17:45')
+    assert.equal(cardHoursText({ periods: KRASNOE_SAME_HOURS, summary: '' }), '11:00–17:45')
+    assert.doesNotMatch(
+      cardHoursText({ periods: KRASNOE_SAME_HOURS, summary: '' }),
+      /подъемник|подъёмник/i,
+    )
+  })
+
+  it('aggregates different facility open/close to min open–max close', () => {
+    assert.equal(aggregateFacilityHoursForCard(KRASNOE_DIFF_HOURS), '10:00–18:00')
+    assert.equal(cardHoursText({ periods: KRASNOE_DIFF_HOURS, summary: '' }), '10:00–18:00')
+  })
+
+  it('weekday periods stay formatted as before (no facility aggregate)', () => {
+    const weekdays = [
+      { days: 'пн–пт', open: '11:00', close: '22:30' },
+      { days: 'сб–вс', open: '9:00', close: '22:30' },
+    ]
+    assert.equal(isNamedFacilityHoursSchedule(weekdays), false)
+    assert.equal(aggregateFacilityHoursForCard(weekdays), null)
+    assert.equal(
+      cardHoursText({ periods: weekdays, summary: '' }),
+      'пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30',
+    )
+  })
+
+  it('groups identical facility hours into one table row (dates stripped)', () => {
+    assert.deepEqual(groupPeriodsByIdenticalHours(KRASNOE_SAME_HOURS), [
+      {
+        days: 'Кресельный подъемник №1, Ленточный подъемник № 6',
+        open: '11:00',
+        close: '17:45',
+      },
+    ])
+    assert.deepEqual(formatHoursTablePeriods(KRASNOE_SAME_HOURS), [
+      {
+        days: 'Кресельный подъемник №1, Ленточный подъемник № 6',
+        open: '11:00',
+        close: '17:45',
+      },
+    ])
+    assert.deepEqual(groupPeriodsByIdenticalHours(KRASNOE_DIFF_HOURS), [
+      { days: 'Кресельный подъемник №1', open: '10:00', close: '18:00' },
+      { days: 'Ленточный подъемник № 6', open: '11:00', close: '17:00' },
+    ])
+    assert.equal(hoursTableLabelColumn(KRASNOE_SAME_HOURS), 'Подъёмники / склоны')
+    assert.equal(hoursTableLabelColumn([{ days: 'пн–пт', open: '11:00', close: '22:00' }]), 'Дни')
+  })
+
+  it('ежедневно and date-range periods are not treated as facilities', () => {
+    assert.equal(isNamedFacilityPeriod('ежедневно'), false)
+    assert.equal(isNamedFacilityPeriod('30.11–06.12'), false)
+    assert.equal(isNamedFacilityPeriod('01.12–03.12'), false)
+    assert.equal(isNamedFacilityPeriod('25.11.2026'), false)
+    assert.equal(
+      isNamedFacilityHoursSchedule([{ days: 'ежедневно', open: '10:00', close: '18:00' }]),
+      false,
+    )
+    assert.equal(
+      isNamedFacilityHoursSchedule([{ days: '30.11–06.12', open: '11:00', close: '17:45' }]),
+      false,
+    )
+    assert.equal(
+      aggregateFacilityHoursForCard([{ days: '30.11–06.12', open: '11:00', close: '17:45' }]),
+      null,
+    )
+    assert.equal(groupPeriodsByIdenticalHours([{ days: 'ежедневно', open: '10:00', close: '18:00' }]), null)
+    assert.equal(hoursTableLabelColumn([{ days: 'ежедневно', open: '10:00', close: '18:00' }]), 'Дни')
+  })
+
   it('ResortCard wires cardHoursText + resort-card__hours + pre-line', () => {
     const cardSrc = readFileSync(join(root, 'src/components/ResortCard.tsx'), 'utf8')
     const pageSrc = readFileSync(join(root, 'src/pages/ResortPage.tsx'), 'utf8')
@@ -302,6 +395,7 @@ describe('card hours UI helpers', () => {
     assert.doesNotMatch(pageSrc, /hours\?\.hoursNote|hours\.hoursNote/)
     assert.match(pageSrc, /formatHoursTablePeriods/)
     assert.match(pageSrc, /hoursPeriodDisplayValue/)
+    assert.match(pageSrc, /hoursTableLabelColumn/)
     assert.match(cssSrc, /\.resort-card__hours-extra/)
     // Zero padding on the highlight span (same glyph left edge as primary).
     assert.match(cssSrc, /\.resort-card__hours-extra[\s\S]*padding:\s*0;/)
@@ -313,6 +407,17 @@ describe('card hours UI helpers', () => {
     assert.match(dataSrc, /formatHoursTablePeriods/)
     assert.match(dataSrc, /groupHoursPeriods/)
     assert.match(dataSrc, /formatDayIndices/)
+    assert.match(dataSrc, /aggregateFacilityHoursForCard/)
+    assert.match(dataSrc, /groupPeriodsByIdenticalHours/)
+    assert.match(dataSrc, /hoursTableLabelColumn/)
+    assert.match(dataSrc, /isNamedFacilityHoursSchedule/)
+    // cardHoursText prefers facility aggregate before formatCardHoursFromPeriods.
+    assert.match(
+      dataSrc,
+      /aggregateFacilityHoursForCard[\s\S]*formatCardHoursFromPeriods/,
+    )
+    // formatHoursTablePeriods groups facility schedules.
+    assert.match(dataSrc, /formatHoursTablePeriods[\s\S]*groupPeriodsByIdenticalHours/)
     assert.match(cssSrc, /\.resort-card__hours[\s\S]*white-space:\s*pre-line/)
   })
 })
