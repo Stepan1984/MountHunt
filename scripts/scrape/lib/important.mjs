@@ -24,6 +24,7 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
   'drop-park': Object.freeze(['drop-off-season', 'drop-season-open']),
   'puhtolova-gora': Object.freeze(['puhtolova-season-open']),
   'putilovo-park': Object.freeze(['putilovo-off-season']),
+  igora: Object.freeze(['igora-season-open']),
 })
 
 /**
@@ -270,6 +271,94 @@ export function detectLazurnyeImportant(homeHtml, sourceUrl, opts = {}) {
       title: 'Лазурные озёра: сезон закрыт',
       body: 'На сайте курорта есть сообщение о закрытии сезона.',
       severity: 'warn',
+      sourceUrl,
+      ...(publishedAt ? { publishedAt } : {}),
+    }),
+  ]
+}
+
+/**
+ * Igora /slopes/ opening announcement (hero copy).
+ * @param {string} text
+ */
+export function igoraSeasonOpenMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  return (
+    /открываем\s+(?:горнолыжн\w+\s+)?склон/i.test(t) ||
+    /открытие\s+(?:горнолыжн\w+\s+)?сезон/i.test(t) ||
+    /горнолыжн(?:ый|ого)?\s+сезон\s+открыт/i.test(t) ||
+    /сезон\s+открыт/i.test(t) ||
+    /склон(?:ы|ов|а)?\s+открыт/i.test(t) ||
+    /стартует\s+сезон/i.test(t)
+  )
+}
+
+/**
+ * Prefer calendar day near opening copy («4 декабря»); season heading year
+ * («2026/27») beats UTC clock year. No scrape-stamp fallback — opening without
+ * publishedAt is skipped by card-tags supersede (BACKLOG).
+ * @param {string} slopesHtml
+ * @returns {string | null}
+ */
+function extractIgoraOpeningPublishedAt(slopesHtml) {
+  const text = cleanText(loadHtml(slopesHtml || '<body></body>')('body').text())
+  if (!text) return null
+  const m = text.match(
+    /(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?:\s+в\s+\d{1,2}:\d{2})?[^\n.]{0,80}открываем\s+(?:горнолыжн\w+\s+)?склон/i,
+  ) || text.match(
+    /открываем\s+(?:горнолыжн\w+\s+)?склон[^\n.]{0,80}?(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/i,
+  ) || text.match(
+    /(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/i,
+  )
+  if (!m) return null
+  const dd = Number(m[1])
+  const mm = OKHTA_MONTHS[m[2].toLowerCase()]
+  if (!mm || dd < 1 || dd > 31) return null
+  const seasonYear = text.match(/сезон\s*(?:20)?(\d{2})\s*[\/–\-—]\s*(?:20)?(\d{2})/i)
+  let year = new Date().getUTCFullYear()
+  if (seasonYear) {
+    const start = Number(seasonYear[1])
+    year = start < 100 ? 2000 + start : start
+    // Jan–Apr after a Dec open belong to the season end year.
+    if (mm <= 4 && start < 100) year = 2000 + Number(seasonYear[2])
+  }
+  return `${year}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}T00:00:00Z`
+}
+
+/**
+ * Igora «Важное» from official /slopes/ opening copy.
+ * @param {string} slopesHtml
+ * @param {string} sourceUrl
+ * @param {{ lastModified?: string | null }} [opts]
+ */
+export function detectIgoraImportant(slopesHtml, sourceUrl, opts = {}) {
+  void opts
+  const $ = loadHtml(slopesHtml || '<body></body>')
+  const hero = cleanText(
+    $('.resort-cover__copy p').first().text() ||
+      $('h1')
+        .first()
+        .nextAll('p')
+        .first()
+        .text(),
+  )
+  const text = cleanText($('body').text())
+  if (!igoraSeasonOpenMatch(hero || text)) return []
+
+  const publishedAt = extractIgoraOpeningPublishedAt(slopesHtml)
+  const announce = hero || ''
+  const body = /открываем|открытие|открыт|стартует/i.test(announce)
+    ? `${announce.replace(/\.*$/, '')}.`
+    : 'На странице склонов курорта объявлено открытие.'
+
+  return [
+    importantItem({
+      id: 'igora-season-open',
+      resortId: 'igora',
+      title: 'Игора: открытие склонов',
+      body,
+      severity: 'info',
       sourceUrl,
       ...(publishedAt ? { publishedAt } : {}),
     }),
