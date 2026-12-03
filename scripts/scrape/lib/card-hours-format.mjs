@@ -231,6 +231,168 @@ export function formatCardHoursFromPeriods(periods) {
   return rows.map((r) => `${r.days}: ${hoursValue(r)}`).join('\n')
 }
 
+/** Date or date-range label: «30.11–06.12», «25.11.2026». */
+const DATE_OR_RANGE_LABEL =
+  /^\d{1,2}\.\d{1,2}(?:\.\d{2,4})?(?:\s*[–\-−—]\s*\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)?$/
+
+/**
+ * True when `days` is a named lift/slope label (not weekday, not ежедневно, not a date/range).
+ * Card «общее время» and detail grouping only apply when ALL periods pass this.
+ * @param {string | null | undefined} days
+ */
+export function isNamedFacilityPeriod(days) {
+  const parsed = parseCardDaysLabel(days || '')
+  if (parsed.indices) return false
+  const label = parsed.label.trim()
+  if (!label) return false
+  if (/^ежедневно$/i.test(label)) return false
+  if (DATE_OR_RANGE_LABEL.test(label)) return false
+  return true
+}
+
+/**
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ */
+export function isNamedFacilityHoursSchedule(periods) {
+  if (!periods?.length) return false
+  return periods.every((p) => isNamedFacilityPeriod(p.days))
+}
+
+/**
+ * Label without trailing date note («Кресельный … №1 (03.12.2026)» → «Кресельный … №1»).
+ * @param {string | null | undefined} days
+ */
+export function facilityDisplayName(days) {
+  return parseCardDaysLabel(days || '').label
+}
+
+/** @param {string} t */
+function cardTimeToMinutes(t) {
+  const m = String(t || '').match(/^(\d{1,2}):(\d{2})$/)
+  if (!m) return null
+  return Number(m[1]) * 60 + Number(m[2])
+}
+
+/**
+ * Aggregate working facility open/close → «11:00–17:45», or null when not a facility schedule.
+ * «Общее время» = min open – max close across periods that have both clocks.
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ * @returns {string | null}
+ */
+export function aggregateFacilityHoursForCard(periods) {
+  if (!isNamedFacilityHoursSchedule(periods)) return null
+  /** @type {string | null} */
+  let minOpen = null
+  /** @type {string | null} */
+  let maxClose = null
+  let minMins = Infinity
+  let maxMins = -Infinity
+  for (const p of periods) {
+    const open = normalizeCardTime(p.open)
+    const close = normalizeCardTime(p.close)
+    if (!open || !close) continue
+    const o = cardTimeToMinutes(open)
+    const c = cardTimeToMinutes(close)
+    if (o == null || c == null) continue
+    if (o < minMins) {
+      minMins = o
+      minOpen = open
+    }
+    if (c > maxMins) {
+      maxMins = c
+      maxClose = close
+    }
+  }
+  if (!minOpen || !maxClose) return null
+  return `${minOpen}–${maxClose}`
+}
+
+/**
+ * Group lifts/slopes with identical open/close; join names with `, `; strip date notes.
+ * Returns null when the schedule is not facility-only.
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ * @returns {{ days: string, open: string, close: string }[] | null}
+ */
+export function groupPeriodsByIdenticalHours(periods) {
+  if (!isNamedFacilityHoursSchedule(periods)) return null
+  /** @type {Map<string, { days: string[], open: string, close: string }>} */
+  const groups = new Map()
+  for (const p of periods) {
+    const open = normalizeCardTime(p.open)
+    const close = normalizeCardTime(p.close)
+    const name = facilityDisplayName(p.days)
+    if (!name) continue
+    const key = `${open}|${close}`
+    const existing = groups.get(key)
+    if (existing) {
+      existing.days.push(name)
+    } else {
+      groups.set(key, { days: [name], open, close })
+    }
+  }
+  if (!groups.size) return null
+  return [...groups.values()].map((g) => ({
+    days: g.days.join(', '),
+    open: g.open,
+    close: g.close,
+  }))
+}
+
+/**
+ * First-column header for the detail hours table.
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ * @returns {'Дни' | 'Подъёмники / склоны'}
+ */
+export function hoursTableLabelColumn(periods) {
+  return isNamedFacilityHoursSchedule(periods) ? 'Подъёмники / склоны' : 'Дни'
+}
+
+/**
+ * Detail lead for facility schedules: drop open-clock lines (shown in the table),
+ * keep closed / non-clock notes. Weekday summaries pass through unchanged.
+ * @param {string | null | undefined} summary
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ * @returns {string | null}
+ */
+export function trimFacilityHoursLead(summary, periods) {
+  const lead = (summary || '').trim()
+  if (!lead) return null
+  if (!isNamedFacilityHoursSchedule(periods)) return lead
+  const kept = lead
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .filter((line) => {
+      if (/\d{1,2}:\d{2}\s*[–\-−—]\s*\d{1,2}:\d{2}/.test(line) && !/закрыт/i.test(line)) {
+        return false
+      }
+      return true
+    })
+  return kept.length ? kept.join('\n') : null
+}
+
+/**
+ * Detail-table rows (scrape-side mirror of src/lib/data.ts).
+ * Facility-only schedules are grouped by identical hours.
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ * @returns {{ days: string, open: string, close: string }[] | null}
+ */
+export function formatHoursTablePeriods(periods) {
+  if (!periods?.length) return null
+  const grouped = groupPeriodsByIdenticalHours(periods)
+  if (grouped) return grouped
+  const stripped = periods.map((p) => ({
+    days: stripWeekdayAbbrDots(p.days || ''),
+    open: p.open ?? '',
+    close: p.close ?? '',
+  }))
+  const hasFullWeekday = stripped.some((p) =>
+    /понедельник|вторник|среда|четверг|пятница|суббота|воскресенье/i.test(p.days),
+  )
+  if (hasFullWeekday) return groupHoursPeriods(stripped) ?? stripped
+  return stripped
+}
+
 /**
  * Join schedule segments with `\n` (and trim). No trailing/separating `;`.
  * @param {string[]} parts
