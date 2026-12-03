@@ -19,6 +19,7 @@ import {
   isNamedFacilityPeriod,
   reformatCardHoursSummaryText,
   stripWeekdayAbbrDots,
+  trimFacilityHoursLead,
 } from '../lib/card-hours-format.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -353,6 +354,34 @@ describe('card hours UI helpers', () => {
     ])
     assert.equal(hoursTableLabelColumn(KRASNOE_SAME_HOURS), 'Подъёмники / склоны')
     assert.equal(hoursTableLabelColumn([{ days: 'пн–пт', open: '11:00', close: '22:00' }]), 'Дни')
+  })
+
+  it('facility detail lead keeps only closed lines (no open-lift laundry list)', () => {
+    const summary = [
+      'Подъемник кресельный №10: закрыт',
+      'Подъемник с крыши гостиницы: закрыт',
+      'Кресельный подъемник №1: 11:00–17:45',
+      'Ленточный подъемник № 6: 11:00–17:45',
+    ].join('\n')
+    assert.equal(
+      trimFacilityHoursLead(summary, KRASNOE_SAME_HOURS),
+      'Подъемник кресельный №10: закрыт\nПодъемник с крыши гостиницы: закрыт',
+    )
+    assert.equal(
+      trimFacilityHoursLead(
+        'Кресельный подъемник №1: 11:00–17:45\nЛенточный подъемник № 6: 11:00–17:45',
+        KRASNOE_SAME_HOURS,
+      ),
+      null,
+    )
+    // Weekday summaries are left alone.
+    assert.equal(
+      trimFacilityHoursLead('пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30', [
+        { days: 'пн–пт', open: '11:00', close: '22:30' },
+        { days: 'сб–вс', open: '9:00', close: '22:30' },
+      ]),
+      'пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30',
+    )
   })
 
   it('ежедневно and date-range periods are not treated as facilities', () => {

@@ -348,6 +348,30 @@ export function hoursTableLabelColumn(periods) {
 }
 
 /**
+ * Detail lead for facility schedules: drop open-clock lines (shown in the table),
+ * keep closed / non-clock notes. Weekday summaries pass through unchanged.
+ * @param {string | null | undefined} summary
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ * @returns {string | null}
+ */
+export function trimFacilityHoursLead(summary, periods) {
+  const lead = (summary || '').trim()
+  if (!lead) return null
+  if (!isNamedFacilityHoursSchedule(periods)) return lead
+  const kept = lead
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .filter((line) => {
+      if (/\d{1,2}:\d{2}\s*[–\-−—]\s*\d{1,2}:\d{2}/.test(line) && !/закрыт/i.test(line)) {
+        return false
+      }
+      return true
+    })
+  return kept.length ? kept.join('\n') : null
+}
+
+/**
  * Detail-table rows (scrape-side mirror of src/lib/data.ts).
  * Facility-only schedules are grouped by identical hours.
  * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods

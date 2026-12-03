@@ -152,7 +152,10 @@ export function hoursLeadText(
   summary: string | null | undefined,
   periods: HoursPeriod[] | undefined,
 ): string | null {
-  const lead = summary?.trim() || null
+  // Facility schedules: lead keeps closed notes only; open clocks live in the table.
+  const lead = isNamedFacilityHoursSchedule(periods)
+    ? trimFacilityHoursLead(summary, periods)
+    : summary?.trim() || null
   if (!lead) return null
   // Date-only «График на …» with no times → let the page show «Нет данных».
   if (isBlankHoursScheduleLabel(lead)) return null
@@ -420,6 +423,30 @@ export function hoursTableLabelColumn(
   periods: HoursPeriod[] | undefined,
 ): 'Дни' | 'Подъёмники / склоны' {
   return isNamedFacilityHoursSchedule(periods) ? 'Подъёмники / склоны' : 'Дни'
+}
+
+/**
+ * Detail lead for facility schedules: drop open-clock lines (shown in the table),
+ * keep closed / non-clock notes. Weekday summaries pass through unchanged.
+ */
+export function trimFacilityHoursLead(
+  summary: string | null | undefined,
+  periods: HoursPeriod[] | undefined,
+): string | null {
+  const lead = (summary || '').trim()
+  if (!lead) return null
+  if (!isNamedFacilityHoursSchedule(periods)) return lead
+  const kept = lead
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .filter((line) => {
+      if (/\d{1,2}:\d{2}\s*[–\-−—]\s*\d{1,2}:\d{2}/.test(line) && !/закрыт/i.test(line)) {
+        return false
+      }
+      return true
+    })
+  return kept.length ? kept.join('\n') : null
 }
 
 /**
