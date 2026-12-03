@@ -19,6 +19,7 @@ import {
 } from '../resorts/igora.mjs'
 import { parseDropParkPriceList } from '../resorts/drop-park.mjs'
 import { parsePuhtolovaPriceGroups } from '../resorts/puhtolova-gora.mjs'
+import { parseTuutariPriceGroups } from '../resorts/tuutari-park.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -671,6 +672,20 @@ describe('skipass groups', () => {
     assert.ok(
       items.some((i) => /Ватрушки \(тюбинг\) · 1 час · будни \(Тюбинг\)/i.test(i.title || '')),
     )
+  })
+
+  it('Tuutari rent-card lift board yields weekend/weekday skipass groups', () => {
+    const html = readFileSync(join(root, 'scripts/scrape/test/fixtures/tuutari-lift-prices.html'), 'utf8')
+    const groups = parseTuutariPriceGroups(html)
+    assert.ok(groups.length >= 2, 'weekend + weekday groups')
+    const weekend = groups.find((g) => /выходн/i.test(g.category))
+    const weekday = groups.find((g) => /будн/i.test(g.category))
+    assert.ok(weekend, 'weekend/holiday group')
+    assert.ok(weekday, 'weekday group')
+    assert.deepEqual(weekend.columns, ['Взрослый', 'Детский (до 12 лет)'])
+    assert.ok(weekend.rows.some((r) => r.duration === '1 час' && r.prices[0]?.price === 1500))
+    assert.ok(weekend.rows.some((r) => r.duration === '1 час' && r.prices[1]?.price === 1200))
+    assert.ok(weekday.rows.some((r) => r.duration === '1 час' && r.prices[0]?.price === 1200))
   })
 
   it('Drop Park snapshot yields site sections (ски-пасс / инструктор / сезон)', () => {

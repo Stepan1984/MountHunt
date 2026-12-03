@@ -14,6 +14,7 @@ import {
   appendHoursExtraNote,
   detectDropParkSlopeStatus,
 } from '../lib/slope-status.mjs'
+import { fetchTelegramChannelDeep } from '../lib/telegram.mjs'
 
 export const DROP_PAGE_URL = 'https://drop-park.ru/snow-park'
 export const DROP_TG_URL = 'https://t.me/s/dropsnowpark'
@@ -475,8 +476,10 @@ export async function scrapeDropPark() {
     let tgFetched = false
     try {
       await sleep()
-      tgHtml = await fetchUrl(TG_URL)
-      tgFetched = true
+      // Page 1 of t.me/s often drops Jib Palace / щётки ops posts — paginate a
+      // couple of older preview pages so brush status stays honest.
+      tgHtml = await fetchTelegramChannelDeep(TG_URL, { maxPages: 3 })
+      tgFetched = Boolean(tgHtml)
     } catch {
       tgHtml = ''
       tgFetched = false

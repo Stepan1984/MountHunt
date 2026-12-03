@@ -1,7 +1,7 @@
 [
   {
     "resortId": "okhta-park",
-    "scrapedAt": "2026-12-03T08:26:46Z",
+    "scrapedAt": "2026-12-03T16:42:24Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "summary": "пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30",
     "periods": [
@@ -47,7 +47,7 @@
   },
   {
     "resortId": "tuutari-park",
-    "scrapedAt": "2026-12-02T03:44:51Z",
+    "scrapedAt": "2026-12-03T16:39:54Z",
     "sourceUrl": "https://www.2-park.ru/",
     "summary": "пн–пт: 12:00–21:00\nсб–вс: 10:00–21:00",
     "periods": [
@@ -62,9 +62,8 @@
         "close": "21:00"
       }
     ],
-    "status": "failed",
-    "slopesOpen": false,
-    "note": "Сбор данных не удался — показаны прежние данные"
+    "status": "ok",
+    "slopesOpen": false
   },
   {
     "resortId": "krasnoe-ozero",
@@ -132,7 +131,16 @@
     "summary": "Нет данных о режиме склонов",
     "periods": [],
     "status": "partial",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "04.12",
+        "open": "12:00",
+        "close": "22:00"
+      }
+    ],
+    "newsSummary": "04.12: 12:00–22:00",
+    "newsSourceUrl": "https://t.me/kurort_snegny/2467"
   },
   {
     "resortId": "severny-sklon",
@@ -227,9 +235,9 @@
   },
   {
     "resortId": "drop-park",
-    "scrapedAt": "2026-12-03T08:26:30Z",
+    "scrapedAt": "2026-12-03T16:39:47Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
-    "summary": "пн–пт: 11:00–23:00\nсб–вс и праздники: 10:00–21:00",
+    "summary": "пн–пт: 11:00–23:00\nсб–вс и праздники: 10:00–21:00. Щётки (Джиб Палас) работают",
     "periods": [
       {
         "days": "будни",
@@ -244,7 +252,16 @@
     ],
     "status": "partial",
     "slopesOpen": false,
-    "brushesOpen": false
+    "brushesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "пн–пт",
+        "open": "11:00",
+        "close": "21:30"
+      }
+    ],
+    "newsSummary": "пн–пт: 11:00–21:30",
+    "newsSourceUrl": "https://t.me/dropsnowpark/912"
   },
   {
     "resortId": "putilovo-park",
