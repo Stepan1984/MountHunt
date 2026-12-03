@@ -144,9 +144,60 @@ describe('card-tags expiry', () => {
   })
 
   it('expires an undated restriction at the end of its publication day in Moscow time', () => {
-    const live = buildResortTags('krasnoe-ozero', [item('krasnoe-weather')], new Date('2026-11-27T22:00:00+03:00'))
+    // No relative/calendar day in the text → expiry is publication day only.
+    const weather = {
+      id: 'weather-undated',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро: UPD',
+      body: 'Погодные условия вносят коррективы: основному склону нужно чуть больше времени.',
+      severity: 'warn',
+      updatedAt: '2026-11-27T18:44:28Z',
+      publishedAt: '2026-11-27T18:44:28Z',
+    }
+    const live = buildResortTags('krasnoe-ozero', [weather], new Date('2026-11-27T22:00:00+03:00'))
     assert.ok(live.length > 0)
-    const gone = buildResortTags('krasnoe-ozero', [item('krasnoe-weather')], new Date('2026-11-28T00:00:00+03:00'))
+    const gone = buildResortTags('krasnoe-ozero', [weather], new Date('2026-11-28T00:00:00+03:00'))
+    assert.deepEqual(gone, [])
+  })
+
+  it('parses ordinal day forms before a month name', () => {
+    const ref = '2026-12-01T10:00:00Z'
+    assert.equal(parseEventYmd('4-е декабря — фестиваль', ref), '2026-12-04')
+    assert.equal(parseEventYmd('4-ое декабря — фестиваль', ref), '2026-12-04')
+    assert.equal(parseEventYmd('4 ое декабря — фестиваль', ref), '2026-12-04')
+    assert.equal(parseEventYmd('4ое декабря — фестиваль', ref), '2026-12-04')
+    assert.equal(parseEventYmd('4-го декабря — фестиваль', ref), '2026-12-04')
+    assert.equal(parseEventYmd('4е декабря — фестиваль', ref), '2026-12-04')
+  })
+
+  it('resolves завтра / послезавтра / weekdays from publishedAt in Moscow time', () => {
+    // 2026-12-01T10:00:00Z = вторник 01.12 MSK
+    const tue = '2026-12-01T10:00:00Z'
+    assert.equal(parseEventYmd('завтра фестиваль на склоне', tue), '2026-12-02')
+    assert.equal(parseEventYmd('послезавтра соревнования на склоне', tue), '2026-12-03')
+    assert.equal(parseEventYmd('в пятницу соревнования на склоне', tue), '2026-12-04')
+    assert.equal(parseEventYmd('в субботу праздник на склоне', tue), '2026-12-05')
+    assert.equal(parseEventYmd('в вс кубок на склоне', tue), '2026-12-06')
+    assert.equal(parseEventYmd('в понедельник соревнования', tue), '2026-12-07')
+    assert.equal(parseEventYmd('во вторник фестиваль', tue), '2026-12-01')
+  })
+
+  it('uses a relative event day for restriction expiry', () => {
+    const item = {
+      id: 'tomorrow-weather',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро: UPD',
+      body: 'Завтра открывается учебный склон. Погодные условия вносят коррективы.',
+      severity: 'warn',
+      updatedAt: '2026-11-27T18:44:28Z',
+      publishedAt: '2026-11-27T18:44:28Z',
+    }
+    const live = buildResortTags('krasnoe-ozero', [item], new Date('2026-11-28T12:00:00+03:00'))
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.eventDate, '2026-11-28')
+    assert.equal(tag.expiresAt, '2026-11-28T20:59:59.999Z')
+    const gone = buildResortTags('krasnoe-ozero', [item], new Date('2026-11-29T00:00:00+03:00'))
     assert.deepEqual(gone, [])
   })
 
@@ -163,6 +214,50 @@ describe('card-tags expiry', () => {
 })
 
 describe('card-tags merge', () => {
+  it('does not supersede closure or undated restriction when opening has no publishedAt', () => {
+    const now = new Date('2026-12-02T15:00:00Z')
+    const closed = {
+      id: 'closed',
+      resortId: 'okhta-park',
+      title: 'Склоны закрыты до сезона',
+      body: 'Трассы закрыты до сезона.',
+      severity: 'warn',
+      updatedAt: '2026-12-02T06:00:00Z',
+      publishedAt: '2026-12-02T06:00:00Z',
+    }
+    const weather = {
+      id: 'weather',
+      resortId: 'okhta-park',
+      title: 'Ограничения',
+      body: 'Погодные условия вносят коррективы.',
+      severity: 'warn',
+      updatedAt: '2026-12-02T06:00:00Z',
+      publishedAt: '2026-12-02T06:00:00Z',
+    }
+    // Later scrape stamp must not act as an opening date.
+    const openNoPub = {
+      id: 'open',
+      resortId: 'okhta-park',
+      title: 'Склоны открыты',
+      body: 'Работаем.',
+      severity: 'info',
+      updatedAt: '2026-12-02T12:00:00Z',
+    }
+
+    assert.deepEqual(
+      buildResortTags('okhta-park', [closed, openNoPub], now).map((t) => t.id),
+      ['closure.until_season'],
+    )
+    assert.deepEqual(
+      buildResortTags('okhta-park', [weather, openNoPub], now).map((t) => t.id),
+      ['restriction.partial'],
+    )
+
+    const openDated = { ...openNoPub, publishedAt: '2026-12-02T12:00:00Z' }
+    assert.deepEqual(buildResortTags('okhta-park', [closed, openDated], now), [])
+    assert.deepEqual(buildResortTags('okhta-park', [weather, openDated], now), [])
+  })
+
   it('drops an earlier restriction once a newer opening post is live', () => {
     const base = {
       resortId: 'okhta-park',

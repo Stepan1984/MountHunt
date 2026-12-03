@@ -173,6 +173,34 @@ describe('news hours date label (cards never say «по новости»)', () =
     )
   })
 
+  it('does not treat bare H.MM as a calendar day in hours context', () => {
+    const pub = '2026-12-01T10:00:00Z'
+    assert.equal(extractNewsHoursDaysLabel('Работаем 12.12 на склоне', pub), '01.12')
+    assert.equal(extractNewsHoursDaysLabel('График работы: 12.12', pub), '01.12')
+    assert.equal(
+      extractNewsHoursDaysLabel('Склон открыт с 12.12, затем 19.45–22.00', pub),
+      '01.12',
+    )
+  })
+
+  it('still reads a real 12 December date (named or bare without clock cue)', () => {
+    const pub = '2026-12-01T10:00:00Z'
+    assert.equal(
+      extractNewsHoursDaysLabel('12 декабря работаем с 10:00 до 22:00', pub),
+      '12.12',
+    )
+    assert.equal(extractNewsHoursDaysLabel('Праздник 12.12 на курорте', pub), '12.12')
+    assert.equal(extractNewsHoursDaysLabel('Открытие 12.12.2026 с 10:00', pub), '12.12')
+  })
+
+  it('parses ordinal day forms before a month name', () => {
+    const pub = '2026-12-01T10:00:00Z'
+    assert.equal(extractNewsHoursDaysLabel('4-е декабря — 12:00–22:00', pub), '04.12')
+    assert.equal(extractNewsHoursDaysLabel('4-ое декабря — 12:00–22:00', pub), '04.12')
+    assert.equal(extractNewsHoursDaysLabel('4 ое декабря — 12:00–22:00', pub), '04.12')
+    assert.equal(extractNewsHoursDaysLabel('4ое декабря — 12:00–22:00', pub), '04.12')
+  })
+
   it('returns null when neither text nor post carries a date', () => {
     assert.equal(extractNewsHoursDaysLabel('Время работы: 11:00–17:45', null), null)
   })
