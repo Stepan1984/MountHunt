@@ -132,7 +132,16 @@
     "summary": "Нет данных о режиме склонов",
     "periods": [],
     "status": "partial",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "04.12",
+        "open": "12:00",
+        "close": "22:00"
+      }
+    ],
+    "newsSummary": "04.12: 12:00–22:00",
+    "newsSourceUrl": "https://t.me/kurort_snegny/2467"
   },
   {
     "resortId": "severny-sklon",

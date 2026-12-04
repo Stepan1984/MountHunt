@@ -1,7 +1,20 @@
 {
-  "updatedAt": "2026-12-03T17:58:24.014Z",
+  "updatedAt": "2026-12-04T18:49:51.419Z",
   "mode": "rules",
   "resorts": {
+    "okhta-park": [
+      {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "okhta-slopes-partial"
+        ],
+        "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
+        "expiresAt": "2026-12-04T20:59:59.999Z"
+      }
+    ],
     "zolotaya-dolina": [
       {
         "id": "restriction.partial",
