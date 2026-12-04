@@ -201,6 +201,41 @@ describe('card-tags expiry', () => {
     assert.deepEqual(gone, [])
   })
 
+  it('classifies Okhta open-ended «будут работать первый и второй склоны» as partial', () => {
+    const notice = {
+      id: 'okhta-slopes-partial',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: частичная работа склонов',
+      body: 'Уважаемые гости. С 28 ноября будут работать первый и второй склоны',
+      severity: 'warn',
+      updatedAt: '2026-12-04T08:00:00Z',
+      publishedAt: '2026-12-04T08:00:00Z',
+      sourceUrl: 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/',
+    }
+    assert.deepEqual(classifyItem(notice, 'okhta-park'), ['restriction.partial'])
+  })
+
+  it('open-ended Okhta partial uses publishedAt day, not «с 28 ноября» as eventDate', () => {
+    const notice = {
+      id: 'okhta-slopes-partial',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: частичная работа склонов',
+      body: 'Уважаемые гости. С 28 ноября будут работать первый и второй склоны',
+      severity: 'warn',
+      updatedAt: '2026-12-04T08:00:00Z',
+      publishedAt: '2026-12-04T08:00:00Z',
+      sourceUrl: 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/',
+    }
+    const live = buildResortTags('okhta-park', [notice], new Date('2026-12-04T12:00:00+03:00'))
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.eventDate, undefined)
+    assert.equal(tag.expiresAt, '2026-12-04T20:59:59.999Z')
+    assert.deepEqual(tag.sourceItemIds, ['okhta-slopes-partial'])
+    const gone = buildResortTags('okhta-park', [notice], new Date('2026-12-05T00:00:00+03:00'))
+    assert.deepEqual(gone, [])
+  })
+
   it('skips undated warnings (scrape stamp is not a publication date)', () => {
     assert.deepEqual(
       buildResortTags(

@@ -18,7 +18,7 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
   'zolotaya-dolina': Object.freeze(['zoldol-slopes-closed']),
   'lazurnye-ozera': Object.freeze(['lazurnye-season-closed', 'lazurnye-season-open']),
   'krasnoe-ozero': Object.freeze(['krasnoe-slopes-closed']),
-  'okhta-park': Object.freeze(['okhta-season-open', 'okhta-presale']),
+  'okhta-park': Object.freeze(['okhta-season-open', 'okhta-presale', 'okhta-slopes-partial']),
   'tuutari-park': Object.freeze(['tuutari-season-prep', 'tuutari-season-open']),
   snezhny: Object.freeze(['snezhny-hours-notice']),
   'drop-park': Object.freeze(['drop-off-season', 'drop-season-open']),
@@ -366,12 +366,70 @@ export function detectIgoraImportant(slopesHtml, sourceUrl, opts = {}) {
 }
 
 /**
- * Okhta «Важное»: season opening wins over leftover nav «предпродажа».
+ * Guest push on Okhta trails: caption «Уважаемые гости» + description.
+ * Fail-soft: malformed HTML → null.
+ * @param {string} trailsHtml
+ * @returns {{ caption: string, description: string } | null}
+ */
+export function extractOkhtaTrailsGuestNotice(trailsHtml) {
+  if (!trailsHtml) return null
+  try {
+    const $ = loadHtml(trailsHtml)
+    const push = $('.service_widget_push').first()
+    if (!push.length) return null
+    const caption = cleanText(push.find('.service_widget_push_caption').first().text())
+    const description = cleanText(push.find('.service_widget_push_description').first().text())
+    if (!description) return null
+    return { caption, description }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Partial alpine operation: numbered slopes working, not the whole resort.
+ * @param {string} text
+ */
+export function okhtaPartialSlopesMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  return (
+    /будут\s+работать\s+первый(?:\s+и\s+второй)?\s+склон/i.test(t) ||
+    /работа(?:ет|ют)\s+первый(?:\s+и\s+второй)?\s+склон/i.test(t) ||
+    /первый\s+и\s+второй\s+склон/i.test(t)
+  )
+}
+
+/**
+ * Open-ended partial from trails guest push. publishedAt is refreshed every
+ * successful scrape while the notice hangs (not the «с N месяца» start day).
+ * @param {string} trailsHtml
+ * @param {string} sourceUrl
+ * @param {{ scrapedAt?: string }} [opts]
+ */
+function detectOkhtaSlopesPartial(trailsHtml, sourceUrl, opts = {}) {
+  const notice = extractOkhtaTrailsGuestNotice(trailsHtml)
+  if (!notice || !okhtaPartialSlopesMatch(notice.description)) return null
+  const body = [notice.caption, notice.description].filter(Boolean).join('. ')
+  return importantItem({
+    id: 'okhta-slopes-partial',
+    resortId: 'okhta-park',
+    title: 'Охта-Парк: частичная работа склонов',
+    body,
+    severity: 'warn',
+    sourceUrl,
+    publishedAt: opts.scrapedAt || nowIso(),
+  })
+}
+
+/**
+ * Okhta «Важное»: season opening wins over leftover nav «предпродажа»;
+ * trails guest push may also emit a partial-slopes warning.
  * Accepts a single HTML string (legacy) or `{ trailsHtml, lentaHtml, homeHtml }`.
  *
  * @param {string | { trailsHtml?: string, lentaHtml?: string, homeHtml?: string }} htmlOrPages
  * @param {string} sourceUrl
- * @param {{ lastModified?: string | null, trailsUrl?: string, lentaUrl?: string, winterUrl?: string }} [opts]
+ * @param {{ lastModified?: string | null, trailsUrl?: string, lentaUrl?: string, winterUrl?: string, scrapedAt?: string }} [opts]
  */
 export function detectOkhtaImportant(htmlOrPages, sourceUrl, opts = {}) {
   const pages =
@@ -388,13 +446,16 @@ export function detectOkhtaImportant(htmlOrPages, sourceUrl, opts = {}) {
   const homeText = cleanText(loadHtml(pages.homeHtml || '<body></body>')('body').text())
   const combined = [trailsText, lentaText, homeText].filter(Boolean).join('\n')
 
+  /** @type {object[]} */
+  const items = []
+
   if (okhtaSeasonOpenMatch(combined)) {
     const publishedAt = extractOkhtaOpeningPublishedAt(pages.lentaHtml, pages.trailsHtml, opts)
     const openSource =
       opts.lentaUrl && okhtaSeasonOpenMatch(lentaText)
         ? opts.lentaUrl
         : opts.trailsUrl || sourceUrl
-    return [
+    items.push(
       importantItem({
         id: 'okhta-season-open',
         resortId: 'okhta-park',
@@ -404,23 +465,27 @@ export function detectOkhtaImportant(htmlOrPages, sourceUrl, opts = {}) {
         sourceUrl: openSource,
         ...(publishedAt ? { publishedAt } : {}),
       }),
-    ]
+    )
+  } else if (/предпродаж/i.test(combined)) {
+    const publishedAt =
+      extractPublishedAtFromHtml(pages.trailsHtml) || httpDateToIso(opts.lastModified) || null
+    items.push(
+      importantItem({
+        id: 'okhta-presale',
+        resortId: 'okhta-park',
+        title: 'Охта-Парк: предпродажа ски-пассов',
+        body: 'На сайте курорта открыта предпродажа сезонных ски-пассов.',
+        severity: 'info',
+        sourceUrl: opts.winterUrl || sourceUrl,
+        ...(publishedAt ? { publishedAt } : {}),
+      }),
+    )
   }
 
-  if (!/предпродаж/i.test(combined)) return []
-  const publishedAt =
-    extractPublishedAtFromHtml(pages.trailsHtml) || httpDateToIso(opts.lastModified) || null
-  return [
-    importantItem({
-      id: 'okhta-presale',
-      resortId: 'okhta-park',
-      title: 'Охта-Парк: предпродажа ски-пассов',
-      body: 'На сайте курорта открыта предпродажа сезонных ски-пассов.',
-      severity: 'info',
-      sourceUrl: opts.winterUrl || sourceUrl,
-      ...(publishedAt ? { publishedAt } : {}),
-    }),
-  ]
+  const partial = detectOkhtaSlopesPartial(pages.trailsHtml, opts.trailsUrl || sourceUrl, opts)
+  if (partial) items.push(partial)
+
+  return items
 }
 
 /**
