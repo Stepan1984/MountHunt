@@ -139,7 +139,10 @@ const LIFT_CLOSED_RE =
 const WEATHER_RE =
   /погодн[а-я]*\s+услов|погод[а-я]*.{0,30}корректив|снегопад|метель|сильн[а-я]*\s+ветер|ветер.{0,20}ограничен|нужно\s+чуть\s+больше\s+времени/
 const PARTIAL_RE =
-  /открывается\s+учебн[а-я]*\s+склон|частичн[а-я]*\s+открыт|основн[а-я]*\s+склон[а-я]*.{0,40}(?:нужно|готов|корректив)|не\s+все\s+(?:склон|трасс)/
+  /открывается\s+учебн[а-я]*\s+склон|частичн[а-я]*\s+(?:открыт|работ)|основн[а-я]*\s+склон[а-я]*.{0,40}(?:нужно|готов|корректив)|не\s+все\s+(?:склон|трасс)|будут\s+работать\s+первый(?:\s+и\s+второй)?\s+склон|работа(?:ет|ют)\s+первый(?:\s+и\s+второй)?\s+склон|первый\s+и\s+второй\s+склон/
+/** «С N месяца будут работать…» — start of an open-ended regime, not an event end day. */
+const OPEN_ENDED_SLOPE_REGIME_RE =
+  /с\s+\d{1,2}\s+[а-я]+(?:\s+\d{4})?\s+(?:будут\s+работать|работа(?:ет|ют))/
 const COMPETITION_RE = /соревнован|чемпионат|кубок|гонк[аиу]|слалом|биатлон|сноуборд-?кросс/
 const SKI_CONTEXT_RE = /лыж|сноуборд|склон|трасс|горнолыж|подъемник|слалом|фрирайд/
 const FESTIVAL_RE = /фестиваль/
@@ -464,7 +467,9 @@ export function buildResortTags(resortId, items, now = new Date(), options = {})
 
     const text = itemText(item)
     const publishedYmd = mskYmdFromIso(item.publishedAt)
-    const eventYmd = parseEventYmd(text, item.publishedAt || item.updatedAt)
+    // Open-ended «с N … будут работать» keeps publishedAt expiry (not eventDated).
+    let eventYmd = parseEventYmd(text, item.publishedAt || item.updatedAt)
+    if (eventYmd && OPEN_ENDED_SLOPE_REGIME_RE.test(text)) eventYmd = null
     const sourceTs = Date.parse(item.publishedAt || item.updatedAt || '') || 0
 
     for (const id of ids) {

@@ -40,6 +40,10 @@ const igoraSlopesFixture = join(
   dirname(fileURLToPath(import.meta.url)),
   'fixtures/igora-slopes.html',
 )
+const okhtaTrailsPartialFixture = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/okhta-trails-partial.html',
+)
 
 describe('important detectors', () => {
   it('detects Zoldol closed slopes from hours copy', () => {
@@ -104,8 +108,62 @@ describe('important detectors', () => {
       'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/',
       { trailsUrl: 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/' },
     )
+    // Plain prose without service_widget_push → season-open only (no partial card).
     assert.equal(items.length, 1)
     assert.equal(items[0].id, 'okhta-season-open')
+  })
+
+  it('emits Okhta partial restriction from trails guest push (fixture)', () => {
+    const trails = readFileSync(okhtaTrailsPartialFixture, 'utf8')
+    const trailsUrl = 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/'
+    const scrapedAt = '2026-12-04T08:00:00Z'
+    const items = detectOkhtaImportant(
+      { trailsHtml: trails, lentaHtml: '' },
+      trailsUrl,
+      { trailsUrl, scrapedAt },
+    )
+    const ids = items.map((i) => i.id).sort()
+    assert.deepEqual(ids, ['okhta-season-open', 'okhta-slopes-partial'])
+    const partial = items.find((i) => i.id === 'okhta-slopes-partial')
+    assert.equal(partial.resortId, 'okhta-park')
+    assert.equal(partial.severity, 'warn')
+    assert.equal(partial.sourceUrl, trailsUrl)
+    assert.equal(partial.publishedAt, scrapedAt)
+    assert.match(partial.title, /ограничен|частичн|склон/i)
+    assert.match(partial.body, /С 28 ноября будут работать первый и второй склоны/)
+    assert.match(partial.body, /Уважаемые гости/)
+  })
+
+  it('refreshes Okhta partial publishedAt on each successful scrape while notice hangs', () => {
+    const trails = readFileSync(okhtaTrailsPartialFixture, 'utf8')
+    const trailsUrl = 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/'
+    const first = detectOkhtaImportant(
+      { trailsHtml: trails, lentaHtml: '' },
+      trailsUrl,
+      { trailsUrl, scrapedAt: '2026-12-04T08:00:00Z' },
+    ).find((i) => i.id === 'okhta-slopes-partial')
+    const second = detectOkhtaImportant(
+      { trailsHtml: trails, lentaHtml: '' },
+      trailsUrl,
+      { trailsUrl, scrapedAt: '2026-12-04T12:30:00Z' },
+    ).find((i) => i.id === 'okhta-slopes-partial')
+    assert.equal(first.publishedAt, '2026-12-04T08:00:00Z')
+    assert.equal(second.publishedAt, '2026-12-04T12:30:00Z')
+  })
+
+  it('clears Okhta partial when guest push is gone', () => {
+    const trails = `<html><body>
+      <p class="service_widget_cost_caption">Горнолыжные трассы</p>
+      <div class="service_widget_status service_widget_status--open"><p>Открыто</p></div>
+      <p>Горнолыжный сезон открыт</p>
+    </body></html>`
+    const items = detectOkhtaImportant(
+      { trailsHtml: trails, lentaHtml: '' },
+      'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/',
+      { trailsUrl: 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/' },
+    )
+    assert.equal(items.some((i) => i.id === 'okhta-slopes-partial'), false)
+    assert.equal(items.some((i) => i.id === 'okhta-season-open'), true)
   })
 
   it('clears Okhta when neither opening nor presale remain', () => {
