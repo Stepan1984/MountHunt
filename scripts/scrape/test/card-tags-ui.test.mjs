@@ -5,7 +5,10 @@
  * Imports the real client helper (Node strips the type-only import).
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import {
   cardBadgeSlots,
   cardTagBadgeClass,
@@ -13,9 +16,17 @@ import {
   liveBrushNews,
   liveCardTags,
   nextCardTagExpiryDelayMs,
+  openingDayLabel,
+  parseOpeningDayYmd,
   resolveBrushesStatus,
   resolveSlopesStatus,
+  resortOpeningDayNote,
 } from '../../../src/lib/card-tags.ts'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
+const snezhnyOpening = JSON.parse(
+  readFileSync(join(root, 'scripts/scrape/test/fixtures/snezhny-tg-2467-opening.json'), 'utf8'),
+)
 
 const NOW = new Date('2026-12-02T12:00:00Z')
 
@@ -358,5 +369,197 @@ describe('card badge slots', () => {
       }).map((s) => s.label),
       ['Склоны закрыты', 'Щётки закрыты'],
     )
+  })
+})
+
+/**
+ * Free-text TG/VK openings → «Работает» once opening day ≤ today (MSK),
+ * and it stays until a newer closed / «временно не работает» signal wins.
+ * Page note «открытые dd.mm» is independent of the badge.
+ */
+describe('opening day: free-text post → Работает once opened (MSK)', () => {
+  const hoursClosed = { scrapedAt: '2026-12-04T08:00:00Z', slopesOpen: false }
+  const DEC3_DAY = new Date('2026-12-03T12:00:00+03:00')
+  const DEC4_DAY = new Date('2026-12-04T12:00:00+03:00')
+  const DEC5_DAY = new Date('2026-12-05T12:00:00+03:00')
+
+  const igoraOpening = {
+    id: 'igora-tg-5107',
+    resortId: 'igora',
+    title: 'Игора: Ура! Открываем сезон 2026/2027!',
+    body: 'Сегодня первый день зимы, а уже в эту пятницу ее можно будет встретить на лыжах и сноуборде. 4го декабря в 18:00 открываем склоны №4 и инструкторский.',
+    severity: 'info',
+    updatedAt: '2026-12-01T16:00:00Z',
+    publishedAt: '2026-12-01T15:57:51Z',
+  }
+
+  it('Igora opening on opening day → open signal → Работает', () => {
+    const signals = collectSlopeSignals('igora', hoursClosed, [igoraOpening], DEC4_DAY)
+    assert.ok(signals.some((s) => s.open === true))
+    assert.equal(resolveSlopesStatus(signals), 'Работает')
+  })
+
+  it('Igora opening after opening day still → Работает (stays open)', () => {
+    const signals = collectSlopeSignals('igora', hoursClosed, [igoraOpening], DEC5_DAY)
+    assert.ok(signals.some((s) => s.open === true))
+    assert.equal(resolveSlopesStatus(signals), 'Работает')
+  })
+
+  it('Igora opening before opening day → no open from opening → status null', () => {
+    const signals = collectSlopeSignals('igora', hoursClosed, [igoraOpening], DEC3_DAY)
+    assert.equal(signals.some((s) => s.open === true), false)
+    assert.equal(resolveSlopesStatus(signals), null)
+  })
+
+  it('Snezhny multi-day: first opening day 04.12; on 05.12 still Работает; page label открытые 04.12', () => {
+    assert.equal(parseOpeningDayYmd(snezhnyOpening), '2026-12-04')
+    assert.equal(openingDayLabel(snezhnyOpening), 'открытые 04.12')
+    const signals = collectSlopeSignals(
+      'snezhny',
+      hoursClosed,
+      [snezhnyOpening],
+      DEC5_DAY,
+    )
+    assert.equal(resolveSlopesStatus(signals), 'Работает')
+    assert.equal(resortOpeningDayNote('snezhny', [snezhnyOpening]), 'открытые 04.12')
+  })
+
+  it('weekday-only opening: Friday from Tuesday publishedAt → Работает from Friday onward', () => {
+    const item = {
+      id: 'weekday-open',
+      resortId: 'test-resort',
+      title: 'Открываемся в пятницу',
+      body: '',
+      severity: 'info',
+      updatedAt: '2026-12-01T10:00:00Z',
+      publishedAt: '2026-12-01T10:00:00Z', // Tuesday MSK
+    }
+    assert.equal(parseOpeningDayYmd(item), '2026-12-04')
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('test-resort', hoursClosed, [item], DEC4_DAY),
+      ),
+      'Работает',
+    )
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('test-resort', hoursClosed, [item], DEC5_DAY),
+      ),
+      'Работает',
+    )
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('test-resort', hoursClosed, [item], DEC3_DAY),
+      ),
+      null,
+    )
+  })
+
+  it('«сегодня … запускаем учебный склон» → opening day = publishedAt MSK day', () => {
+    const item = {
+      id: 'today-slope',
+      resortId: 'tuutari-park',
+      title: 'Хорошие новости',
+      body: 'Сегодня мы запускаем учебный склон в тестовом режиме.',
+      severity: 'info',
+      updatedAt: '2026-12-04T09:00:00Z',
+      publishedAt: '2026-12-04T09:00:00Z',
+    }
+    assert.equal(parseOpeningDayYmd(item), '2026-12-04')
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('tuutari-park', hoursClosed, [item], DEC4_DAY),
+      ),
+      'Работает',
+    )
+  })
+
+  it('undated Tuutari-like (no publishedAt, only «Сегодня») → no badge, no открытые dd.mm', () => {
+    const item = {
+      id: 'tuutari-vk-9603',
+      resortId: 'tuutari-park',
+      title:
+        'Туутари-парк: Хорошие новости: открываем учебный склон в ТЕСТОВОМ режиме с 12.00 до 18.00 Сезон становится всё ближе. Сегодня мы запускаем учебный скло…',
+      body: 'Хорошие новости: открываем учебный склон в ТЕСТОВОМ режиме с 12.00 до 18.00 Сезон становится всё ближе. Сегодня мы запускаем учебный склон в тестовом режиме.',
+      severity: 'info',
+      updatedAt: '2026-12-05T10:21:24Z',
+      // no publishedAt
+    }
+    assert.equal(parseOpeningDayYmd(item), null)
+    assert.equal(openingDayLabel(item), null)
+    assert.equal(resortOpeningDayNote('tuutari-park', [item]), null)
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('tuutari-park', hoursClosed, [item], DEC4_DAY),
+      ),
+      null,
+    )
+  })
+
+  it('vacancy / non-opening → no opening signal', () => {
+    const vacancy = {
+      id: 'vacancy',
+      resortId: 'igora',
+      title: 'Вакансия: инструктор',
+      body: 'Приглашаем в команду. Открываем набор сотрудников.',
+      severity: 'info',
+      updatedAt: '2026-12-04T10:00:00Z',
+      publishedAt: '2026-12-04T10:00:00Z',
+    }
+    assert.equal(parseOpeningDayYmd(vacancy), null)
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('igora', hoursClosed, [vacancy], DEC4_DAY),
+      ),
+      null,
+    )
+  })
+
+  it('newer closed / «временно не работает» news hides Работает from an older opening', () => {
+    const closed = {
+      id: 'igora-tg-closed',
+      resortId: 'igora',
+      title: 'Склоны временно не работают',
+      body: 'Катание сегодня недоступно.',
+      severity: 'warn',
+      updatedAt: '2026-12-05T10:00:00Z',
+      publishedAt: '2026-12-05T10:00:00Z',
+    }
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('igora', hoursClosed, [igoraOpening, closed], DEC5_DAY),
+      ),
+      'Склоны закрыты',
+    )
+  })
+
+  it('managed okhta-season-open still Работает with slopesOpen false regardless of today', () => {
+    const important = [
+      importantItem('okhta-season-open', 'Охта: сезон', {
+        publishedAt: '2026-12-02T09:00:00Z',
+      }),
+    ]
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals(ALPINE, hoursClosed, important, DEC5_DAY),
+      ),
+      'Работает',
+    )
+  })
+
+  it('openingDayLabel formats открытые dd.mm from opening YMD', () => {
+    assert.equal(openingDayLabel(igoraOpening), 'открытые 04.12')
+    assert.equal(openingDayLabel({ id: 'x', title: '', body: '', severity: 'info', updatedAt: '' }), null)
+  })
+
+  it('ResortPage wires resortOpeningDayNote near hours (not a card-tags badge)', () => {
+    const pageSrc = readFileSync(join(root, 'src/pages/ResortPage.tsx'), 'utf8')
+    const dataSrc = readFileSync(join(root, 'src/lib/data.ts'), 'utf8')
+    const cardSrc = readFileSync(join(root, 'src/components/ResortCard.tsx'), 'utf8')
+    assert.match(pageSrc, /resortOpeningDayNote/)
+    assert.match(dataSrc, /resortOpeningDayNote/)
+    // Detail page shows the note; card does not.
+    assert.doesNotMatch(cardSrc, /resortOpeningDayNote|openingDayLabel/)
+    assert.match(pageSrc, /detail-hours-extra/)
   })
 })
