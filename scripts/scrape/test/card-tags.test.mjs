@@ -236,6 +236,43 @@ describe('card-tags expiry', () => {
     assert.deepEqual(gone, [])
   })
 
+  it('classifies Tuutari open-ended «по мере наполняемости» lifts as partial', () => {
+    const notice = {
+      id: 'tuutari-lifts-partial',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: частичная работа подъёмников',
+      body:
+        'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон. Подъёмники №3 и №4 будут включаться по мере наполняемости подъёмников №1 и №2.',
+      severity: 'warn',
+      updatedAt: '2026-12-05T10:00:00Z',
+      publishedAt: '2026-12-05T10:00:00Z',
+      sourceUrl: 'https://www.2-park.ru/prices/lift/',
+    }
+    assert.deepEqual(classifyItem(notice, 'tuutari-park'), ['restriction.partial'])
+  })
+
+  it('open-ended Tuutari lifts partial uses publishedAt day, not eventDate', () => {
+    const notice = {
+      id: 'tuutari-lifts-partial',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: частичная работа подъёмников',
+      body:
+        'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон. Подъёмники №3 и №4 будут включаться по мере наполняемости подъёмников №1 и №2.',
+      severity: 'warn',
+      updatedAt: '2026-12-05T10:00:00Z',
+      publishedAt: '2026-12-05T10:00:00Z',
+      sourceUrl: 'https://www.2-park.ru/prices/lift/',
+    }
+    const live = buildResortTags('tuutari-park', [notice], new Date('2026-12-05T15:00:00+03:00'))
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.eventDate, undefined)
+    assert.equal(tag.expiresAt, '2026-12-05T20:59:59.999Z')
+    assert.deepEqual(tag.sourceItemIds, ['tuutari-lifts-partial'])
+    const gone = buildResortTags('tuutari-park', [notice], new Date('2026-12-06T00:00:00+03:00'))
+    assert.deepEqual(gone, [])
+  })
+
   it('skips undated warnings (scrape stamp is not a publication date)', () => {
     assert.deepEqual(
       buildResortTags(

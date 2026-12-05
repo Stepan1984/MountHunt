@@ -44,6 +44,10 @@ const okhtaTrailsPartialFixture = join(
   dirname(fileURLToPath(import.meta.url)),
   'fixtures/okhta-trails-partial.html',
 )
+const tuutariLiftPartialFixture = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/tuutari-lift-partial.html',
+)
 
 describe('important detectors', () => {
   it('detects Zoldol closed slopes from hours copy', () => {
@@ -396,6 +400,100 @@ describe('catalog source detectors', () => {
       '<html><body><p>20.11.2026 Открытие сезона — центральный склон</p><p>18.11.2026 Сезон 2026-2027 Ждем первых морозов</p></body></html>'
     const items = detectTuutariImportant(html, 'https://www.2-park.ru/about/news/')
     assert.equal(items[0].id, 'tuutari-season-open')
+  })
+
+  it('emits Tuutari partial lifts from prices page notice (fixture)', () => {
+    const prices = readFileSync(tuutariLiftPartialFixture, 'utf8')
+    const pricesUrl = 'https://www.2-park.ru/prices/lift/'
+    const news =
+      '<html><body><p>20.11.2026 Открытие сезона — центральный склон</p></body></html>'
+    const scrapedAt = '2026-12-05T10:00:00Z'
+    const items = detectTuutariImportant(
+      { newsHtml: news, pricesHtml: prices },
+      'https://www.2-park.ru/about/news/',
+      { pricesUrl, scrapedAt },
+    )
+    const ids = items.map((i) => i.id).sort()
+    assert.deepEqual(ids, ['tuutari-lifts-partial', 'tuutari-season-open'])
+    const partial = items.find((i) => i.id === 'tuutari-lifts-partial')
+    assert.equal(partial.resortId, 'tuutari-park')
+    assert.equal(partial.severity, 'warn')
+    assert.equal(partial.sourceUrl, pricesUrl)
+    assert.equal(partial.publishedAt, scrapedAt)
+    assert.match(partial.title, /ограничен|частичн|подъ[её]мник/i)
+    assert.match(partial.body, /центральные склоны \(подъёмники №1 и №2\)/)
+    assert.match(partial.body, /Подъёмники №3 и №4 будут включаться по мере наполняемости/)
+  })
+
+  it('refreshes Tuutari lifts-partial publishedAt on each successful scrape while notice hangs', () => {
+    const prices = readFileSync(tuutariLiftPartialFixture, 'utf8')
+    const pricesUrl = 'https://www.2-park.ru/prices/lift/'
+    const first = detectTuutariImportant(
+      { newsHtml: '', pricesHtml: prices },
+      pricesUrl,
+      { pricesUrl, scrapedAt: '2026-12-05T08:00:00Z' },
+    ).find((i) => i.id === 'tuutari-lifts-partial')
+    const second = detectTuutariImportant(
+      { newsHtml: '', pricesHtml: prices },
+      pricesUrl,
+      { pricesUrl, scrapedAt: '2026-12-05T14:30:00Z' },
+    ).find((i) => i.id === 'tuutari-lifts-partial')
+    assert.equal(first.publishedAt, '2026-12-05T08:00:00Z')
+    assert.equal(second.publishedAt, '2026-12-05T14:30:00Z')
+  })
+
+  it('clears Tuutari lifts-partial when weekday notice is gone', () => {
+    const prices =
+      '<html><body><h1>Цены на подъёмники</h1><p>Тариф действителен на все подъёмники</p></body></html>'
+    const items = detectTuutariImportant(
+      { newsHtml: '', pricesHtml: prices },
+      'https://www.2-park.ru/prices/lift/',
+      { pricesUrl: 'https://www.2-park.ru/prices/lift/', scrapedAt: '2026-12-05T10:00:00Z' },
+    )
+    assert.equal(items.some((i) => i.id === 'tuutari-lifts-partial'), false)
+  })
+
+  it('preserves Tuutari lifts-partial when prices fetch failed (merge)', () => {
+    const prev = [
+      {
+        id: 'tuutari-lifts-partial',
+        resortId: 'tuutari-park',
+        title: 'Туутари-парк: частичная работа подъёмников',
+        body: 'В будние дни открыты центральные склоны',
+        severity: 'warn',
+        updatedAt: '2026-12-05T08:00:00Z',
+        publishedAt: '2026-12-05T08:00:00Z',
+        sourceUrl: 'https://www.2-park.ru/prices/lift/',
+      },
+      {
+        id: 'tuutari-season-open',
+        resortId: 'tuutari-park',
+        title: 'Туутари-парк: открытие сезона',
+        severity: 'info',
+        updatedAt: '2026-11-20T00:00:00Z',
+        publishedAt: '2026-11-20T00:00:00Z',
+      },
+    ]
+    const next = mergeImportantFailSoft(prev, [
+      {
+        resortId: 'tuutari-park',
+        ok: true,
+        preserveManagedIds: ['tuutari-lifts-partial'],
+        items: [
+          {
+            id: 'tuutari-season-open',
+            resortId: 'tuutari-park',
+            title: 'Туутари-парк: открытие сезона',
+            severity: 'info',
+            updatedAt: '2026-12-05T10:00:00Z',
+            publishedAt: '2026-11-20T00:00:00Z',
+          },
+        ],
+      },
+    ])
+    assert.ok(next.find((i) => i.id === 'tuutari-lifts-partial'))
+    assert.equal(next.find((i) => i.id === 'tuutari-lifts-partial')?.publishedAt, '2026-12-05T08:00:00Z')
+    assert.ok(next.find((i) => i.id === 'tuutari-season-open'))
   })
 
   it('ignores stale Puhtolova season open news', () => {

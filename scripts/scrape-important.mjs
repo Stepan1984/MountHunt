@@ -52,7 +52,7 @@ import {
 } from './scrape/resorts/okhta-park.mjs'
 import { PUHT_NEWS_URL } from './scrape/resorts/puhtolova-gora.mjs'
 import { SNEZHNY_NEWS_URL } from './scrape/resorts/snezhny.mjs'
-import { TUUTARI_NEWS_URL } from './scrape/resorts/tuutari-park.mjs'
+import { TUUTARI_NEWS_URL, TUUTARI_PRICES_URL } from './scrape/resorts/tuutari-park.mjs'
 import { ZOLDOL_HOURS_URL } from './scrape/resorts/zolotaya-dolina.mjs'
 
 /** @param {string} resortId */
@@ -196,9 +196,30 @@ const CHECKERS = [
     id: 'tuutari-park',
     async run() {
       const { body, lastModified } = await fetchUrlResult(TUUTARI_NEWS_URL)
-      const site = detectTuutariImportant(body, TUUTARI_NEWS_URL, { lastModified })
+      let pricesHtml = ''
+      let pricesFetched = false
+      try {
+        await sleep()
+        pricesHtml = (await fetchUrlResult(TUUTARI_PRICES_URL)).body
+        pricesFetched = true
+      } catch {
+        // Fail-soft: news/channel cards still update; keep previous lifts-partial.
+      }
+      const site = detectTuutariImportant(
+        { newsHtml: body, pricesHtml },
+        TUUTARI_NEWS_URL,
+        {
+          lastModified,
+          pricesUrl: TUUTARI_PRICES_URL,
+          scrapedAt: nowIso(),
+        },
+      )
       const siteTexts = site.map((i) => `${i.title || ''} ${i.body || ''}`)
-      return withChannelNews('tuutari-park', site, siteTexts)
+      const packed = await withChannelNews('tuutari-park', site, siteTexts)
+      return {
+        ...packed,
+        ...(pricesFetched ? {} : { preserveManagedIds: ['tuutari-lifts-partial'] }),
+      }
     },
   },
   {
@@ -345,6 +366,9 @@ async function main() {
         ok: true,
         items: pack.items,
         clearPrefixes: pack.clearPrefixes !== false,
+        ...(Array.isArray(pack.preserveManagedIds) && pack.preserveManagedIds.length
+          ? { preserveManagedIds: pack.preserveManagedIds }
+          : {}),
       })
     } catch (err) {
       const ms = Date.now() - started
