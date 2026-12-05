@@ -620,7 +620,7 @@ const CY = '[а-яёa-z]*'
 
 /**
  * Drop slope open/closed status prose that duplicates card badges
- * («Работает по расписанию» / «Склоны закрыты»). Keep real schedule fragments.
+ * («Работает» / «Склоны закрыты»). Keep real schedule fragments.
  */
 export function stripSlopeStatusFromCardHours(text: string): string {
   let t = text.trim()

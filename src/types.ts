@@ -65,7 +65,7 @@ export type HoursSnapshot = {
   status: 'ok' | 'partial' | 'failed' | 'pending'
   /**
    * Alpine slopes open/closed from scrape detectors.
-   * true → status «Работает по расписанию»; false/omit → do not invent open
+   * true → status «Работает»; false/omit → do not invent open
    * (щётки / подушка are not alpine — stay in summary / brushesOpen).
    */
   slopesOpen?: boolean

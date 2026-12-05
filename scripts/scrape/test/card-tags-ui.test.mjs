@@ -169,8 +169,8 @@ describe('slopes status: only the newest signal wins', () => {
     assert.equal(resolveSlopesStatus([]), null)
   })
 
-  it('shows «Работает по расписанию» for a positive signal', () => {
-    assert.equal(resolveSlopesStatus([{ open: true, ts: 10 }]), 'Работает по расписанию')
+  it('shows «Работает» for a positive signal', () => {
+    assert.equal(resolveSlopesStatus([{ open: true, ts: 10 }]), 'Работает')
   })
 
   it('a newer closed news signal beats an older open scrape flag', () => {
@@ -189,7 +189,7 @@ describe('slopes status: only the newest signal wins', () => {
         { open: false, ts: 10 },
         { open: true, ts: 20 },
       ]),
-      'Работает по расписанию',
+      'Работает',
     )
   })
 })
@@ -226,7 +226,7 @@ describe('slopes signals: scrape false is not a closure', () => {
     const older = { ...closed, publishedAt: '2026-12-02T09:00:00Z' }
     assert.equal(
       resolveSlopesStatus(collectSlopeSignals(ALPINE, hours, [older])),
-      'Работает по расписанию',
+      'Работает',
     )
   })
 
@@ -251,7 +251,7 @@ describe('slopes signals: scrape false is not a closure', () => {
     const hours = { scrapedAt: '2026-12-02T08:00:00Z', slopesOpen: false }
     assert.equal(
       resolveSlopesStatus(collectSlopeSignals(ALPINE, hours, important)),
-      'Работает по расписанию',
+      'Работает',
     )
   })
 
@@ -264,7 +264,7 @@ describe('slopes signals: scrape false is not a closure', () => {
     const hours = { scrapedAt: '2026-12-02T08:00:00Z', slopesOpen: false }
     assert.equal(
       resolveSlopesStatus(collectSlopeSignals(ALPINE, hours, important)),
-      'Работает по расписанию',
+      'Работает',
     )
   })
 
@@ -277,7 +277,7 @@ describe('slopes signals: scrape false is not a closure', () => {
 })
 
 describe('card badge slots', () => {
-  const OPEN = { label: 'Работает по расписанию', className: 'badge badge--open' }
+  const OPEN = { label: 'Работает', className: 'badge badge--open' }
   const CLOSED = { label: 'Склоны закрыты', className: 'badge badge--warn' }
   const base = {
     status: OPEN,
@@ -302,7 +302,7 @@ describe('card badge slots', () => {
     assert.deepEqual(
       cardBadgeSlots({ ...base, partialLabel: 'Частичное ограничение' }),
       [
-        { key: 'status', className: 'badge badge--open', label: 'Работает по расписанию' },
+        { key: 'status', className: 'badge badge--open', label: 'Работает' },
         { key: 'partial', className: 'badge badge--warn', label: 'Частичное ограничение' },
       ],
     )

@@ -87,7 +87,7 @@ export function parsePutilovoHoursFromTelegram(tgHtml) {
 
 /**
  * Prefer live TG + live site. Ignore Wayback / archive site HTML for open
- * (stale snapshot must not invent «Работает по расписанию»).
+ * (stale snapshot must not invent «Работает»).
  * @param {string} siteHtml
  * @param {string} tgHtml
  * @param {{ siteIsArchive?: boolean }} [opts]

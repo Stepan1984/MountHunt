@@ -297,7 +297,7 @@ describe('closed-season card honesty signals', () => {
     assert.match(dataSrc, /slopesBadgeLabel/)
     assert.match(dataSrc, /collectSlopeSignals/)
     assert.match(cardTagsSrc, /slopesOpen === true/)
-    assert.match(cardTagsSrc, /Работает по расписанию/)
+    assert.match(cardTagsSrc, /Работает/)
     assert.match(cardTagsSrc, /Склоны закрыты/)
     assert.match(dataSrc, /cardHoursText/)
     assert.match(dataSrc, /stripSlopeStatusFromCardHours/)
