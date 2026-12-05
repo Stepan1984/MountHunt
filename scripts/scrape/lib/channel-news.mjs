@@ -151,8 +151,10 @@ export function resortChannelPostRelevant(text) {
   if (!t || t.length < 12) return false
 
   const giveaway = /розыгрыш|разыгрыва\w*|разыграем/i.test(t)
+  // Contests + snowpark jams (Drop often says «джем» / «зачет» without «контест»).
+  // Avoid \\b/\\w on Cyrillic: JS word chars are ASCII-only without \\p{L}.
   const competition =
-    /соревнован\w*|чемпионат|кубок\b|контест\w*|конкурс\w*(?:\s+\w+){0,3}\s+(?:по|среди|на)\b/i.test(
+    /соревнован\w*|чемпионат|кубок\b|контест\w*|конкурс\w*(?:\s+\w+){0,3}\s+(?:по|среди|на)\b|(?:drop\s+)?jam\b|джем|зач[её]т\s+для|райдерс\s+митинг|cash\s+for\s+tricks/i.test(
       t,
     )
   const schedule =

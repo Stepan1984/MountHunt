@@ -49,6 +49,20 @@ describe('channel-news', () => {
       'Drop Park Jib Palace closure must count as news',
     )
     assert.equal(resortChannelPostRelevant('Красота в Drop ⛩️'), false)
+    // dropsnowpark/931 — jam brief without the word «контест» (921 teaser has it).
+    assert.equal(
+      resortChannelPostRelevant(
+        'Райдеры, уже завтра 5.12\nВсех ждём на споте с 10 утра! Райдерс митинг (общий сбор) в 14:00. Отдельный зачет для любителей и PRO, лыжи и сноуборд\nЧто нужно сделать:\n• приехать к нам на спот\n• зарегистрироваться на админке\n• получить браслет участника',
+      ),
+      true,
+      'Drop Park jam / riders meeting must count as contest news',
+    )
+    assert.equal(resortChannelPostRelevant('Мы начинаем PRO джем'), true)
+    assert.equal(
+      resortChannelPostRelevant('Привет от нашего райдера Никиты Васильева и его бренда PARADISE PEOPLE'),
+      false,
+      'rider brand promo stays out',
+    )
   })
 
   it('parses Drop Park TG: keeps Jib ops, skips video notes and pins', () => {
@@ -62,9 +76,11 @@ describe('channel-news', () => {
     assert.ok(ids.includes('drop-tg-875'), `Jib closed missing: ${ids}`)
     assert.ok(ids.includes('drop-tg-876'), `opening Q&A missing: ${ids}`)
     assert.ok(ids.includes('drop-tg-885'), `schedule post missing: ${ids}`)
+    assert.ok(ids.includes('drop-tg-931'), `jam brief missing: ${ids}`)
     assert.ok(!ids.includes('drop-tg-866'), 'round video note must not become news')
     assert.ok(!ids.includes('drop-tg-867'), 'pinned service copy must not become news')
     assert.ok(!ids.includes('drop-tg-877'), 'subscriber milestone fluff skipped')
+    assert.ok(!ids.includes('drop-tg-923'), 'rider brand promo skipped')
     assert.equal(items.find((i) => i.id === 'drop-tg-875')?.severity, 'warn')
   })
 
