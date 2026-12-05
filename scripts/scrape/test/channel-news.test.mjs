@@ -36,10 +36,14 @@ describe('channel-news', () => {
     assert.ok(byId['drop-park']?.telegram)
     assert.ok(byId['progression-spot']?.vk && !byId['progression-spot']?.telegram)
     assert.equal(byId['progression-spot']?.vk, 'progression_spot')
-    assert.equal(RESORT_CHANNEL_SOURCES.length, 13)
+    assert.equal(byId['jib-palace']?.telegram, 'jibpalas')
+    assert.equal(byId['jib-palace']?.vk, null)
+    assert.equal(RESORT_CHANNEL_SOURCES.length, 14)
     assert.deepEqual(MANAGED_IMPORTANT_PREFIXES['progression-spot'], ['progression-vk-'])
+    assert.deepEqual(MANAGED_IMPORTANT_PREFIXES['jib-palace'], ['jib-tg-'])
     const importantSrc = readFileSync(join(root, '../../scrape-important.mjs'), 'utf8')
     assert.match(importantSrc, /id:\s*'progression-spot'/)
+    assert.match(importantSrc, /id:\s*'jib-palace'/)
   })
 
   it('filters relevant resort channel posts', () => {

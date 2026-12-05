@@ -124,6 +124,13 @@ export const RESORT_CHANNEL_SOURCES = Object.freeze([
     vk: 'progression_spot',
     idPrefix: 'progression',
   },
+  {
+    resortId: 'jib-palace',
+    name: 'Джиб Палас',
+    telegram: 'jibpalas',
+    vk: null,
+    idPrefix: 'jib',
+  },
 ])
 
 /**

@@ -20,19 +20,19 @@ describe('brush status badges', () => {
   const resorts = JSON.parse(readFileSync(join(root, 'public/data/resorts.json'), 'utf8'))
   const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
 
-  it('only Drop Park seeds an in-page brush feature; Progression Spot is whole-resort', () => {
+  it('no resort seeds an in-page brush feature; Jib Palace + Progression Spot are whole-resort', () => {
     const withFeature = resorts.filter((r) =>
       (r.features ?? []).some((f) =>
         /щ[её]тк|джиб|jib\s*palace|brushes|подушк/i.test(`${f.id} ${f.title} ${f.summary ?? ''}`),
       ),
     )
-    assert.deepEqual(
-      withFeature.map((r) => r.id).sort(),
-      ['drop-park'],
-    )
+    assert.deepEqual(withFeature.map((r) => r.id).sort(), [])
     const spot = resorts.find((r) => r.id === 'progression-spot')
     assert.ok(spot)
     assert.match(`${spot.name} ${spot.notes ?? ''}`, /щ[её]тк|подушк/i)
+    const jib = resorts.find((r) => r.id === 'jib-palace')
+    assert.ok(jib)
+    assert.match(`${jib.name} ${jib.notes ?? ''}`, /щ[её]тк|джиб/i)
   })
 
   it('Красное озеро has no brushes feature (alpine must not default «Щётки закрыты»)', () => {
@@ -78,16 +78,17 @@ describe('brush status badges', () => {
     assert.match(typesSrc, /brushesOpen\?:/)
   })
 
-  it('scrape persists brushesOpen for Drop Park (not Krasnoe alpine)', () => {
+  it('scrape keeps brushesOpen field support but Drop alpine no longer writes it', () => {
     assert.match(parseSrc, /partial\.brushesOpen/)
-    assert.match(dropSrc, /brushesOpen:\s*slopeStatus\.brushesOpen/)
+    assert.doesNotMatch(dropSrc, /brushesOpen:\s*slopeStatus\.brushesOpen/)
     assert.doesNotMatch(krasSrc, /brushesOpen:\s*slopeStatus\.brushesOpen/)
   })
 
-  it('public hours: Drop Park brushesOpen true from scrape signal', () => {
+  it('public hours: Drop Park has no brushesOpen; alpine slopesOpen remains', () => {
     const drop = hours.find((h) => h.resortId === 'drop-park')
     assert.ok(drop)
-    assert.equal(drop.brushesOpen, true)
-    assert.match(drop.summary || '', /щ[её]тк/i)
+    assert.equal(Object.hasOwn(drop, 'brushesOpen'), false)
+    assert.doesNotMatch(drop.summary || '', /щ[её]тк|джиб\s*палас/i)
+    assert.equal(typeof drop.slopesOpen, 'boolean')
   })
 })
