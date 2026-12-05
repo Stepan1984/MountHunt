@@ -1,15 +1,15 @@
 {
-  "updatedAt": "2026-12-04T15:33:22Z",
+  "updatedAt": "2026-12-05T01:33:14Z",
   "source": "scrape-wave1+wave2+wave3",
-  "note": "Волны 1–3: zolotaya-dolina, lazurnye-ozera, puhtolova-gora, yukki, krasnoe-ozero, snezhny, drop-park, okhta-park, severny-sklon, putilovo-park; failed: tuutari-park, igora · Важное 2026-12-04T18:49:51Z",
+  "note": "Волны 1–3: tuutari-park, zolotaya-dolina, lazurnye-ozera, puhtolova-gora, yukki, krasnoe-ozero, snezhny, drop-park, okhta-park, severny-sklon, putilovo-park; failed: igora",
   "resortsScraped": [
     {
       "id": "tuutari-park",
-      "error": "fetch failed",
-      "prices": "failed",
-      "hours": "failed",
-      "itemCount": 0,
-      "summary": "Не удалось обновить часы",
+      "error": null,
+      "prices": "ok",
+      "hours": "ok",
+      "itemCount": 20,
+      "summary": "пн–пт: 12:00–21:00\nсб–вс: 10:00–21:00",
       "importantInconclusive": false,
       "clearImportantPrefixes": true
     },
@@ -59,7 +59,7 @@
       "prices": "ok",
       "hours": "ok",
       "itemCount": 31,
-      "summary": "Подъемник кресельный №10: закрыт\nПодъемник с крыши гостиницы: закрыт\nКресельный подъемник №1: 11:00–19:45\nЛенточный подъемник № 6: 11:00–19:45",
+      "summary": "Подъемник кресельный №10: 12:00–21:45\nПодъемник с крыши гостиницы: закрыт\nКресельный подъемник №1: 10:00–20:45\nЛенточный подъемник № 6: 10:00–20:45",
       "importantInconclusive": false,
       "clearImportantPrefixes": true
     },
@@ -123,8 +123,5 @@
       "importantInconclusive": false,
       "clearImportantPrefixes": true
     }
-  ],
-  "importantScrapedAt": "2026-12-04T18:49:51Z",
-  "importantNote": "Важное: ok 11, fail 1",
-  "cardTagsUpdatedAt": "2026-12-04T18:49:51.419Z"
+  ]
 }
