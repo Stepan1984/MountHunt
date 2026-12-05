@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T23:23:13Z",
+  "updatedAt": "2026-12-05T23:27:46Z",
   "source": "scrape-wave1+wave2+wave3",
   "note": "Волны 1–3: zolotaya-dolina, lazurnye-ozera, puhtolova-gora, yukki, krasnoe-ozero, snezhny, drop-park, okhta-park, severny-sklon, putilovo-park, krestovsky; failed: tuutari-park, igora",
   "resortsScraped": [
@@ -129,10 +129,9 @@
       "prices": "ok",
       "hours": "ok",
       "itemCount": 2,
-      "summary": "Сезон: 9 февраля — 25 марта · сейчас закрыто",
+      "summary": "Сезон: 9 февраля — 25 марта · сейчас закрыто. ежедневно: 10:00–13:00, 14:00–17:00, 18:00–21:00",
       "importantInconclusive": false,
       "clearImportantPrefixes": true
     }
-  ],
-  "cardTagsUpdatedAt": "2026-12-05T23:23:16.921Z"
+  ]
 }

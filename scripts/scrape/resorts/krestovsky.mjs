@@ -70,7 +70,9 @@ export function parseKrestovskySeasonFromHtml(html) {
 }
 
 /**
- * Hours for the spot: riding streams when open; empty periods + season summary off-season.
+ * Hours for the spot: always prefer the published riding streams from jib.style.
+ * Off-season keeps those periods and adds season window + «сейчас закрыто» in summary
+ * (until_season badge is separate via important/card-tags).
  * @param {string} siteHtml
  * @param {string} tgHtml
  * @returns {{ summary: string, periods: object[], status: string, slopesOpen: boolean } | null}
@@ -85,17 +87,26 @@ export function resolveKrestovskyHours(siteHtml, tgHtml) {
   const combined = [siteText, tgText].filter(Boolean).join('\n')
   const offSeason = krestovskyOffSeasonMatch(combined)
 
+  const hoursPack = parseKrestovskyHoursFromHtml(siteHtml)
   if (offSeason) {
     const seasonLabel = season?.summary || 'по сайту'
+    const closedLead = `Сезон: ${seasonLabel} · сейчас закрыто`
+    if (hoursPack?.periods?.length) {
+      return {
+        summary: `${closedLead}. ${hoursPack.summary}`,
+        periods: hoursPack.periods.map((p) => ({ ...p })),
+        status: 'ok',
+        slopesOpen: false,
+      }
+    }
     return {
-      summary: `Сезон: ${seasonLabel} · сейчас закрыто`,
+      summary: closedLead,
       periods: [],
       status: 'ok',
       slopesOpen: false,
     }
   }
 
-  const hoursPack = parseKrestovskyHoursFromHtml(siteHtml)
   if (!hoursPack) {
     if (season) {
       return {
@@ -109,7 +120,6 @@ export function resolveKrestovskyHours(siteHtml, tgHtml) {
   }
   return { ...hoursPack, slopesOpen: slope.slopesOpen }
 }
-
 /**
  * Three daily riding windows from site schedule; ignore «решейп» / technical breaks.
  * @param {string} html

@@ -127,17 +127,26 @@ describe('Крестовский (jib.style)', () => {
     assert.deepEqual(gone, [])
   })
 
-  it('off-season hours suppress riding streams and use closed season summary', () => {
+  it('off-season keeps site riding streams and notes closed + season dates', () => {
     const siteHtml = readFileSync(siteFixture, 'utf8')
     const tgHtml = readFileSync(tgFixture, 'utf8')
     const pack = resolveKrestovskyHours(siteHtml, tgHtml)
     assert.ok(pack)
     assert.equal(pack.slopesOpen, false)
-    assert.deepEqual(pack.periods, [])
+    assert.equal(pack.periods.length, 3)
+    assert.deepEqual(
+      pack.periods.map((p) => ({ days: p.days, open: p.open, close: p.close })),
+      [
+        { days: 'ежедневно', open: '10:00', close: '13:00' },
+        { days: 'ежедневно', open: '14:00', close: '17:00' },
+        { days: 'ежедневно', open: '18:00', close: '21:00' },
+      ],
+    )
     assert.match(pack.summary, /9\s+февраля/i)
     assert.match(pack.summary, /25\s+марта/i)
     assert.match(pack.summary, /закрыт/i)
-    assert.ok(!/10:00/.test(pack.summary), `expected no stream hours, got ${pack.summary}`)
+    assert.match(pack.summary, /10:00/)
+    assert.match(pack.summary, /21:00/)
   })
 
   it('keeps previous managed cards when TG scrape soft-fails', () => {
