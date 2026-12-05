@@ -115,6 +115,36 @@ describe('important detectors', () => {
     assert.equal(items[0].id, 'lazurnye-season-closed')
   })
 
+  it('emits Lazurnye season-closed publishedAt from scrapedAt while banner hangs', () => {
+    const html = '<html><body><h1>Сезон 2026 закрыт!</h1></body></html>'
+    const scrapedAt = '2026-12-05T10:20:44Z'
+    const items = detectLazurnyeImportant(html, 'https://lazoorsnow.ru/', { scrapedAt })
+    assert.equal(items.length, 1)
+    assert.equal(items[0].id, 'lazurnye-season-closed')
+    assert.equal(items[0].publishedAt, scrapedAt)
+  })
+
+  it('refreshes Lazurnye season-closed publishedAt on each successful scrape while banner hangs', () => {
+    const html = '<html><body><h1>Сезон 2026 закрыт!</h1></body></html>'
+    const first = detectLazurnyeImportant(html, 'https://lazoorsnow.ru/', {
+      scrapedAt: '2026-12-05T08:00:00Z',
+    })[0]
+    const second = detectLazurnyeImportant(html, 'https://lazoorsnow.ru/', {
+      scrapedAt: '2026-12-05T12:30:00Z',
+    })[0]
+    assert.equal(first.publishedAt, '2026-12-05T08:00:00Z')
+    assert.equal(second.publishedAt, '2026-12-05T12:30:00Z')
+  })
+
+  it('prefers Lazurnye HTML published time over scrapedAt for season-closed', () => {
+    const html =
+      '<html><body><meta property="article:published_time" content="2026-04-01T09:00:00+03:00"><h1>Сезон 2026 закрыт!</h1></body></html>'
+    const items = detectLazurnyeImportant(html, 'https://lazoorsnow.ru/', {
+      scrapedAt: '2026-12-05T10:20:44Z',
+    })
+    assert.equal(items[0].publishedAt, '2026-04-01T06:00:00Z')
+  })
+
   it('detects Okhta presale', () => {
     const html = '<html><body><p>Открыта предпродажа сезонных ски-пассов</p></body></html>'
     const items = detectOkhtaImportant(html, 'https://winter.ohtapark.ru/')

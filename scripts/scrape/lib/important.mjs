@@ -324,9 +324,13 @@ export function detectZoldolImportant(htmlOrPages, sourceUrl, opts = {}) {
 }
 
 /**
+ * Home banner «Сезон 20XX закрыт». publishedAt prefers page/HTTP dates; when
+ * the hanging banner has neither, refresh from scrapedAt each successful scrape
+ * (same open-ended pattern as Okhta/Tuutari partials) so card-tags can emit
+ * closure.until_season with end-of-publishedAt-day MSK TTL.
  * @param {string} homeHtml
  * @param {string} sourceUrl
- * @param {{ lastModified?: string | null }} [opts]
+ * @param {{ lastModified?: string | null, scrapedAt?: string }} [opts]
  */
 export function detectLazurnyeImportant(homeHtml, sourceUrl, opts = {}) {
   const text = cleanText(loadHtml(homeHtml)('body').text())
@@ -334,7 +338,10 @@ export function detectLazurnyeImportant(homeHtml, sourceUrl, opts = {}) {
     /Сезон\s*20\d{2}\s*закрыт/i.test(text) || /сезон.*закрыт/i.test(text)
   if (!seasonClosed) return []
   const publishedAt =
-    extractPublishedAtFromHtml(homeHtml) || httpDateToIso(opts.lastModified) || null
+    extractPublishedAtFromHtml(homeHtml) ||
+    httpDateToIso(opts.lastModified) ||
+    opts.scrapedAt ||
+    nowIso()
   return [
     importantItem({
       id: 'lazurnye-season-closed',
@@ -343,7 +350,7 @@ export function detectLazurnyeImportant(homeHtml, sourceUrl, opts = {}) {
       body: 'На сайте курорта есть сообщение о закрытии сезона.',
       severity: 'warn',
       sourceUrl,
-      ...(publishedAt ? { publishedAt } : {}),
+      publishedAt,
     }),
   ]
 }
@@ -1289,7 +1296,7 @@ export function detectPuhtolovaImportant(newsHtml, sourceUrl, opts = {}) {
  * Lazurnye: home banner still primary; news may announce opening (clears closed).
  * @param {string | { homeHtml?: string, newsHtml?: string }} htmlOrPages
  * @param {string} sourceUrl
- * @param {{ lastModified?: string | null, homeUrl?: string, newsUrl?: string }} [opts]
+ * @param {{ lastModified?: string | null, homeUrl?: string, newsUrl?: string, scrapedAt?: string }} [opts]
  */
 export function detectLazurnyeImportantFromPages(htmlOrPages, sourceUrl, opts = {}) {
   const pages =

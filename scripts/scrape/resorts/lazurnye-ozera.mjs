@@ -6,6 +6,7 @@ import {
   extractIframeSrcs,
   hoursSnapshot,
   loadHtml,
+  nowIso,
   parsePrice,
   priceSnapshot,
   tableRows,
@@ -79,7 +80,7 @@ export async function scrapeLazurnyeOzera() {
     const important = detectLazurnyeImportantFromPages(
       { homeHtml, newsHtml },
       HOME_URL,
-      { homeUrl: HOME_URL, newsUrl: NEWS_URL },
+      { homeUrl: HOME_URL, newsUrl: NEWS_URL, scrapedAt: nowIso() },
     )
     // Closed-season status → hours.slopesOpen / card badge only — not hours.summary.
     let summary = 'Нет данных о режиме'

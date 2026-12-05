@@ -283,6 +283,61 @@ describe('card-tags expiry', () => {
       [],
     )
   })
+
+  it('Lazurnye season-closed without publishedAt does not emit until_season', () => {
+    const closed = {
+      id: 'lazurnye-season-closed',
+      resortId: 'lazurnye-ozera',
+      title: 'Лазурные озёра: сезон закрыт',
+      body: 'На сайте курорта есть сообщение о закрытии сезона.',
+      severity: 'warn',
+      updatedAt: '2026-12-05T10:20:44Z',
+      sourceUrl: 'https://lazoorsnow.ru/',
+    }
+    assert.deepEqual(classifyItem(closed, 'lazurnye-ozera'), ['closure.until_season'])
+    assert.deepEqual(
+      buildResortTags('lazurnye-ozera', [closed], new Date('2026-12-05T15:00:00+03:00')),
+      [],
+    )
+  })
+
+  it('Lazurnye season-closed with publishedAt emits until_season and drops April partial', () => {
+    const closed = {
+      id: 'lazurnye-season-closed',
+      resortId: 'lazurnye-ozera',
+      title: 'Лазурные озёра: сезон закрыт',
+      body: 'На сайте курорта есть сообщение о закрытии сезона.',
+      severity: 'warn',
+      updatedAt: '2026-12-05T10:20:44Z',
+      publishedAt: '2026-12-05T10:20:44Z',
+      sourceUrl: 'https://lazoorsnow.ru/',
+    }
+    const aprilPartial = {
+      id: 'lazurnye-vk-2551',
+      resortId: 'lazurnye-ozera',
+      title: 'Лазурные озёра: По погодным условиям с 1 апреля склон закрыт',
+      body: 'По погодным условиям с 1 апреля склон закрыт',
+      severity: 'warn',
+      updatedAt: '2026-12-05T10:20:52Z',
+      sourceUrl: 'https://vk.com/wall-50634456_2551',
+    }
+    const now = new Date('2026-12-05T15:00:00+03:00')
+    assert.deepEqual(classifyItem(closed, 'lazurnye-ozera'), ['closure.until_season'])
+    assert.deepEqual(classifyItem(aprilPartial, 'lazurnye-ozera'), ['restriction.partial'])
+    const alonePartial = buildResortTags('lazurnye-ozera', [aprilPartial], now)
+    assert.deepEqual(
+      alonePartial.map((t) => t.id),
+      ['restriction.partial'],
+    )
+    assert.equal(alonePartial[0].eventDate, '2027-04-01')
+    const tags = buildResortTags('lazurnye-ozera', [closed, aprilPartial], now)
+    assert.deepEqual(
+      tags.map((t) => t.id),
+      ['closure.until_season'],
+    )
+    assert.deepEqual(tags[0].sourceItemIds, ['lazurnye-season-closed'])
+    assert.equal(tags[0].expiresAt, '2026-12-05T20:59:59.999Z')
+  })
 })
 
 describe('card-tags merge', () => {
