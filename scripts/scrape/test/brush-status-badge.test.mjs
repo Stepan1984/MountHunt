@@ -20,16 +20,19 @@ describe('brush status badges', () => {
   const resorts = JSON.parse(readFileSync(join(root, 'public/data/resorts.json'), 'utf8'))
   const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
 
-  it('only Drop Park and Progression Spot seed brush features', () => {
-    const withBrushes = resorts.filter((r) =>
+  it('only Drop Park seeds an in-page brush feature; Progression Spot is whole-resort', () => {
+    const withFeature = resorts.filter((r) =>
       (r.features ?? []).some((f) =>
         /щ[её]тк|джиб|jib\s*palace|brushes|подушк/i.test(`${f.id} ${f.title} ${f.summary ?? ''}`),
       ),
     )
     assert.deepEqual(
-      withBrushes.map((r) => r.id).sort(),
-      ['drop-park', 'progression-spot'],
+      withFeature.map((r) => r.id).sort(),
+      ['drop-park'],
     )
+    const spot = resorts.find((r) => r.id === 'progression-spot')
+    assert.ok(spot)
+    assert.match(`${spot.name} ${spot.notes ?? ''}`, /щ[её]тк|подушк/i)
   })
 
   it('Красное озеро has no brushes feature (alpine must not default «Щётки закрыты»)', () => {
@@ -49,18 +52,15 @@ describe('brush status badges', () => {
     )
   })
 
-  it('Progression Spot is active with VK + taplink sources and cushion feature', () => {
+  it('Progression Spot is active with VK + taplink sources; no feature block', () => {
     const spot = resorts.find((r) => r.id === 'progression-spot')
     assert.ok(spot)
     assert.equal(spot.status, 'active')
     assert.ok(Number.isFinite(spot.lat) && Number.isFinite(spot.lon))
     assert.ok((spot.sources ?? []).some((s) => /vk\.(com|ru)\/progression_spot/i.test(s)))
     assert.ok((spot.sources ?? []).some((s) => /taplink\.cc\/progression_spot/i.test(s)))
-    assert.ok(
-      (spot.features ?? []).some((f) =>
-        /щ[её]тк|подушк|brushes|cushion/i.test(`${f.id} ${f.title} ${f.summary ?? ''}`),
-      ),
-    )
+    assert.equal((spot.features ?? []).length, 0)
+    assert.match(spot.notes || '', /щ[её]тк|подушк/i)
     assert.ok((spot.community_links ?? []).some((s) => /progression_spot/i.test(s)))
     assert.match(spot.phone || '', /916/)
   })

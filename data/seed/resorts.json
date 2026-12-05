@@ -145,57 +145,7 @@
       "https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/"
     ],
     "webcam_embeds": [],
-    "features": [
-      {
-        "id": "brushes-cushion",
-        "title": "Щётки и прыжковая подушка",
-        "summary": "Круглогодичный спот для фристайла: щётки и наклонная прыжковая подушка на трассе №9 Красного озера.",
-        "season": "Круглый год",
-        "periods": [
-          {
-            "days": "Пн–Вт",
-            "open": "—",
-            "close": "выходной"
-          },
-          {
-            "days": "Ср–Вс",
-            "open": "10:45",
-            "close": "20:45"
-          }
-        ],
-        "prices": [
-          {
-            "title": "Разовое пользование",
-            "price": 500,
-            "unit": "раз"
-          },
-          {
-            "title": "1 час",
-            "price": 1950,
-            "unit": "час"
-          },
-          {
-            "title": "2 часа",
-            "price": 2400,
-            "unit": "2 часа"
-          },
-          {
-            "title": "3 часа",
-            "price": 2800,
-            "unit": "3 часа"
-          },
-          {
-            "title": "1 день",
-            "price": 4750,
-            "unit": "день"
-          }
-        ],
-        "sourceUrl": "https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/",
-        "sourceLabel": "О подушке на сайте",
-        "phone": "+7 (916) 232-22-16",
-        "note": "Перед катанием нужна проверка инвентаря у сотрудника (справа от основных касс, ближе к 5-й трассе) и соглашение о правилах. Острые или повреждённые канты могут порвать подушку. Цены — сезон 2025–2026; ски-пасс Красного озера отдельно."
-      }
-    ],
+    "features": [],
     "community_links": [
       "https://vk.com/progression_spot"
     ],
