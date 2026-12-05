@@ -371,6 +371,94 @@ export function trimFacilityHoursLead(summary, periods) {
   return kept.length ? kept.join('\n') : null
 }
 
+function normHoursBlob(text) {
+  return text
+    .toLowerCase()
+    .replace(/[.:;,/|()[\]«»"'\s–—−-]+/g, '')
+    .replace(/выходной|закрыто/g, '')
+}
+
+/**
+ * Drop lead clauses whose open–close ranges are already shown in `periods`
+ * (e.g. Крестовский «ежедневно: 10:00–13:00, …» above the same table rows).
+ * Keeps season / «сейчас закрыто» / other non-table notes.
+ * @param {string | null | undefined} summary
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ * @returns {string | null}
+ */
+export function stripPeriodScheduleFromLead(summary, periods) {
+  const lead = (summary || '').trim()
+  if (!lead) return null
+  if (!periods?.length) return lead
+
+  /** @type {Set<string>} */
+  const periodSlots = new Set()
+  for (const p of periods) {
+    const open = normalizeCardTime(p.open)
+    const close = normalizeCardTime(p.close)
+    if (open && close) periodSlots.add(`${open}–${close}`)
+  }
+  if (!periodSlots.size) return lead
+
+  const parts = lead
+    .split(/\n+|(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const kept = []
+  for (const part of parts) {
+    const ranges = [...part.matchAll(/(\d{1,2}:\d{2})\s*[–\-−—]\s*(\d{1,2}:\d{2})/g)].map(
+      (m) => `${normalizeCardTime(m[1])}–${normalizeCardTime(m[2])}`,
+    )
+    if (ranges.length && ranges.every((r) => periodSlots.has(r))) {
+      let residue = part
+      for (const m of part.matchAll(/(\d{1,2}:\d{2})\s*[–\-−—]\s*(\d{1,2}:\d{2})/g)) {
+        residue = residue.replace(m[0], '')
+      }
+      residue = residue
+        // No \\b — JS word boundaries are ASCII-only and miss Cyrillic labels.
+        .replace(/(?:ежедневно|по\s+сеансам)\s*:?\s*/gi, '')
+        .replace(/[,;·]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^[,;.\s:]+|[,;.\s:]+$/g, '')
+        .trim()
+      if (!residue) continue
+      kept.push(residue.replace(/[.!?]+$/, '').trim())
+      continue
+    }
+    kept.push(part.replace(/[.!?]+$/, '').trim())
+  }
+  if (!kept.length) return null
+  return kept.join('. ').replace(/\s+/g, ' ').trim() || null
+}
+
+/**
+ * Visitor-facing hours lead above the detail table.
+ * Omits summary that only restates `periods`; strips duplicated session windows.
+ * @param {string | null | undefined} summary
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ * @returns {string | null}
+ */
+export function hoursLeadText(summary, periods) {
+  const lead = isNamedFacilityHoursSchedule(periods)
+    ? trimFacilityHoursLead(summary, periods)
+    : summary?.trim() || null
+  if (!lead) return null
+  if (!periods?.length) return lead
+
+  const fromPeriods = periods.map((p) => `${p.days}${p.open}${p.close}`).join('')
+  if (normHoursBlob(lead) === normHoursBlob(fromPeriods)) return null
+
+  const looseLead = normHoursBlob(lead.replace(/:/g, ' '))
+  const loosePeriods = normHoursBlob(fromPeriods.replace(/:/g, ' '))
+  if (looseLead === loosePeriods) return null
+
+  const formatted = formatCardHoursFromPeriods(periods)
+  if (formatted && normHoursBlob(lead) === normHoursBlob(formatted)) return null
+  if (formatted && looseLead === normHoursBlob(formatted.replace(/:/g, ' '))) return null
+
+  return stripPeriodScheduleFromLead(lead, periods)
+}
+
 /**
  * Detail-table rows (scrape-side mirror of src/lib/data.ts).
  * Facility-only schedules are grouped by identical hours.

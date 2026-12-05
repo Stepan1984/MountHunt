@@ -146,8 +146,62 @@ function normHoursBlob(text: string): string {
 }
 
 /**
+ * Drop lead clauses whose open–close ranges are already shown in `periods`
+ * (e.g. Крестовский «ежедневно: 10:00–13:00, …» above the same table rows).
+ * Keeps season / «сейчас закрыто» / other non-table notes.
+ */
+export function stripPeriodScheduleFromLead(
+  summary: string | null | undefined,
+  periods: HoursPeriod[] | undefined,
+): string | null {
+  const lead = (summary || '').trim()
+  if (!lead) return null
+  if (!periods?.length) return lead
+
+  const periodSlots = new Set<string>()
+  for (const p of periods) {
+    const open = normalizeCardTime(p.open)
+    const close = normalizeCardTime(p.close)
+    if (open && close) periodSlots.add(`${open}–${close}`)
+  }
+  if (!periodSlots.size) return lead
+
+  const parts = lead
+    .split(/\n+|(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const kept: string[] = []
+  for (const part of parts) {
+    const rangeMatches = [...part.matchAll(/(\d{1,2}:\d{2})\s*[–\-−—]\s*(\d{1,2}:\d{2})/g)]
+    const ranges = rangeMatches.map(
+      (m) => `${normalizeCardTime(m[1])}–${normalizeCardTime(m[2])}`,
+    )
+    if (ranges.length && ranges.every((r) => periodSlots.has(r))) {
+      let residue = part
+      for (const m of rangeMatches) {
+        residue = residue.replace(m[0], '')
+      }
+      residue = residue
+        // No \\b — JS word boundaries are ASCII-only and miss Cyrillic labels.
+        .replace(/(?:ежедневно|по\s+сеансам)\s*:?\s*/gi, '')
+        .replace(/[,;·]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^[,;.\s:]+|[,;.\s:]+$/g, '')
+        .trim()
+      if (!residue) continue
+      kept.push(residue.replace(/[.!?]+$/, '').trim())
+      continue
+    }
+    kept.push(part.replace(/[.!?]+$/, '').trim())
+  }
+  if (!kept.length) return null
+  return kept.join('. ').replace(/\s+/g, ' ').trim() || null
+}
+
+/**
  * Visitor-facing hours lead: omit summary when it only restates `periods`
  * (avoids «ежедневно 10:00–21:00» / card-style schedule twice in the same block).
+ * Also strips session windows that duplicate the table while keeping season notes.
  */
 export function hoursLeadText(
   summary: string | null | undefined,
@@ -175,7 +229,7 @@ export function hoursLeadText(
   if (formatted && normHoursBlob(lead) === normHoursBlob(formatted)) return null
   if (formatted && looseLead === normHoursBlob(formatted.replace(/:/g, ' '))) return null
 
-  return lead
+  return stripPeriodScheduleFromLead(lead, periods)
 }
 
 const WEEKDAY_NAMES = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'] as const

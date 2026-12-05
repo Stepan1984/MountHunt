@@ -155,8 +155,8 @@ describe('Крестовский (jib.style)', () => {
     assert.match(pack.summary, /9\s+февраля/i)
     assert.match(pack.summary, /25\s+марта/i)
     assert.match(pack.summary, /закрыт/i)
-    assert.match(pack.summary, /10:00/)
-    assert.match(pack.summary, /21:00/)
+    // Session clocks belong in periods / the table — not repeated in summary.
+    assert.doesNotMatch(pack.summary, /10:00|14:00|18:00|21:00/)
   })
 
   it('keeps previous managed cards when TG scrape soft-fails', () => {
