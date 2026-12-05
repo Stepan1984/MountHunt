@@ -15,6 +15,7 @@ import {
   cleanText,
   hoursSnapshot,
   loadHtml,
+  nowIso,
   priceSnapshot,
 } from '../lib/parse.mjs'
 import { parseTelegramChannelHtml } from '../lib/telegram.mjs'
@@ -30,6 +31,84 @@ const RIDING_PERIODS = Object.freeze([
   { days: 'ежедневно', open: '14:00', close: '17:00' },
   { days: 'ежедневно', open: '18:00', close: '21:00' },
 ])
+
+const RU_MONTH =
+  'января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря'
+
+/**
+ * Season window printed on jib.style («9 февраля — 25 марта»).
+ * @param {string} html
+ * @returns {{ startLabel: string, endLabel: string, summary: string } | null}
+ */
+export function parseKrestovskySeasonFromHtml(html) {
+  if (!html) return null
+  const text = cleanText(loadHtml(html)('body').text())
+  if (!text) return null
+
+  const dash = text.match(
+    new RegExp(`(\\d{1,2}\\s+(?:${RU_MONTH}))\\s*[—–-]\\s*(\\d{1,2}\\s+(?:${RU_MONTH}))`, 'i'),
+  )
+  if (dash) {
+    const startLabel = cleanText(dash[1])
+    const endLabel = cleanText(dash[2])
+    return { startLabel, endLabel, summary: `${startLabel} — ${endLabel}` }
+  }
+
+  const fromTo = text.match(
+    new RegExp(
+      `с\\s+(\\d{1,2}\\s+(?:${RU_MONTH}))\\s+по\\s+(\\d{1,2}\\s+(?:${RU_MONTH}))`,
+      'i',
+    ),
+  )
+  if (fromTo) {
+    const startLabel = cleanText(fromTo[1])
+    const endLabel = cleanText(fromTo[2])
+    return { startLabel, endLabel, summary: `${startLabel} — ${endLabel}` }
+  }
+
+  return null
+}
+
+/**
+ * Hours for the spot: riding streams when open; empty periods + season summary off-season.
+ * @param {string} siteHtml
+ * @param {string} tgHtml
+ * @returns {{ summary: string, periods: object[], status: string, slopesOpen: boolean } | null}
+ */
+export function resolveKrestovskyHours(siteHtml, tgHtml) {
+  const slope = detectKrestovskySlopeStatus(siteHtml, tgHtml)
+  const season = parseKrestovskySeasonFromHtml(siteHtml)
+
+  const siteText = cleanText(loadHtml(siteHtml || '<body></body>')('body').text())
+  const posts = parseTelegramChannelHtml(tgHtml || '')
+  const tgText = posts.map((p) => p.text).join('\n')
+  const combined = [siteText, tgText].filter(Boolean).join('\n')
+  const offSeason = krestovskyOffSeasonMatch(combined)
+
+  if (offSeason) {
+    const seasonLabel = season?.summary || 'по сайту'
+    return {
+      summary: `Сезон: ${seasonLabel} · сейчас закрыто`,
+      periods: [],
+      status: 'ok',
+      slopesOpen: false,
+    }
+  }
+
+  const hoursPack = parseKrestovskyHoursFromHtml(siteHtml)
+  if (!hoursPack) {
+    if (season) {
+      return {
+        summary: `Сезон: ${season.summary}`,
+        periods: [],
+        status: 'partial',
+        slopesOpen: slope.slopesOpen,
+      }
+    }
+    return null
+  }
+  return { ...hoursPack, slopesOpen: slope.slopesOpen }
+}
 
 /**
  * Three daily riding windows from site schedule; ignore «решейп» / technical breaks.
@@ -136,11 +215,15 @@ export function parseKrestovskyContactsFromHtml(html) {
 
 /**
  * Fetch TG important cards. Fail-soft when preview unreachable.
+ * @param {{ scrapedAt?: string, seasonSummary?: string }} [opts]
  */
-export async function fetchKrestovskyTelegramImportant() {
+export async function fetchKrestovskyTelegramImportant(opts = {}) {
   try {
     const { body } = await fetchUrlResult(KRESTOVSKY_TG_URL)
-    const items = detectKrestovskyTelegramImportant(body, KRESTOVSKY_TG_URL)
+    const items = detectKrestovskyTelegramImportant(body, KRESTOVSKY_TG_URL, {
+      scrapedAt: opts.scrapedAt || nowIso(),
+      ...(opts.seasonSummary ? { seasonSummary: opts.seasonSummary } : {}),
+    })
     return { items, tgFetched: true, tgHtml: body }
   } catch {
     return { items: [], tgFetched: false, tgHtml: '' }
@@ -152,6 +235,7 @@ export async function fetchKrestovskyTelegramImportant() {
  */
 export async function scrapeKrestovsky() {
   const resortId = RESORT_ID
+  const scrapedAt = nowIso()
   try {
     let siteHtml = ''
     let siteFetched = false
@@ -180,11 +264,15 @@ export async function scrapeKrestovsky() {
       tgFetched = false
     }
 
-    const hoursPack = siteHtml ? parseKrestovskyHoursFromHtml(siteHtml) : null
+    const season = siteHtml ? parseKrestovskySeasonFromHtml(siteHtml) : null
+    const hoursPack = resolveKrestovskyHours(siteHtml, tgHtml)
     const pricesPack = siteHtml ? parseKrestovskyPricesFromHtml(siteHtml) : null
     const contacts = siteHtml ? parseKrestovskyContactsFromHtml(siteHtml) : null
     const important = tgFetched
-      ? detectKrestovskyTelegramImportant(tgHtml, KRESTOVSKY_TG_URL)
+      ? detectKrestovskyTelegramImportant(tgHtml, KRESTOVSKY_TG_URL, {
+          scrapedAt,
+          ...(season?.summary ? { seasonSummary: season.summary } : {}),
+        })
       : []
     const slopeStatus = detectKrestovskySlopeStatus(siteHtml, tgHtml)
 
@@ -210,8 +298,9 @@ export async function scrapeKrestovsky() {
         sourceUrl: hoursPack ? KRESTOVSKY_SITE_URL : tgFetched ? KRESTOVSKY_TG_URL : KRESTOVSKY_SITE_URL,
         summary: hoursSummary,
         periods: hoursPack?.periods || [],
-        status: hoursPack ? 'ok' : siteFetched || tgFetched ? 'partial' : 'failed',
-        slopesOpen: slopeStatus.slopesOpen,
+        status: hoursPack ? hoursPack.status || 'ok' : siteFetched || tgFetched ? 'partial' : 'failed',
+        slopesOpen: hoursPack?.slopesOpen ?? slopeStatus.slopesOpen,
+        scrapedAt,
       }),
       important,
       ...(contacts ? { contacts } : {}),

@@ -1,20 +1,7 @@
 {
-  "updatedAt": "2026-12-05T19:09:46.876Z",
+  "updatedAt": "2026-12-05T23:23:16.921Z",
   "mode": "rules",
   "resorts": {
-    "okhta-park": [
-      {
-        "id": "restriction.partial",
-        "kind": "warning",
-        "label": "Частичное ограничение",
-        "severity": "warn",
-        "sourceItemIds": [
-          "okhta-slopes-partial"
-        ],
-        "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
-        "expiresAt": "2026-12-05T20:59:59.999Z"
-      }
-    ],
     "zolotaya-dolina": [
       {
         "id": "restriction.partial",
@@ -31,15 +18,29 @@
     ],
     "lazurnye-ozera": [
       {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "lazurnye-vk-2551"
+        ],
+        "sourceUrl": "https://vk.com/wall-50634456_2551",
+        "eventDate": "2027-04-01",
+        "expiresAt": "2027-04-01T20:59:59.999Z"
+      }
+    ],
+    "krestovsky": [
+      {
         "id": "closure.until_season",
         "kind": "closure",
         "label": "Закрыто до сезона",
         "severity": "warn",
         "sourceItemIds": [
-          "lazurnye-season-closed"
+          "krestovsky-off-season"
         ],
-        "sourceUrl": "https://lazoorsnow.ru/",
-        "expiresAt": "2026-12-05T20:59:59.999Z"
+        "sourceUrl": "https://t.me/spotkrestovskiy/48",
+        "expiresAt": "2026-12-06T20:59:59.999Z"
       }
     ]
   }

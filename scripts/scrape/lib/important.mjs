@@ -964,10 +964,12 @@ export function krestovskyTelegramTitleBody(text) {
 
 /**
  * Official TG (@spotkrestovskiy / t.me/s/spotkrestovskiy) → filtered «Важное».
+ * Managed off-season card refreshes publishedAt from scrapedAt each successful
+ * scrape (hanging notice TTL → closure.until_season), like Lazurnye.
  *
  * @param {string} tgHtml
  * @param {string} sourceUrl
- * @param {{ maxAgeDays?: number, limit?: number }} [opts]
+ * @param {{ maxAgeDays?: number, limit?: number, scrapedAt?: string, seasonSummary?: string }} [opts]
  */
 export function detectKrestovskyTelegramImportant(tgHtml, sourceUrl, opts = {}) {
   const posts = parseTelegramChannelHtml(tgHtml)
@@ -982,14 +984,17 @@ export function detectKrestovskyTelegramImportant(tgHtml, sourceUrl, opts = {}) 
 
   for (const post of ordered) {
     if (krestovskyOffSeasonMatch(post.text) && !offSeasonCard) {
+      const seasonBit = opts.seasonSummary
+        ? ` Сезон по сайту: ${opts.seasonSummary}.`
+        : ''
       offSeasonCard = importantItem({
         id: 'krestovsky-off-season',
         resortId: 'krestovsky',
-        title: 'Крестовский: межсезонье',
-        body: 'В канале спота указано, что сезон 2025/26 закончен.',
-        severity: 'info',
+        title: 'Крестовский: сезон закрыт',
+        body: `Сезон закрыт / закрыто до сезона.${seasonBit} Сейчас спот закрыт.`,
+        severity: 'warn',
         sourceUrl: post.url || sourceUrl,
-        ...(post.publishedAt ? { publishedAt: post.publishedAt } : {}),
+        publishedAt: opts.scrapedAt || nowIso(),
       })
     }
 

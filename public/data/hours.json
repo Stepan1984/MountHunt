@@ -361,26 +361,10 @@
   },
   {
     "resortId": "krestovsky",
-    "scrapedAt": "2026-12-05T23:16:40Z",
+    "scrapedAt": "2026-12-05T23:23:09Z",
     "sourceUrl": "https://jib.style/",
-    "summary": "ежедневно: 10:00–13:00, 14:00–17:00, 18:00–21:00",
-    "periods": [
-      {
-        "days": "ежедневно",
-        "open": "10:00",
-        "close": "13:00"
-      },
-      {
-        "days": "ежедневно",
-        "open": "14:00",
-        "close": "17:00"
-      },
-      {
-        "days": "ежедневно",
-        "open": "18:00",
-        "close": "21:00"
-      }
-    ],
+    "summary": "Сезон: 9 февраля — 25 марта · сейчас закрыто",
+    "periods": [],
     "status": "ok",
     "slopesOpen": false
   },
