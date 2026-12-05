@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
-import { cardBadgeSlots, liveBrushNews, liveCardTags } from '../lib/card-tags'
+import { cardBadgeSlots, liveCardTags } from '../lib/card-tags'
 import { useCardTagClock } from '../lib/use-card-tag-clock'
 import {
-  brushesBadgeLabel,
   cardHoursText,
   cardNewsHoursText,
   hoursFor,
@@ -42,14 +41,9 @@ export function ResortCard({
         }
       : null
   const closed = Boolean(untilSeasonTag) || slopesBadge === 'Склоны закрыты'
-  // Brush state: scrape flag vs live brush news, whichever is newer (see resolveBrushesStatus).
-  const brushBadge = !inactive
-    ? brushesBadgeLabel(resort, h, liveBrushNews(rawNewsTags, important))
-    : null
-  // Ordered badges, at most three; see cardBadgeSlots.
+  // Ordered badges: status → partial; see cardBadgeSlots.
   const cardBadges = cardBadgeSlots({
     status,
-    brushesLabel: brushBadge,
     partialLabel: partialTag?.label ?? null,
     untilSeason: Boolean(untilSeasonTag),
   })
