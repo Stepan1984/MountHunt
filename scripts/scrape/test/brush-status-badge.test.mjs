@@ -20,16 +20,49 @@ describe('brush status badges', () => {
   const resorts = JSON.parse(readFileSync(join(root, 'public/data/resorts.json'), 'utf8'))
   const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
 
-  it('only Drop Park and Красное озеро seed brush features', () => {
+  it('only Drop Park and Progression Spot seed brush features', () => {
     const withBrushes = resorts.filter((r) =>
       (r.features ?? []).some((f) =>
-        /щ[её]тк|джиб|jib\s*palace|brushes/i.test(`${f.id} ${f.title} ${f.summary ?? ''}`),
+        /щ[её]тк|джиб|jib\s*palace|brushes|подушк/i.test(`${f.id} ${f.title} ${f.summary ?? ''}`),
       ),
     )
     assert.deepEqual(
       withBrushes.map((r) => r.id).sort(),
-      ['drop-park', 'krasnoe-ozero'],
+      ['drop-park', 'progression-spot'],
     )
+  })
+
+  it('Красное озеро has no brushes feature (alpine must not default «Щётки закрыты»)', () => {
+    const kras = resorts.find((r) => r.id === 'krasnoe-ozero')
+    assert.ok(kras)
+    assert.equal(
+      (kras.features ?? []).some((f) =>
+        /щ[её]тк|джиб|jib\s*palace|brushes|подушк|cushion/i.test(
+          `${f.id} ${f.title} ${f.summary ?? ''}`,
+        ),
+      ),
+      false,
+    )
+    assert.equal(
+      (kras.sources ?? []).some((s) => /progression_spot|naduvnoe-prizemlenie/i.test(s)),
+      false,
+    )
+  })
+
+  it('Progression Spot is active with VK + taplink sources and cushion feature', () => {
+    const spot = resorts.find((r) => r.id === 'progression-spot')
+    assert.ok(spot)
+    assert.equal(spot.status, 'active')
+    assert.ok(Number.isFinite(spot.lat) && Number.isFinite(spot.lon))
+    assert.ok((spot.sources ?? []).some((s) => /vk\.(com|ru)\/progression_spot/i.test(s)))
+    assert.ok((spot.sources ?? []).some((s) => /taplink\.cc\/progression_spot/i.test(s)))
+    assert.ok(
+      (spot.features ?? []).some((f) =>
+        /щ[её]тк|подушк|brushes|cushion/i.test(`${f.id} ${f.title} ${f.summary ?? ''}`),
+      ),
+    )
+    assert.ok((spot.community_links ?? []).some((s) => /progression_spot/i.test(s)))
+    assert.match(spot.phone || '', /916/)
   })
 
   it('UI helpers + card/page wire brush badges', () => {
@@ -45,10 +78,10 @@ describe('brush status badges', () => {
     assert.match(typesSrc, /brushesOpen\?:/)
   })
 
-  it('scrape persists brushesOpen for Drop Park and Krasnoe', () => {
+  it('scrape persists brushesOpen for Drop Park (not Krasnoe alpine)', () => {
     assert.match(parseSrc, /partial\.brushesOpen/)
     assert.match(dropSrc, /brushesOpen:\s*slopeStatus\.brushesOpen/)
-    assert.match(krasSrc, /brushesOpen:\s*slopeStatus\.brushesOpen/)
+    assert.doesNotMatch(krasSrc, /brushesOpen:\s*slopeStatus\.brushesOpen/)
   })
 
   it('public hours: Drop Park brushesOpen true from scrape signal', () => {

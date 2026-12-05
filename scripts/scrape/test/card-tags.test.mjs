@@ -527,6 +527,36 @@ describe('card-tags brushes', () => {
       classifyItem(brushItem('b3', 'Щётки закрыты на ремонт', '2026-12-02T08:00:00Z'), 'drop-park'),
       ['brushes.closed'],
     )
+    assert.deepEqual(
+      classifyItem(
+        {
+          id: 'ps1',
+          resortId: 'progression-spot',
+          title: 'Подушка открыта',
+          body: 'Progression Spot ждёт на Красном озере',
+          severity: 'info',
+          updatedAt: '2026-12-02T08:00:00Z',
+          publishedAt: '2026-12-02T08:00:00Z',
+        },
+        'progression-spot',
+      ),
+      ['brushes.open'],
+    )
+    assert.deepEqual(
+      classifyItem(
+        {
+          id: 'ps2',
+          resortId: 'progression-spot',
+          title: 'Подушка сегодня не работает',
+          body: '',
+          severity: 'warn',
+          updatedAt: '2026-12-02T08:00:00Z',
+          publishedAt: '2026-12-02T08:00:00Z',
+        },
+        'progression-spot',
+      ),
+      ['brushes.closed'],
+    )
   })
 
   it('emits brush tags only for resorts with brush features, newest state only', () => {

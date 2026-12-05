@@ -48,6 +48,7 @@ export const MANAGED_IMPORTANT_PREFIXES = Object.freeze({
   'lazurnye-ozera': Object.freeze(['lazurnye-tg-', 'lazurnye-vk-']),
   'drop-park': Object.freeze(['drop-tg-']),
   'putilovo-park': Object.freeze(['putilovo-tg-']),
+  'progression-spot': Object.freeze(['progression-vk-']),
 })
 
 /** Max age for dated news cards used as «Важное» (stale season-open posts drop out). */

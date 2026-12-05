@@ -12,7 +12,7 @@ import {
   RESORT_CHANNEL_SOURCES,
   resortChannelPostRelevant,
 } from '../lib/channel-news.mjs'
-import { mergeImportantFailSoft } from '../lib/important.mjs'
+import { MANAGED_IMPORTANT_PREFIXES, mergeImportantFailSoft } from '../lib/important.mjs'
 import { detectDropParkBrushExtras } from '../lib/slope-status.mjs'
 import {
   fetchTelegramChannelDeep,
@@ -34,7 +34,12 @@ describe('channel-news', () => {
     assert.ok(byId['krasnoe-ozero']?.skipTelegram && byId['krasnoe-ozero']?.vk)
     assert.ok(byId['putilovo-park']?.skipTelegram)
     assert.ok(byId['drop-park']?.telegram)
-    assert.equal(RESORT_CHANNEL_SOURCES.length, 12)
+    assert.ok(byId['progression-spot']?.vk && !byId['progression-spot']?.telegram)
+    assert.equal(byId['progression-spot']?.vk, 'progression_spot')
+    assert.equal(RESORT_CHANNEL_SOURCES.length, 13)
+    assert.deepEqual(MANAGED_IMPORTANT_PREFIXES['progression-spot'], ['progression-vk-'])
+    const importantSrc = readFileSync(join(root, '../../scrape-important.mjs'), 'utf8')
+    assert.match(importantSrc, /id:\s*'progression-spot'/)
   })
 
   it('filters relevant resort channel posts', () => {
@@ -47,6 +52,13 @@ describe('channel-news', () => {
       ),
       true,
       'Drop Park Jib Palace closure must count as news',
+    )
+    assert.equal(
+      resortChannelPostRelevant(
+        'Подушка сегодня открыта с 10:45. Ждём на Progression Spot!',
+      ),
+      true,
+      'Progression Spot cushion ops must count as news',
     )
     assert.equal(resortChannelPostRelevant('Красота в Drop ⛩️'), false)
     // dropsnowpark/931 — jam brief without the word «контест» (921 teaser has it).

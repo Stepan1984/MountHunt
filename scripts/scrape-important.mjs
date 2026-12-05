@@ -380,6 +380,15 @@ const CHECKERS = [
       return { items: ch.items, clearPrefixes: ch.clearPrefixes }
     },
   },
+  {
+    id: 'progression-spot',
+    async run() {
+      const src = channelSource('progression-spot')
+      if (!src) return []
+      const ch = await fetchResortChannelNews(src)
+      return { items: ch.items, clearPrefixes: ch.clearPrefixes }
+    },
+  },
 ]
 
 async function main() {
