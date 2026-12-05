@@ -20,6 +20,7 @@ import {
   publicImportantBody,
   publicPriceNote,
   resortAddressQuery,
+  resortOpeningDayNote,
   scrapeStatusLabel,
   slopesBadgeLabel,
   yandexMapsUrl,
@@ -113,6 +114,10 @@ export function ResortPage({ data }: { data: SiteData }) {
   // Slope badges only for active resorts; inactive detail pages show none.
   const badge = !inactive ? slopesBadgeLabel(resort.id, hours, data.important) : null
   const closed = badge === 'Склоны закрыты'
+  // Opening-day note for the detail page (even when the card has no «Работает»).
+  const openingDayNote = !inactive
+    ? resortOpeningDayNote(resort.id, data.important)
+    : null
   // Brush tags only when the resort has щётки features.
   const brushBadge = !inactive
     ? brushesBadgeLabel(resort, hours, liveBrushNews(liveTags, data.important))
@@ -234,6 +239,9 @@ export function ResortPage({ data }: { data: SiteData }) {
                 </ExternalLink>
               )}
             </div>
+            {openingDayNote ? (
+              <p className="detail-hours-extra">{openingDayNote}</p>
+            ) : null}
             {newsHoursExtra ? (
               <p className="detail-hours-extra">{newsHoursExtra}</p>
             ) : null}

@@ -3,6 +3,7 @@ import {
   collectSlopeSignals,
   resolveBrushesStatus,
   resolveSlopesStatus,
+  resortOpeningDayNote as resortOpeningDayNoteFromTags,
   type SlopesLabel,
 } from './card-tags'
 import type {
@@ -1043,8 +1044,17 @@ export function slopesBadgeLabel(
   resortId: string,
   hours: HoursSnapshot | undefined,
   important: ImportantItem[],
+  now: Date = new Date(),
 ): SlopesLabel | null {
-  return resolveSlopesStatus(collectSlopeSignals(resortId, hours, important))
+  return resolveSlopesStatus(collectSlopeSignals(resortId, hours, important, now))
+}
+
+/** Resort-page note «открытые dd.mm» from the newest free-text opening day. */
+export function resortOpeningDayNote(
+  resortId: string,
+  important: ImportantItem[],
+): string | null {
+  return resortOpeningDayNoteFromTags(resortId, important)
 }
 
 /** Resort has an in-page щётки / Jib Palace feature section. */
