@@ -170,6 +170,7 @@ const CHECKERS = [
           lastModified: home.lastModified,
           homeUrl: LAZURNYE_HOME_URL,
           newsUrl: LAZURNYE_NEWS_URL,
+          scrapedAt: nowIso(),
         },
       )
       const siteTexts = site.map((i) => `${i.title || ''} ${i.body || ''}`)
