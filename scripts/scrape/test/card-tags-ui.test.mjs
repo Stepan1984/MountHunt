@@ -311,7 +311,7 @@ describe('card badge slots', () => {
   it('orders status, brushes, partial', () => {
     assert.deepEqual(
       cardBadgeSlots({
-        status: CLOSED,
+        status: OPEN,
         brushesLabel: 'Щётки закрыты',
         partialLabel: 'Частичное ограничение',
         untilSeason: false,
@@ -345,6 +345,18 @@ describe('card badge slots', () => {
         untilSeason: true,
       }).map((s) => s.label),
       ['Закрыто до сезона', 'Щётки закрыты'],
+    )
+  })
+
+  it('hides partial next to «Склоны закрыты», keeps brushes', () => {
+    assert.deepEqual(
+      cardBadgeSlots({
+        status: CLOSED,
+        brushesLabel: 'Щётки закрыты',
+        partialLabel: 'Частичное ограничение',
+        untilSeason: false,
+      }).map((s) => s.label),
+      ['Склоны закрыты', 'Щётки закрыты'],
     )
   })
 })

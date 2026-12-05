@@ -154,7 +154,8 @@ export type CardBadgeSlot = {
 /**
  * Ordered badges for one card: status → brushes → partial restriction.
  * Without a status nothing is shown. At most three badges; the tail is cut.
- * «Закрыто до сезона» hides the partial restriction but not the brush state.
+ * «Закрыто до сезона» and «Склоны закрыты» hide the partial restriction but
+ * not the brush state.
  */
 export function cardBadgeSlots(input: {
   status: { label: string; className: string } | null
@@ -163,6 +164,8 @@ export function cardBadgeSlots(input: {
   untilSeason: boolean
 }): CardBadgeSlot[] {
   if (!input.status) return []
+  const hidePartial =
+    input.untilSeason || input.status.label === 'Склоны закрыты'
   const slots: (CardBadgeSlot | null)[] = [
     { key: 'status', className: input.status.className, label: input.status.label },
     input.brushesLabel
@@ -172,7 +175,7 @@ export function cardBadgeSlots(input: {
           label: input.brushesLabel,
         }
       : null,
-    input.partialLabel && !input.untilSeason
+    input.partialLabel && !hidePartial
       ? { key: 'partial', className: 'badge badge--warn', label: input.partialLabel }
       : null,
   ]
