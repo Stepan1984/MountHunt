@@ -1016,11 +1016,13 @@ export function detectJibPalaceTelegramImportant(tgHtml, sourceUrl, opts = {}) {
   // Oldest → newest so the latest closing post wins the sourceUrl.
   for (const post of posts) {
     if (!jibPalaceOffSeasonMatch(post.text)) continue
+    // Wording avoids brushes.* classification (MH-427 removes those badges);
+    // until_season alone is the status for this sticky card.
     offSeasonCard = importantItem({
       id: 'jib-palace-off-season',
       resortId: 'jib-palace',
-      title: 'Джиб Палас: сезон закрыт',
-      body: 'Сезон закрыт / закрыто до сезона. Летний сезон закрыт до весны; зимой фигуры в составе Drop Park.',
+      title: 'Джиб Палас',
+      body: 'Официальное объявление оператора спота: сезон закрыт / закрыто до сезона. Летний сезон закрыт до весны; зимой фигуры в составе Drop Park.',
       severity: 'warn',
       sourceUrl: post.url || sourceUrl,
       publishedAt: opts.scrapedAt || nowIso(),
