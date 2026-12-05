@@ -6,6 +6,7 @@ import {
   extractIframeSrcs,
   hoursSnapshot,
   loadHtml,
+  nowIso,
   parsePrice,
   priceSnapshot,
   tableRows,
@@ -250,7 +251,11 @@ export async function scrapeTuutari() {
 
     const $c = loadHtml(camHtml)
     const embeds = extractIframeSrcs($c, WEBCAM_URL)
-    const important = newsHtml ? detectTuutariImportant(newsHtml, NEWS_URL) : []
+    const important = detectTuutariImportant(
+      { newsHtml, pricesHtml },
+      NEWS_URL,
+      { pricesUrl: pricesSource, scrapedAt: nowIso() },
+    )
     const slopeStatus = detectTuutariSlopeStatus(important, newsHtml)
 
     return {

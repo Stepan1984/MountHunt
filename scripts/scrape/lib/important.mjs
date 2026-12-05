@@ -19,7 +19,11 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
   'lazurnye-ozera': Object.freeze(['lazurnye-season-closed', 'lazurnye-season-open']),
   'krasnoe-ozero': Object.freeze(['krasnoe-slopes-closed']),
   'okhta-park': Object.freeze(['okhta-season-open', 'okhta-presale', 'okhta-slopes-partial']),
-  'tuutari-park': Object.freeze(['tuutari-season-prep', 'tuutari-season-open']),
+  'tuutari-park': Object.freeze([
+    'tuutari-season-prep',
+    'tuutari-season-open',
+    'tuutari-lifts-partial',
+  ]),
   snezhny: Object.freeze(['snezhny-hours-notice']),
   'drop-park': Object.freeze(['drop-off-season', 'drop-season-open']),
   'puhtolova-gora': Object.freeze(['puhtolova-season-open']),
@@ -810,13 +814,86 @@ export function parseKrasnoeSiteNewsTexts(jsonText) {
 }
 
 /**
- * Tuutari: news listing — season prep («ждём морозов») or fresh opening.
- * @param {string} newsHtml
- * @param {string} sourceUrl
- * @param {{ lastModified?: string | null }} [opts]
+ * Weekday partial-lifts notice on Tuutari /prices/lift/.
+ * @param {string} text
  */
-export function detectTuutariImportant(newsHtml, sourceUrl, opts = {}) {
-  const text = cleanText(loadHtml(newsHtml)('body').text())
+export function tuutariPartialLiftsMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  return (
+    /открыты\s+центральн[а-я]*\s+склон/i.test(t) &&
+    /подъ[её]мник/i.test(t) &&
+    (/по\s+мере\s+наполняемост/i.test(t) ||
+      /будут\s+включаться/i.test(t) ||
+      /№\s*3\s*и\s*№\s*4/i.test(t))
+  )
+}
+
+/**
+ * Extract the weekday central-slopes / lifts №3–№4 notice from the lift board.
+ * Fail-soft: malformed HTML → null.
+ * @param {string} pricesHtml
+ * @returns {string | null}
+ */
+export function extractTuutariLiftPartialNotice(pricesHtml) {
+  if (!pricesHtml) return null
+  try {
+    const text = cleanText(loadHtml(pricesHtml)('body').text())
+    if (!text || !tuutariPartialLiftsMatch(text)) return null
+    const m =
+      text.match(
+        /В\s+будние\s+дни\s+для\s+вас\s+открыты\s+центральные\s+склоны[^.]{0,160}\.\s*Подъ[её]мники\s*№\s*3\s*и\s*№\s*4\s+будут\s+включаться\s+по\s+мере\s+наполняемости[^.]{0,100}\./i,
+      ) ||
+      text.match(/В\s+будние\s+дни.{0,320}наполняемости[^.]{0,100}\./i)
+    return m ? cleanText(m[0]) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Open-ended partial from lift prices notice. publishedAt refreshes every
+ * successful scrape while the notice hangs («по мере наполняемости»).
+ * @param {string} pricesHtml
+ * @param {string} sourceUrl
+ * @param {{ scrapedAt?: string }} [opts]
+ */
+function detectTuutariLiftsPartial(pricesHtml, sourceUrl, opts = {}) {
+  const body = extractTuutariLiftPartialNotice(pricesHtml)
+  if (!body) return null
+  return importantItem({
+    id: 'tuutari-lifts-partial',
+    resortId: 'tuutari-park',
+    title: 'Туутари-парк: частичная работа подъёмников',
+    body,
+    severity: 'warn',
+    sourceUrl,
+    publishedAt: opts.scrapedAt || nowIso(),
+  })
+}
+
+/**
+ * Tuutari «Важное»: news listing season prep/open; lift prices may emit
+ * a weekday partial-lifts warning.
+ * Accepts a single HTML string (news, legacy) or `{ newsHtml, pricesHtml }`.
+ *
+ * @param {string | { newsHtml?: string, pricesHtml?: string }} htmlOrPages
+ * @param {string} sourceUrl
+ * @param {{ lastModified?: string | null, pricesUrl?: string, scrapedAt?: string }} [opts]
+ */
+export function detectTuutariImportant(htmlOrPages, sourceUrl, opts = {}) {
+  const pages =
+    typeof htmlOrPages === 'string'
+      ? { newsHtml: htmlOrPages, pricesHtml: '' }
+      : {
+          newsHtml: htmlOrPages?.newsHtml || '',
+          pricesHtml: htmlOrPages?.pricesHtml || '',
+        }
+
+  /** @type {object[]} */
+  const out = []
+  const newsHtml = pages.newsHtml || ''
+  const text = cleanText(loadHtml(newsHtml || '<body></body>')('body').text())
   const items = parseDatedNewsItems(text)
   const open = items.find(
     (it) =>
@@ -826,7 +903,7 @@ export function detectTuutariImportant(newsHtml, sourceUrl, opts = {}) {
         /горнолыжн\w+\s+сезон\s+открыт/i.test(it.title)),
   )
   if (open) {
-    return [
+    out.push(
       importantItem({
         id: 'tuutari-season-open',
         resortId: 'tuutari-park',
@@ -836,27 +913,18 @@ export function detectTuutariImportant(newsHtml, sourceUrl, opts = {}) {
         sourceUrl,
         publishedAt: open.publishedAt,
       }),
-    ]
-  }
-
-  const prep = items.find(
-    (it) =>
-      isFreshPublishedAt(it.publishedAt) &&
-      (/сезон\s+20\d{2}\s*[-–—]\s*20\d{2}/i.test(it.title) ||
-        /ждём?\s+первых\s+мороз/i.test(it.title) ||
-        /ждем\s+первых\s+мороз/i.test(it.title) ||
-        /подготовк\w+\s+к\s+(?:новому\s+)?сезон/i.test(it.title)),
-  )
-  if (!prep) {
-    // Fallback: undated blob still carries the headline (rare).
-    if (
-      /сезон\s+20\d{2}\s*[-–—]\s*20\d{2}.{0,80}мороз/i.test(text) ||
-      /ждём?\s+первых\s+мороз/i.test(text)
-    ) {
-      const publishedAt =
-        extractPublishedAtFromHtml(newsHtml) || httpDateToIso(opts.lastModified) || null
-      if (publishedAt && !isFreshPublishedAt(publishedAt)) return []
-      return [
+    )
+  } else {
+    const prep = items.find(
+      (it) =>
+        isFreshPublishedAt(it.publishedAt) &&
+        (/сезон\s+20\d{2}\s*[-–—]\s*20\d{2}/i.test(it.title) ||
+          /ждём?\s+первых\s+мороз/i.test(it.title) ||
+          /ждем\s+первых\s+мороз/i.test(it.title) ||
+          /подготовк\w+\s+к\s+(?:новому\s+)?сезон/i.test(it.title)),
+    )
+    if (prep) {
+      out.push(
         importantItem({
           id: 'tuutari-season-prep',
           resortId: 'tuutari-park',
@@ -864,24 +932,40 @@ export function detectTuutariImportant(newsHtml, sourceUrl, opts = {}) {
           body: 'В новостях курорта — подготовка к горнолыжному сезону.',
           severity: 'info',
           sourceUrl,
-          ...(publishedAt ? { publishedAt } : {}),
+          publishedAt: prep.publishedAt,
         }),
-      ]
+      )
+    } else if (
+      /сезон\s+20\d{2}\s*[-–—]\s*20\d{2}.{0,80}мороз/i.test(text) ||
+      /ждём?\s+первых\s+мороз/i.test(text)
+    ) {
+      // Fallback: undated blob still carries the headline (rare).
+      const publishedAt =
+        extractPublishedAtFromHtml(newsHtml) || httpDateToIso(opts.lastModified) || null
+      if (!publishedAt || isFreshPublishedAt(publishedAt)) {
+        out.push(
+          importantItem({
+            id: 'tuutari-season-prep',
+            resortId: 'tuutari-park',
+            title: 'Туутари-парк: готовимся к сезону',
+            body: 'В новостях курорта — подготовка к горнолыжному сезону.',
+            severity: 'info',
+            sourceUrl,
+            ...(publishedAt ? { publishedAt } : {}),
+          }),
+        )
+      }
     }
-    return []
   }
 
-  return [
-    importantItem({
-      id: 'tuutari-season-prep',
-      resortId: 'tuutari-park',
-      title: 'Туутари-парк: готовимся к сезону',
-      body: 'В новостях курорта — подготовка к горнолыжному сезону.',
-      severity: 'info',
-      sourceUrl,
-      publishedAt: prep.publishedAt,
-    }),
-  ]
+  const partial = detectTuutariLiftsPartial(
+    pages.pricesHtml,
+    opts.pricesUrl || sourceUrl,
+    opts,
+  )
+  if (partial) out.push(partial)
+
+  return out
 }
 
 /**
@@ -1175,13 +1259,14 @@ export function detectLazurnyeImportantFromPages(htmlOrPages, sourceUrl, opts = 
 /**
  * Fail-soft merge:
  * - successful resort checks clear that resort's managed ids, then upsert new items
+ * - `preserveManagedIds` skips clearing those managed ids (e.g. prices page down)
  * - managed id prefixes (Telegram posts) clear unless `clearPrefixes: false`
  * - failed checks leave previous managed ids untouched
  * - chrome notes (mvp-data-note) always refreshed when provided
  * - publishedAt preserved from previous item when the new scrape has none
  *
  * @param {object[]} prev
- * @param {{ resortId: string, ok: boolean, items?: object[], error?: string, clearPrefixes?: boolean }[]} results
+ * @param {{ resortId: string, ok: boolean, items?: object[], error?: string, clearPrefixes?: boolean, preserveManagedIds?: string[] }[]} results
  * @param {{ chromeNote?: object | null }} [opts]
  */
 export function mergeImportantFailSoft(prev, results, opts = {}) {
@@ -1190,7 +1275,11 @@ export function mergeImportantFailSoft(prev, results, opts = {}) {
   for (const result of results) {
     const managed = MANAGED_IMPORTANT_IDS[result.resortId] || []
     if (!result.ok) continue
-    for (const id of managed) byId.delete(id)
+    const preserve = new Set(result.preserveManagedIds || [])
+    for (const id of managed) {
+      if (preserve.has(id)) continue
+      byId.delete(id)
+    }
     const clearPrefixes = result.clearPrefixes !== false
     if (clearPrefixes) {
       const prefixes = MANAGED_IMPORTANT_PREFIXES[result.resortId] || []
