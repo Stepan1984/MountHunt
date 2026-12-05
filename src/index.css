@@ -800,6 +800,12 @@ main {
   width: min(1120px, calc(100% - 2rem));
 }
 
+/* About / Contacts drop page-narrow (760px) for home column; keep its vertical padding. */
+.about-page.section:not(.page-narrow) {
+  padding-top: 2.5rem;
+  padding-bottom: 3rem;
+}
+
 .crumb {
   color: var(--muted);
   font-size: 0.9rem;

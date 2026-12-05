@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 
 export function ContactsPage() {
   return (
-    <section className="section page-narrow about-page" aria-labelledby="contacts-title">
+    <section className="section about-page" aria-labelledby="contacts-title">
       <p className="resort-detail__brand-kicker">MountHunt</p>
       <h1 id="contacts-title">Контакты</h1>
       <p className="about-page__lead">
