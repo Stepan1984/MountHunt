@@ -106,5 +106,15 @@
     "severity": "warn",
     "updatedAt": "2026-12-01T10:00:00Z",
     "publishedAt": "2026-12-01T00:00:00Z"
+  },
+  {
+    "id": "jib-brush-season-closed",
+    "resortId": "jib-palace",
+    "title": "Официально закрыт наш летний щеточный сезон",
+    "body": "Джиб Палас теперь заснежен и простоит таким до весны в составе Дроп Парка.",
+    "severity": "warn",
+    "updatedAt": "2026-12-01T11:24:36Z",
+    "publishedAt": "2026-12-01T11:24:36Z",
+    "sourceUrl": "https://t.me/jibpalas/113"
   }
 ]
