@@ -279,6 +279,47 @@ describe('slopes signals: scrape false is not a closure', () => {
     )
   })
 
+  it('drop-season-open managed id → Работает sticky with slopesOpen false (no free-text needed)', () => {
+    // Spot/park «Работает» must not depend on free-text opening parse of the
+    // authored body — only the managed id (like okhta/zoldol). Body has no
+    // opening phrasing so #152 free-text sticky alone cannot invent open.
+    const important = [
+      {
+        id: 'drop-season-open',
+        resortId: 'drop-park',
+        title: 'Drop Park: сезон',
+        body: 'Сноупарк Drop Park. График и прайс на сайте.',
+        severity: 'info',
+        updatedAt: '2026-12-05T19:09:21Z',
+        publishedAt: '2026-11-27T00:00:00Z',
+      },
+    ]
+    const hours = { scrapedAt: '2026-12-05T16:00:10Z', slopesOpen: false }
+    const weeksLater = new Date('2026-12-20T12:00:00+03:00')
+    assert.equal(parseOpeningDayYmd(important[0]), null)
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('drop-park', hours, important, weeksLater),
+      ),
+      'Работает',
+    )
+    const closed = {
+      id: 'drop-tg-closed',
+      resortId: 'drop-park',
+      title: 'Спот временно не работает',
+      body: 'Катание сегодня недоступно.',
+      severity: 'warn',
+      updatedAt: '2026-12-20T10:00:00Z',
+      publishedAt: '2026-12-20T10:00:00Z',
+    }
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('drop-park', hours, [...important, closed], weeksLater),
+      ),
+      'Склоны закрыты',
+    )
+  })
+
   it('ignores news of other resorts', () => {
     const important = [
       { ...importantItem('closed-news', 'Склоны закрыты', { severity: 'warn' }), resortId: 'snezhny' },
