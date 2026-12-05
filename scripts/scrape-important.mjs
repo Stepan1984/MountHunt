@@ -44,6 +44,10 @@ import {
   PUTILOVO_TG_URL,
   fetchPutilovoTelegramImportant,
 } from './scrape/resorts/putilovo-park.mjs'
+import {
+  KRESTOVSKY_TG_URL,
+  fetchKrestovskyTelegramImportant,
+} from './scrape/resorts/krestovsky.mjs'
 import { LAZURNYE_HOME_URL, LAZURNYE_NEWS_URL } from './scrape/resorts/lazurnye-ozera.mjs'
 import {
   OKHTA_LENTA_URL,
@@ -347,6 +351,16 @@ const CHECKERS = [
       const tg = await fetchPutilovoTelegramImportant()
       if (!tg.tgFetched) {
         throw new Error(`Putilovo: TG preview unavailable (${PUTILOVO_TG_URL})`)
+      }
+      return { items: tg.items, clearPrefixes: true }
+    },
+  },
+  {
+    id: 'krestovsky',
+    async run() {
+      const tg = await fetchKrestovskyTelegramImportant()
+      if (!tg.tgFetched) {
+        throw new Error(`Krestovsky: TG preview unavailable (${KRESTOVSKY_TG_URL})`)
       }
       return { items: tg.items, clearPrefixes: true }
     },

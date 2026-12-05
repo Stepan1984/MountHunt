@@ -28,6 +28,7 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
   'drop-park': Object.freeze(['drop-off-season', 'drop-season-open']),
   'puhtolova-gora': Object.freeze(['puhtolova-season-open']),
   'putilovo-park': Object.freeze(['putilovo-off-season']),
+  krestovsky: Object.freeze(['krestovsky-off-season']),
   igora: Object.freeze(['igora-season-open']),
 })
 
@@ -48,6 +49,7 @@ export const MANAGED_IMPORTANT_PREFIXES = Object.freeze({
   'lazurnye-ozera': Object.freeze(['lazurnye-tg-', 'lazurnye-vk-']),
   'drop-park': Object.freeze(['drop-tg-']),
   'putilovo-park': Object.freeze(['putilovo-tg-']),
+  krestovsky: Object.freeze(['krestovsky-tg-']),
   'progression-spot': Object.freeze(['progression-vk-']),
 })
 
@@ -59,6 +61,9 @@ export const KRASNOE_TG_IMPORTANT_LIMIT = 5
 
 /** Cap Telegram-derived Putilovo cards per scrape. */
 export const PUTILOVO_TG_IMPORTANT_LIMIT = 5
+
+/** Cap Telegram-derived Krestovsky cards per scrape. */
+export const KRESTOVSKY_TG_IMPORTANT_LIMIT = 5
 
 /**
  * @param {string | null | undefined} iso
@@ -856,6 +861,159 @@ export function detectPutilovoTelegramImportant(tgHtml, sourceUrl, opts = {}) {
   if (offSeasonCard) {
     const hasFresherOpen = items.some((i) =>
       putilovoSeasonOpenMatch(`${i.title} ${i.body || ''}`),
+    )
+    if (!hasFresherOpen) return [offSeasonCard, ...items]
+  }
+
+  return items
+}
+
+/**
+ * Krestovsky TG include: season open/close, streams/schedule, registration, contests.
+ * Skip pure photo / «накидаем лайков» fluff.
+ * @param {string} text
+ */
+export function krestovskyTelegramPostRelevant(text) {
+  const t = cleanText(text)
+  if (!t || t.length < 12) return false
+
+  const schedule =
+    /(?:с\s*)?\d{1,2}:\d{2}\s*(?:[-–—]|до)\s*\d{1,2}:\d{2}|поток\S*|регистрац\S*|расписан\S*/i.test(
+      t,
+    )
+  const seasonSlope =
+    /сезон\s+(?:закрыт|закончен|открыт|заверш)|закончил\S{0,6}\s+сво[юя]\s+работ|следующ(?:ем|ий)\s+сезон|нет\s+и\s+следа\s+от\s+спота|открыт\S{0,6}\s+спот|ждём\s+вас|ждем\s+вас/i.test(
+      t,
+    )
+  const event =
+    /турнир\S*|контест\S*|соревнован\S*|баттл\S*|мастер[-\s]?класс/i.test(t)
+
+  if (!(schedule || seasonSlope || event)) return false
+
+  const fluffOnly =
+    /накидаем\s+лайк|подписывайтесь\s+на\s+канал|youtube\.com\/shorts/i.test(t) &&
+    !schedule &&
+    !seasonSlope &&
+    !event
+
+  if (fluffOnly) return false
+  return true
+}
+
+/**
+ * @param {string} text
+ */
+export function krestovskyOffSeasonMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  return (
+    /закончил\S{0,6}\s+сво[юя]\s+работ\S{0,6}\s+в\s+сезон/i.test(t) ||
+    /сезон\s+(?:закрыт|закончен|заверш)/i.test(t) ||
+    /нет\s+и\s+следа\s+от\s+спота/i.test(t) ||
+    /ожидани\S{0,6}\s+следующ(?:его|ий)\s+сезон/i.test(t) ||
+    /увидимся\s+в\s+следующ(?:ем|ий)\s+сезон/i.test(t)
+  )
+}
+
+/**
+ * @param {string} text
+ */
+export function krestovskySeasonOpenMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  // End-of-season «последние дни работы» is not an open signal.
+  if (krestovskyOffSeasonMatch(t)) return false
+  return (
+    /сезон\s+открыт/i.test(t) ||
+    /спот\s+(?:снова\s+)?открыт/i.test(t) ||
+    /стартует\s+(?:\S+\s+){0,2}сезон/i.test(t) ||
+    /начинаем\s+(?:\S+\s+){0,2}сезон/i.test(t) ||
+    /открываем\s+спот/i.test(t)
+  )
+}
+
+/**
+ * @param {string} text
+ * @returns {'info' | 'warn'}
+ */
+function krestovskyTelegramSeverity(text) {
+  if (krestovskyOffSeasonMatch(text) || /закрыт|не\s+работает/i.test(text)) return 'warn'
+  return 'info'
+}
+
+/**
+ * @param {string} text
+ */
+export function krestovskyTelegramTitleBody(text) {
+  const lines = String(text || '')
+    .split('\n')
+    .map((l) => cleanText(l))
+    .filter(Boolean)
+  let title = (lines[0] || cleanText(text)).trim()
+  title = title
+    .replace(/^(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+\s*)+/gu, '')
+    .replace(/(?:\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}⤵️👇⬇️⬅➡]+)+$/gu, '')
+    .trim()
+  if (title.length > 140) title = `${title.slice(0, 137).trim()}…`
+  if (!/крестовск/i.test(title)) title = `Крестовский: ${title}`
+  const bodyRaw = lines.slice(1).join(' ') || cleanText(text)
+  let body = cleanText(bodyRaw)
+  if (body.length > 420) body = `${body.slice(0, 417).trim()}…`
+  return { title, body }
+}
+
+/**
+ * Official TG (@spotkrestovskiy / t.me/s/spotkrestovskiy) → filtered «Важное».
+ *
+ * @param {string} tgHtml
+ * @param {string} sourceUrl
+ * @param {{ maxAgeDays?: number, limit?: number }} [opts]
+ */
+export function detectKrestovskyTelegramImportant(tgHtml, sourceUrl, opts = {}) {
+  const posts = parseTelegramChannelHtml(tgHtml)
+  const maxAgeDays = opts.maxAgeDays ?? IMPORTANT_NEWS_MAX_AGE_DAYS
+  const limit = opts.limit ?? KRESTOVSKY_TG_IMPORTANT_LIMIT
+  /** @type {object[]} */
+  const items = []
+
+  const ordered = [...posts].reverse()
+  /** @type {object | null} */
+  let offSeasonCard = null
+
+  for (const post of ordered) {
+    if (krestovskyOffSeasonMatch(post.text) && !offSeasonCard) {
+      offSeasonCard = importantItem({
+        id: 'krestovsky-off-season',
+        resortId: 'krestovsky',
+        title: 'Крестовский: межсезонье',
+        body: 'В канале спота указано, что сезон 2025/26 закончен.',
+        severity: 'info',
+        sourceUrl: post.url || sourceUrl,
+        ...(post.publishedAt ? { publishedAt: post.publishedAt } : {}),
+      })
+    }
+
+    if (items.length >= limit) continue
+    if (!krestovskyTelegramPostRelevant(post.text)) continue
+    if (post.publishedAt && !isFreshPublishedAt(post.publishedAt, maxAgeDays)) continue
+
+    const { title, body } = krestovskyTelegramTitleBody(post.text)
+    items.push(
+      importantItem({
+        id: `krestovsky-tg-${post.postId}`,
+        resortId: 'krestovsky',
+        title,
+        body,
+        severity: krestovskyTelegramSeverity(post.text),
+        sourceUrl: post.url || sourceUrl,
+        ...(post.publishedAt ? { publishedAt: post.publishedAt } : {}),
+      }),
+    )
+  }
+
+  if (offSeasonCard) {
+    const hasFresherOpen = items.some((i) =>
+      krestovskySeasonOpenMatch(`${i.title} ${i.body || ''}`),
     )
     if (!hasFresherOpen) return [offSeasonCard, ...items]
   }

@@ -6095,12 +6095,25 @@
   },
   {
     "resortId": "krestovsky",
-    "scrapedAt": null,
-    "sourceUrl": null,
+    "scrapedAt": "2026-12-05T23:16:40Z",
+    "sourceUrl": "https://jib.style/",
     "currency": "RUB",
-    "items": [],
-    "status": "pending",
-    "note": "Цены пока не собраны — смотрите на официальном сайте курорта"
+    "items": [
+      {
+        "title": "Катание на споте",
+        "price": 0,
+        "unit": "сеанс",
+        "note": "Бесплатно по регистрации"
+      },
+      {
+        "title": "Прокат снаряжения",
+        "price": 0,
+        "unit": "комплект",
+        "note": "Бесплатный прокат при наличии"
+      }
+    ],
+    "status": "ok",
+    "note": "Бесплатное катание по регистрации; бесплатный прокат при наличии"
   },
   {
     "resortId": "orlinaya-gora",

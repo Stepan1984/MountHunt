@@ -92,13 +92,13 @@
     "slopesOpen": true,
     "newsPeriods": [
       {
-        "days": "05.12",
-        "open": "10:00",
-        "close": "20:45"
+        "days": "30.11–06.12",
+        "open": "11:00",
+        "close": "17:45"
       }
     ],
-    "newsSummary": "05.12: 10:00–20:45",
-    "newsSourceUrl": "https://t.me/redlakeclub/1887"
+    "newsSummary": "30.11–06.12: 11:00–17:45",
+    "newsSourceUrl": "https://t.me/redlakeclub/1872"
   },
   {
     "resortId": "progression-spot",
@@ -153,17 +153,12 @@
     "slopesOpen": false,
     "newsPeriods": [
       {
-        "days": "05.12",
-        "open": "9:00",
-        "close": "23:00"
-      },
-      {
         "days": "06.12",
         "open": "9:00",
         "close": "21:00"
       }
     ],
-    "newsSummary": "05.12: 9:00–23:00\n06.12: 9:00–21:00",
+    "newsSummary": "06.12: 9:00–21:00",
     "newsSourceUrl": "https://t.me/kurort_snegny/2467"
   },
   {
@@ -366,11 +361,28 @@
   },
   {
     "resortId": "krestovsky",
-    "scrapedAt": null,
-    "sourceUrl": null,
-    "summary": "Часы работы появятся после ежедневного обновления данных",
-    "periods": [],
-    "status": "pending"
+    "scrapedAt": "2026-12-05T23:16:40Z",
+    "sourceUrl": "https://jib.style/",
+    "summary": "ежедневно: 10:00–13:00, 14:00–17:00, 18:00–21:00",
+    "periods": [
+      {
+        "days": "ежедневно",
+        "open": "10:00",
+        "close": "13:00"
+      },
+      {
+        "days": "ежедневно",
+        "open": "14:00",
+        "close": "17:00"
+      },
+      {
+        "days": "ежедневно",
+        "open": "18:00",
+        "close": "21:00"
+      }
+    ],
+    "status": "ok",
+    "slopesOpen": false
   },
   {
     "resortId": "orlinaya-gora",

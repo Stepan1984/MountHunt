@@ -140,6 +140,16 @@
     "publishedAt": "2026-11-26T07:53:02Z"
   },
   {
+    "id": "krestovsky-off-season",
+    "resortId": "krestovsky",
+    "title": "Крестовский: межсезонье",
+    "body": "В канале спота указано, что сезон 2025/26 закончен.",
+    "severity": "info",
+    "updatedAt": "2026-12-05T23:16:40Z",
+    "sourceUrl": "https://t.me/spotkrestovskiy/48",
+    "publishedAt": "2026-04-01T08:49:18Z"
+  },
+  {
     "id": "putilovo-off-season",
     "resortId": "putilovo-park",
     "title": "Спортпарк Путилово: межсезонье",
@@ -244,6 +254,6 @@
     "title": "Данные обновляются регулярно",
     "body": "Цены и часы — дважды в день (около 10:00 и 22:00 МСК); блок «Важное» — примерно каждый час с официальных страниц курортов.",
     "severity": "info",
-    "updatedAt": "2026-12-05T19:09:46Z"
+    "updatedAt": "2026-12-05T23:16:40Z"
   }
 ]

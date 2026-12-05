@@ -29,6 +29,7 @@ import { scrapeOkhtaPark } from './scrape/resorts/okhta-park.mjs'
 import { scrapeIgora } from './scrape/resorts/igora.mjs'
 import { scrapeSevernySklon } from './scrape/resorts/severny-sklon.mjs'
 import { scrapePutilovoPark } from './scrape/resorts/putilovo-park.mjs'
+import { scrapeKrestovsky } from './scrape/resorts/krestovsky.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = join(root, 'public', 'data')
@@ -47,11 +48,12 @@ const PARSERS = {
   igora: scrapeIgora,
   'severny-sklon': scrapeSevernySklon,
   'putilovo-park': scrapePutilovoPark,
+  krestovsky: scrapeKrestovsky,
 }
 
 const WAVE1 = ['tuutari-park', 'zolotaya-dolina', 'lazurnye-ozera', 'puhtolova-gora', 'yukki']
 const WAVE2 = ['krasnoe-ozero', 'snezhny', 'drop-park', 'okhta-park']
-const WAVE3 = ['igora', 'severny-sklon', 'putilovo-park']
+const WAVE3 = ['igora', 'severny-sklon', 'putilovo-park', 'krestovsky']
 
 function parseArgs(argv) {
   const args = { dryRun: false, only: null, skipOptional: false, wave: null }
@@ -196,6 +198,25 @@ function applySeedFixes(resorts) {
       community_links: ['https://t.me/SPORTPARKPUTILOVO'],
       notes:
         'Сноупарк с быстрым канатом; катание по предварительной регистрации и оплате.',
+    },
+    krestovsky: {
+      prices_format: 'none',
+      prices_url: null,
+      // Не ставим booking_url: scrape.mjs тогда затирает free-price snapshot.
+      website: 'https://jib.style/',
+      phone: '+7 (911) 840-89-77',
+      email: 'contact@spbsnowboard.ru',
+      sourcesAdd: [
+        'http://jib.style/',
+        'https://jib.style/',
+        'https://t.me/spotkrestovskiy',
+        'https://t.me/s/spotkrestovskiy',
+        'https://vk.com/spbrsf',
+        'https://t.me/spbrsf',
+      ],
+      community_links: ['https://t.me/spotkrestovskiy', 'https://vk.com/spbrsf'],
+      notes:
+        'Городской джиб-спот Федерации сноуборда СПб: бесплатное катание по регистрации, бесплатный прокат при наличии. Сезон ~фев–мар; потоки в течение дня. Регистрация: https://forms.yandex.ru/cloud/69a842a149af471281a15aa5/',
     },
     'okhta-park': {
       prices_format: 'html_mixed',
