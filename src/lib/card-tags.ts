@@ -386,15 +386,20 @@ export function openingDayLabel(item: OpeningItem | null | undefined): string | 
 
 /**
  * Newest free-text opening with a resolvable day → «открытые dd.mm» for the
- * resort detail page (independent of whether the card shows «Работает»).
+ * resort detail page while openYmd ≥ today (MSK). Hidden after the opening
+ * day has passed; sticky «Работает» from collectSlopeSignals is separate.
  */
 export function resortOpeningDayNote(
   resortId: string,
   important: ImportantItem[],
+  now: Date = new Date(),
 ): string | null {
+  const todayYmd = mskYmdFromIso(now.toISOString())
   let best: { label: string; ts: number } | null = null
   for (const item of important) {
     if (item.resortId !== resortId) continue
+    const openYmd = parseOpeningDayYmd(item)
+    if (!openYmd || (todayYmd && openYmd < todayYmd)) continue
     const label = openingDayLabel(item)
     if (!label) continue
     const ts = Date.parse(item.publishedAt || item.updatedAt || '') || 0
