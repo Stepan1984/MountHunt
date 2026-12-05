@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T23:23:16.921Z",
+  "updatedAt": "2026-12-05T23:24:50.988Z",
   "mode": "rules",
   "resorts": {
     "zolotaya-dolina": [
@@ -18,16 +18,15 @@
     ],
     "lazurnye-ozera": [
       {
-        "id": "restriction.partial",
-        "kind": "warning",
-        "label": "Частичное ограничение",
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
         "severity": "warn",
         "sourceItemIds": [
-          "lazurnye-vk-2551"
+          "lazurnye-season-closed"
         ],
-        "sourceUrl": "https://vk.com/wall-50634456_2551",
-        "eventDate": "2027-04-01",
-        "expiresAt": "2027-04-01T20:59:59.999Z"
+        "sourceUrl": "https://lazoorsnow.ru/",
+        "expiresAt": "2026-12-06T20:59:59.999Z"
       }
     ],
     "krestovsky": [
