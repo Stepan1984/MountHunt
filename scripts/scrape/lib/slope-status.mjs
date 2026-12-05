@@ -17,7 +17,7 @@
 import { cleanText, loadHtml } from './parse.mjs'
 import { okhtaSeasonOpenMatch, zoldolSeasonOpenMatch } from './important.mjs'
 
-/** Managed important ids that mean alpine slopes are open (fresh sources). */
+/** Managed important ids that mean slopes/park are open (fresh sources). */
 export const SLOPE_OPEN_IMPORTANT_IDS = Object.freeze([
   'okhta-season-open',
   'tuutari-season-open',
@@ -25,6 +25,8 @@ export const SLOPE_OPEN_IMPORTANT_IDS = Object.freeze([
   'lazurnye-season-open',
   'igora-season-open',
   'zoldol-season-open',
+  // Drop winter spot/park — UI «Работает» even when alpine slopesOpen stays false.
+  'drop-season-open',
 ])
 
 /**
