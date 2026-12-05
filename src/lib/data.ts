@@ -1103,12 +1103,16 @@ export function slopesBadgeLabel(
   return resolveSlopesStatus(collectSlopeSignals(resortId, hours, important, now))
 }
 
-/** Resort-page note «открытые dd.mm» from the newest free-text opening day. */
+/**
+ * Resort-page note «открытые dd.mm» while openYmd ≥ today (MSK);
+ * hidden after the opening day. Sticky «Работает» is separate.
+ */
 export function resortOpeningDayNote(
   resortId: string,
   important: ImportantItem[],
+  now: Date = new Date(),
 ): string | null {
-  return resortOpeningDayNoteFromTags(resortId, important)
+  return resortOpeningDayNoteFromTags(resortId, important, now)
 }
 
 // «джиб спот» (snow jib) ≠ щётки / Jib Palace — require палас / щётки / cushion.
