@@ -79,7 +79,7 @@ export function resolveBrushesStatus(
 
 export type SlopeSignal = { open: boolean; ts: number }
 
-export type SlopesLabel = 'Работает по расписанию' | 'Склоны закрыты'
+export type SlopesLabel = 'Работает' | 'Склоны закрыты'
 
 /** Managed «Важное» ids that mean alpine slopes are open (info severity). */
 const SLOPES_OPEN_IMPORTANT_IDS = new Set([
@@ -142,7 +142,7 @@ export function resolveSlopesStatus(signals: SlopeSignal[]): SlopesLabel | null 
     if (!winner || signal.ts > winner.ts) winner = signal
   }
   if (!winner) return null
-  return winner.open ? 'Работает по расписанию' : 'Склоны закрыты'
+  return winner.open ? 'Работает' : 'Склоны закрыты'
 }
 
 export type CardBadgeSlot = {

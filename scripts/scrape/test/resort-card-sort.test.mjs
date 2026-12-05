@@ -15,7 +15,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
 describe('resort-card-sort tiers', () => {
   it('ranks open before everything else', () => {
-    assert.equal(resortCardSortTier('Работает по расписанию'), 0)
+    assert.equal(resortCardSortTier('Работает'), 0)
     assert.equal(resortCardSortTier('Склоны закрыты'), 1)
     assert.equal(resortCardSortTier(null), 1)
   })
@@ -30,9 +30,9 @@ describe('resort-card-sort tiers', () => {
     ]
     const badges = {
       'closed-a': { slopesBadge: 'Склоны закрыты' },
-      'open-b': { slopesBadge: 'Работает по расписанию' },
+      'open-b': { slopesBadge: 'Работает' },
       'closed-c': { slopesBadge: 'Склоны закрыты' },
-      'open-d': { slopesBadge: 'Работает по расписанию' },
+      'open-d': { slopesBadge: 'Работает' },
       'unknown-e': { slopesBadge: null },
     }
     const sorted = sortByResortCardTiers(items, (item) => badges[item.id])
@@ -48,7 +48,7 @@ describe('resort-card-sort tiers', () => {
     assert.match(home, /from ['"]\.\.\/lib\/resort-card-sort['"]/)
     const sortSrc = readFileSync(join(root, 'src/lib/resort-card-sort.ts'), 'utf8')
     assert.match(sortSrc, /slopesBadgeLabel/)
-    assert.match(sortSrc, /Работает по расписанию/)
+    assert.match(sortSrc, /Работает/)
     assert.match(sortSrc, /closure\.until_season/)
   })
 })

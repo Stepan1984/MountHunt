@@ -1,7 +1,7 @@
 /**
  * Alpine slope open/closed detectors for hours.slopesOpen.
  *
- * Badge rule (UI): only claim «Работает по расписанию» when slopesOpen === true.
+ * Badge rule (UI): only claim «Работает» when slopesOpen === true.
  * Fail-soft: missing/unknown → not open (never invent «open»).
  *
  * Collision policy (shared across resorts):
