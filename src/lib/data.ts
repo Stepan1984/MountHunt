@@ -1057,7 +1057,9 @@ export function resortOpeningDayNote(
   return resortOpeningDayNoteFromTags(resortId, important)
 }
 
-const BRUSH_FEATURE_RE = /щ[её]тк|джиб|jib\s*palace|brushes|подушк|cushion/i
+// «джиб спот» (snow jib) ≠ щётки / Jib Palace — require палас / щётки / cushion.
+const BRUSH_FEATURE_RE =
+  /щ[её]тк|джиб[\s-]*палас|jib\s*palace|brushes|подушк|cushion/i
 
 /** Resort has щётки / Jib Palace / подушка (feature section or whole-resort notes). */
 export function resortHasBrushes(resort: Resort): boolean {
@@ -1068,7 +1070,7 @@ export function resortHasBrushes(resort: Resort): boolean {
   ) {
     return true
   }
-  // Progression Spot-style operators: no feature block, brush ops in notes/name.
+  // Progression Spot / Jib Palace: no feature block, brush ops in notes/name.
   return BRUSH_FEATURE_RE.test(`${resort.id} ${resort.name} ${resort.notes ?? ''}`)
 }
 

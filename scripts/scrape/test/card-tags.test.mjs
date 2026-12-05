@@ -301,6 +301,25 @@ describe('card-tags expiry', () => {
     )
   })
 
+  it('Krestovsky off-season with scraped publishedAt emits until_season', () => {
+    const closed = {
+      id: 'krestovsky-off-season',
+      resortId: 'krestovsky',
+      title: 'Джиб Спот Крестовский: сезон закрыт',
+      body: 'Сезон закрыт. Сезон по сайту: 9 февраля — 25 марта. Сейчас спот закрыт.',
+      severity: 'warn',
+      publishedAt: '2026-12-05T12:00:00Z',
+      sourceUrl: 'https://t.me/spotkrestovskiy/48',
+    }
+    assert.deepEqual(classifyItem(closed, 'krestovsky'), ['closure.until_season'])
+    const tags = buildResortTags('krestovsky', [closed], new Date('2026-12-05T15:00:00+03:00'))
+    assert.deepEqual(
+      tags.map((t) => t.id),
+      ['closure.until_season'],
+    )
+    assert.equal(tags[0].expiresAt, '2026-12-05T20:59:59.999Z')
+  })
+
   it('Lazurnye season-closed with publishedAt emits until_season and drops April partial', () => {
     const closed = {
       id: 'lazurnye-season-closed',

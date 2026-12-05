@@ -18,7 +18,7 @@ import {
   fetchResortChannelNews,
   RESORT_CHANNEL_SOURCES,
 } from './scrape/lib/channel-news.mjs'
-import { DELAY_MS, fetchUrlResult, sleep } from './scrape/lib/http.mjs'
+import { DELAY_MS, fetchUrl, fetchUrlResult, sleep } from './scrape/lib/http.mjs'
 import {
   detectDropParkImportant,
   detectIgoraImportant,
@@ -44,6 +44,12 @@ import {
   PUTILOVO_TG_URL,
   fetchPutilovoTelegramImportant,
 } from './scrape/resorts/putilovo-park.mjs'
+import {
+  KRESTOVSKY_SITE_URL,
+  KRESTOVSKY_TG_URL,
+  fetchKrestovskyTelegramImportant,
+  parseKrestovskySeasonFromHtml,
+} from './scrape/resorts/krestovsky.mjs'
 import { LAZURNYE_HOME_URL, LAZURNYE_NEWS_URL } from './scrape/resorts/lazurnye-ozera.mjs'
 import {
   OKHTA_LENTA_URL,
@@ -347,6 +353,31 @@ const CHECKERS = [
       const tg = await fetchPutilovoTelegramImportant()
       if (!tg.tgFetched) {
         throw new Error(`Putilovo: TG preview unavailable (${PUTILOVO_TG_URL})`)
+      }
+      return { items: tg.items, clearPrefixes: true }
+    },
+  },
+  {
+    id: 'krestovsky',
+    async run() {
+      const scrapedAt = nowIso()
+      /** @type {string | undefined} */
+      let seasonSummary
+      try {
+        const siteHtml = await fetchUrl(KRESTOVSKY_SITE_URL)
+        seasonSummary = parseKrestovskySeasonFromHtml(siteHtml)?.summary || undefined
+      } catch {
+        try {
+          const siteHtml = await fetchUrl('http://jib.style/')
+          seasonSummary = parseKrestovskySeasonFromHtml(siteHtml)?.summary || undefined
+        } catch {
+          seasonSummary = undefined
+        }
+      }
+      if (seasonSummary) await sleep()
+      const tg = await fetchKrestovskyTelegramImportant({ scrapedAt, seasonSummary })
+      if (!tg.tgFetched) {
+        throw new Error(`Krestovsky: TG preview unavailable (${KRESTOVSKY_TG_URL})`)
       }
       return { items: tg.items, clearPrefixes: true }
     },

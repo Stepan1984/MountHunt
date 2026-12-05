@@ -1,5 +1,15 @@
 [
   {
+    "id": "lazurnye-season-closed",
+    "resortId": "lazurnye-ozera",
+    "title": "Лазурные озёра: сезон закрыт",
+    "body": "На сайте курорта есть сообщение о закрытии сезона.",
+    "severity": "warn",
+    "updatedAt": "2026-12-05T23:24:50Z",
+    "sourceUrl": "https://lazoorsnow.ru/",
+    "publishedAt": "2026-12-05T23:24:50Z"
+  },
+  {
     "id": "okhta-slopes-partial",
     "resortId": "okhta-park",
     "title": "Охта-Парк: частичная работа склонов",
@@ -8,16 +18,6 @@
     "updatedAt": "2026-12-05T19:08:56Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "publishedAt": "2026-12-05T19:08:56Z"
-  },
-  {
-    "id": "lazurnye-season-closed",
-    "resortId": "lazurnye-ozera",
-    "title": "Лазурные озёра: сезон закрыт",
-    "body": "На сайте курорта есть сообщение о закрытии сезона.",
-    "severity": "warn",
-    "updatedAt": "2026-12-05T19:08:34Z",
-    "sourceUrl": "https://lazoorsnow.ru/",
-    "publishedAt": "2026-12-05T19:08:34Z"
   },
   {
     "id": "zoldol-season-open",
@@ -38,6 +38,16 @@
     "updatedAt": "2026-12-05T19:09:21Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "publishedAt": "2026-11-27T00:00:00Z"
+  },
+  {
+    "id": "krestovsky-off-season",
+    "resortId": "krestovsky",
+    "title": "Джиб Спот Крестовский: сезон закрыт",
+    "body": "Сезон закрыт / закрыто до сезона. Сезон по сайту: 9 февраля — 25 марта. Сейчас спот закрыт.",
+    "severity": "warn",
+    "updatedAt": "2026-12-05T23:27:46Z",
+    "sourceUrl": "https://t.me/spotkrestovskiy/48",
+    "publishedAt": "2026-12-05T23:27:43Z"
   },
   {
     "id": "drop-tg-938",
@@ -244,6 +254,6 @@
     "title": "Данные обновляются регулярно",
     "body": "Цены и часы — дважды в день (около 10:00 и 22:00 МСК); блок «Важное» — примерно каждый час с официальных страниц курортов.",
     "severity": "info",
-    "updatedAt": "2026-12-05T19:09:46Z"
+    "updatedAt": "2026-12-05T23:27:46Z"
   }
 ]

@@ -118,6 +118,15 @@ export const RESORT_CHANNEL_SOURCES = Object.freeze([
     idPrefix: 'putilovo',
   },
   {
+    resortId: 'krestovsky',
+    name: 'Джиб Спот Крестовский',
+    telegram: 'spotkrestovskiy',
+    // VK федерации — в community_links; TG cards владеет detectKrestovskyTelegramImportant.
+    vk: null,
+    skipTelegram: true,
+    idPrefix: 'krestovsky',
+  },
+  {
     resortId: 'progression-spot',
     name: 'Progression Spot',
     telegram: null,

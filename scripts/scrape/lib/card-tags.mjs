@@ -427,7 +427,9 @@ export function classifyItem(item, resortId) {
  * @param {{ features?: { id?: string, title?: string, summary?: string }[] } | null | undefined} resort
  * @returns {boolean}
  */
-const BRUSH_FEATURE_RE = /щ[её]тк|джиб|jib\s*palace|brushes|подушк|cushion/i
+// «джиб спот» (snow jib) ≠ щётки / Jib Palace — require палас / щётки / cushion.
+const BRUSH_FEATURE_RE =
+  /щ[её]тк|джиб[\s-]*палас|jib\s*palace|brushes|подушк|cushion/i
 
 export function resortHasBrushes(resort) {
   if (
