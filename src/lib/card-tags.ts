@@ -168,7 +168,10 @@ function isOpeningAnnouncement(text: string): boolean {
     /открытие\s+\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/i.test(
       t,
     ) ||
-    /\d{1,2}\.\d{1,2}(?:\.\d{2,4})?\s+стартует/i.test(t)
+    /\d{1,2}\.\d{1,2}(?:\.\d{2,4})?\s+стартует/i.test(t) ||
+    // Brush / cushion spots (Progression Spot): «Работаем без перерывов».
+    /работаем\s+без\s+перерыв/i.test(t) ||
+    (/щ[её]тк/i.test(t) && /работать\s+постоянн/i.test(t))
   )
 }
 
@@ -342,7 +345,14 @@ export function parseOpeningDayYmd(item: OpeningItem | null | undefined): string
   const explicit = parseFirstOpeningCalendarYmd(raw, publishedYmd)
   if (explicit) return explicit
   if (!publishedYmd) return null
-  return parseRelativeOpeningYmd(normalizeOpeningText(raw), publishedYmd)
+  const relative = parseRelativeOpeningYmd(normalizeOpeningText(raw), publishedYmd)
+  if (relative) return relative
+  // Brush/cushion spots (Progression Spot): no calendar day in copy → sticky from publishedAt.
+  const t = normalizeOpeningText(raw)
+  if (/работаем\s+без\s+перерыв/i.test(t) || (/щ[её]тк/i.test(t) && /работать\s+постоянн/i.test(t))) {
+    return publishedYmd
+  }
+  return null
 }
 
 /** «открытые dd.mm» from the opening day, or null. */

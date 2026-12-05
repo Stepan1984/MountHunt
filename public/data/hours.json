@@ -117,7 +117,8 @@
         "close": "20:45"
       }
     ],
-    "status": "ok"
+    "status": "ok",
+    "brushesOpen": true
   },
   {
     "resortId": "zolotaya-dolina",

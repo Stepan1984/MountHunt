@@ -43,6 +43,152 @@ function extractPostTextHtml(inner) {
 }
 
 /**
+ * VK React SSR wraps dates as `<!--$-->03-12-2026<!-- -->`.
+ * @param {string} html
+ * @param {string} fullId `-218828447_200` or `218828447_200`
+ */
+function dateLabelForPost(html, fullId) {
+  const wallId = fullId.startsWith('-') || fullId.startsWith('+') ? fullId : `-${fullId.replace(/^-/, '')}`
+  const plain = wallId.replace(/^-/, '')
+  const re = new RegExp(
+    `post_date_block_preview"[^>]*href="/wall-?${plain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>[\\s\\S]*?(\\d{1,2}[-./]\\d{1,2}[-./]\\d{2,4})`,
+    'i',
+  )
+  const m = html.match(re)
+  if (m) return cleanText(m[1])
+  // Positional fallback: preview nodes in document order (legacy fixtures).
+  return null
+}
+
+/**
+ * Video-only clips: caption lives in JSON-LD VideoObject.description.
+ * @param {string} html
+ * @param {string} fullId
+ */
+function jsonLdTextForPost(html, fullId) {
+  const plain = fullId.replace(/^-/, '')
+  const wallNeedle = `wall-${plain}`
+  const wallNeedleAlt = `wall${fullId.startsWith('-') ? fullId : `-${plain}`}`
+  for (const m of html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {
+    const raw = m[1].trim()
+    if (!raw.includes(wallNeedle) && !raw.includes(wallNeedleAlt) && !raw.includes(plain)) continue
+    try {
+      const data = JSON.parse(raw)
+      const nodes = Array.isArray(data) ? data : [data]
+      for (const node of nodes) {
+        const id = String(node?.['@id'] || node?.url || '')
+        if (id && !id.includes(plain)) continue
+        const videos = Array.isArray(node?.video) ? node.video : node?.video ? [node.video] : []
+        for (const v of videos) {
+          const desc = cleanText(String(v?.description || '').replace(/\\n/g, '\n'))
+          if (desc && desc.length >= 8) return desc
+        }
+        const body = cleanText(String(node?.articleBody || node?.description || '').replace(/\\n/g, '\n'))
+        if (body && body.length >= 8) return body
+      }
+    } catch {
+      /* ignore bad JSON-LD */
+    }
+  }
+  return null
+}
+
+/**
+ * ISO publishedAt from JSON-LD datePublished when wall date chrome is missing.
+ * @param {string} html
+ * @param {string} fullId
+ */
+function jsonLdPublishedAt(html, fullId) {
+  const plain = fullId.replace(/^-/, '')
+  for (const m of html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {
+    const raw = m[1].trim()
+    if (!raw.includes(plain)) continue
+    try {
+      const data = JSON.parse(raw)
+      const nodes = Array.isArray(data) ? data : [data]
+      for (const node of nodes) {
+        const id = String(node?.['@id'] || '')
+        if (id && !id.includes(plain)) continue
+        const dp = node?.datePublished
+        if (typeof dp === 'string' && dp) {
+          const t = Date.parse(dp)
+          if (Number.isFinite(t)) return new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z')
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return null
+}
+
+/**
+ * post_text inside the slice for one wall post (between this data-post-id and the next).
+ * @param {string} slice
+ */
+function postTextInSlice(slice) {
+  const m = slice.match(/data-testid="post_text"[^>]*>/)
+  if (!m || m.index == null) return null
+  const chunk = slice.slice(m.index + m[0].length, m.index + m[0].length + 6000)
+  const text = extractPostTextHtml(chunk)
+  return text && text.length >= 8 ? text : null
+}
+
+/**
+ * Wall post refs visible on a community page (including video-only clips without post_text).
+ * Used to hydrate captions from `/wall-…` pages.
+ * @param {string} html
+ * @returns {{ fullId: string, ownerId: string, postId: string, publishedAt: string | null }[]}
+ */
+export function listVkWallPostRefs(html) {
+  if (!html) return []
+  const postIds = [...html.matchAll(/data-post-id="(-?\d+_\d+)"/g)].map((m) => m[1])
+  const uniqueIds = [...new Set(postIds)]
+  const legacyDateLabels = [
+    ...html.matchAll(/data-testid="post_date_block_preview"[^>]*>\s*(?:<!--\$-->)?\s*([\d./-]+)/g),
+  ].map((m) => cleanText(m[1]))
+
+  /** @type {{ fullId: string, ownerId: string, postId: string, publishedAt: string | null }[]} */
+  const out = []
+  for (let i = 0; i < uniqueIds.length; i++) {
+    const fullId = uniqueIds[i]
+    const [ownerId, postId] = fullId.split('_')
+    if (!ownerId || !postId) continue
+    const label = dateLabelForPost(html, fullId) || legacyDateLabels[i] || null
+    const publishedAt =
+      (label ? vkDateLabelToIso(label) : null) || jsonLdPublishedAt(html, fullId)
+    out.push({ fullId, ownerId, postId, publishedAt })
+  }
+  return out
+}
+
+/**
+ * Merge community-wall posts with captions hydrated from individual `/wall-…` HTML.
+ * Video-only clips often have no `post_text` on the community page.
+ * @param {string} communityHtml
+ * @param {Record<string, string>} wallHtmlByFullId map `-218828447_200` → wall page HTML
+ * @returns {VkPost[]}
+ */
+export function mergeVkCommunityWithWallHydration(communityHtml, wallHtmlByFullId = {}) {
+  const posts = parseVkCommunityHtml(communityHtml)
+  const have = new Set(posts.map((p) => p.id))
+  for (const ref of listVkWallPostRefs(communityHtml)) {
+    if (have.has(ref.fullId)) continue
+    const wallHtml =
+      wallHtmlByFullId[ref.fullId] ||
+      wallHtmlByFullId[ref.fullId.replace(/^-/, '')] ||
+      wallHtmlByFullId[`-${ref.fullId.replace(/^-/, '')}`]
+    if (!wallHtml) continue
+    for (const p of parseVkCommunityHtml(wallHtml)) {
+      if (have.has(p.id)) continue
+      posts.push(p)
+      have.add(p.id)
+    }
+  }
+  return posts
+}
+
+/**
  * Parse posts from a vk.com/<screen> (or wall) HTML page with SSR content.
  * @param {string} html
  * @returns {VkPost[]}
@@ -53,30 +199,33 @@ export function parseVkCommunityHtml(html) {
   const out = []
   const seen = new Set()
 
-  const postIds = [...html.matchAll(/data-post-id="(-?\d+_\d+)"/g)].map((m) => m[1])
-  const uniqueIds = [...new Set(postIds)]
+  const postIdMatches = [...html.matchAll(/data-post-id="(-?\d+_\d+)"/g)]
+  const uniqueIds = [...new Set(postIdMatches.map((m) => m[1]))]
 
-  // Dates appear as «DD-MM-YYYY» near data-testid="post_date_block_preview".
-  const dateLabels = [...html.matchAll(/data-testid="post_date_block_preview"[^>]*>\s*([\d./-]+)/g)].map(
-    (m) => cleanText(m[1]),
-  )
+  // Legacy sequential date labels (fixtures without href on the date node).
+  const legacyDateLabels = [
+    ...html.matchAll(/data-testid="post_date_block_preview"[^>]*>\s*(?:<!--\$-->)?\s*([\d./-]+)/g),
+  ].map((m) => cleanText(m[1]))
 
-  const textChunks = []
-  for (const m of html.matchAll(/data-testid="post_text"[^>]*>/g)) {
-    const chunk = html.slice(m.index + m[0].length, m.index + m[0].length + 6000)
-    const text = extractPostTextHtml(chunk)
-    if (text && text.length >= 8) textChunks.push(text)
-  }
-
-  const n = Math.min(uniqueIds.length, textChunks.length)
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < uniqueIds.length; i++) {
     const fullId = uniqueIds[i]
     if (seen.has(fullId)) continue
-    seen.add(fullId)
     const [ownerId, postId] = fullId.split('_')
     if (!ownerId || !postId) continue
-    const text = textChunks[i]
-    const publishedAt = dateLabels[i] ? vkDateLabelToIso(dateLabels[i]) : null
+
+    const start = postIdMatches.find((m) => m[1] === fullId)?.index ?? 0
+    const nextId = uniqueIds[i + 1]
+    const nextMatch = nextId ? postIdMatches.find((m) => m[1] === nextId) : null
+    const end = nextMatch?.index ?? html.length
+    const slice = html.slice(start, end)
+
+    let text = postTextInSlice(slice) || jsonLdTextForPost(html, fullId)
+    if (!text || text.length < 8) continue
+
+    const label = dateLabelForPost(html, fullId) || legacyDateLabels[i] || null
+    const publishedAt = (label ? vkDateLabelToIso(label) : null) || jsonLdPublishedAt(html, fullId)
+
+    seen.add(fullId)
     out.push({
       id: fullId,
       ownerId,
@@ -88,7 +237,7 @@ export function parseVkCommunityHtml(html) {
   }
 
   // Fallback: cheerio walk when regex pairing fails but post_text nodes exist.
-  if (!out.length && textChunks.length) {
+  if (!out.length) {
     const $ = loadHtml(html)
     const nodes = $('[data-testid="post_text"]')
     nodes.each((i, el) => {
@@ -114,7 +263,7 @@ export function parseVkCommunityHtml(html) {
         postId,
         url: `https://vk.com/wall${ownerId}_${postId}`,
         text,
-        publishedAt: dateLabels[i] ? vkDateLabelToIso(dateLabels[i]) : null,
+        publishedAt: legacyDateLabels[i] ? vkDateLabelToIso(legacyDateLabels[i]) : null,
       })
     })
   }
