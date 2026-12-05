@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { buildResortTags, classifyItem } from '../lib/card-tags.mjs'
+import { buildResortTags, classifyItem, resortHasBrushes } from '../lib/card-tags.mjs'
 import {
   detectKrestovskyTelegramImportant,
   mergeImportantFailSoft,
@@ -25,6 +25,16 @@ const siteFixture = join(root, '../../../data/snapshots/krestovsky/jib-style.htm
 const tgFixture = join(root, 'fixtures/spotkrestovskiy-tg.html')
 
 describe('Крестовский (jib.style)', () => {
+  it('UI name «Джиб Спот Крестовский» is not a brushes / Jib Palace resort', () => {
+    const resorts = JSON.parse(
+      readFileSync(join(root, '../../../public/data/resorts.json'), 'utf8'),
+    )
+    const k = resorts.find((r) => r.id === 'krestovsky')
+    assert.ok(k)
+    assert.equal(k.name, 'Джиб Спот Крестовский')
+    assert.equal(resortHasBrushes(k), false)
+  })
+
   it('parses season window 9 февраля — 25 марта from site fixture', () => {
     const html = readFileSync(siteFixture, 'utf8')
     const season = parseKrestovskySeasonFromHtml(html)
