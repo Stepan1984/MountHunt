@@ -517,6 +517,25 @@ describe('skipass groups', () => {
     assert.ok(hours?.rows?.some((r) => r.duration === '6 часов' && r.prices[1]?.price === 3500))
   })
 
+  it('Zolotaya Dolina hours keep Sunday from slopes t431 despite CSS after table', async () => {
+    // Break: body-wide day regex stopped before Воскресенье when CSS `;` sat
+    // between Sunday hours and the next table's Monday — card lost вс.
+    const { parseZoldolSlopeHours } = await import('../resorts/zolotaya-dolina.mjs')
+    const { readFileSync } = await import('node:fs')
+    const { dirname, join } = await import('node:path')
+    const { fileURLToPath } = await import('node:url')
+    const fixture = join(
+      dirname(fileURLToPath(import.meta.url)),
+      'fixtures/zoldol-hours-schedule.html',
+    )
+    const { summary, periods } = parseZoldolSlopeHours(readFileSync(fixture, 'utf8'))
+    assert.ok(
+      periods.some((p) => /вс/.test(p.days) && p.open === '9:00' && p.close === '21:00'),
+      `expected вс 9:00–21:00 in periods, got ${JSON.stringify(periods)}`,
+    )
+    assert.match(summary, /вс:\s*9:00–21:00/)
+  })
+
   it('Yukki OCR keeps morning 1,5ч special separate from general 1,5ч', async () => {
     const { parseYukkiPrices } = await import('../resorts/yukki.mjs')
     const text = `

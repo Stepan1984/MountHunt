@@ -15,7 +15,7 @@
  * slopesOpen false and surface them in hours.summary when detected.
  */
 import { cleanText, loadHtml } from './parse.mjs'
-import { okhtaSeasonOpenMatch } from './important.mjs'
+import { okhtaSeasonOpenMatch, zoldolSeasonOpenMatch } from './important.mjs'
 
 /** Managed important ids that mean alpine slopes are open (fresh sources). */
 export const SLOPE_OPEN_IMPORTANT_IDS = Object.freeze([
@@ -24,6 +24,7 @@ export const SLOPE_OPEN_IMPORTANT_IDS = Object.freeze([
   'puhtolova-season-open',
   'lazurnye-season-open',
   'igora-season-open',
+  'zoldol-season-open',
 ])
 
 /**
@@ -324,18 +325,48 @@ export function detectKrasnoeSlopeStatus(pack, csv = {}) {
 }
 
 /**
- * Zolotaya Dolina hours page.
+ * True when the slopes week table has at least one daytime open slot.
  * @param {string} hoursHtml
  */
-export function detectZoldolSlopeStatus(hoursHtml) {
-  const text = cleanText(loadHtml(hoursHtml || '<body></body>')('body').text())
-  const closed =
-    /Горнолыжные склоны закрыты/i.test(text) || alpineSlopesClosedMatch(text)
+function zoldolHasWorkingAlpineSchedule(hoursHtml) {
+  const $ = loadHtml(hoursHtml || '<body></body>')
+  const tableText = cleanText($('.t431__data-part2').first().text())
+  const text = tableText || cleanText($('body').text())
+  if (!text) return false
+  // Day row with HH:MM–HH:MM (not «закрыты») under slopes schedule.
+  return /(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)\s*;\s*[\d.]+\s*;\s*\d{1,2}:\d{2}\s*[-–—]\s*\d{1,2}:\d{2}/i.test(
+    text,
+  )
+}
+
+/**
+ * Zolotaya Dolina: home opening + working slopes schedule → open.
+ * Accepts hours HTML string (legacy) or `{ homeHtml, hoursHtml }`.
+ * @param {string | { homeHtml?: string, hoursHtml?: string }} htmlOrPages
+ * @param {object[]} [importantItems]
+ */
+export function detectZoldolSlopeStatus(htmlOrPages, importantItems = []) {
+  if (hasFreshImportantOpen(importantItems, 'zoldol-season-open')) {
+    return { slopesOpen: true }
+  }
+  const pages =
+    typeof htmlOrPages === 'string'
+      ? { hoursHtml: htmlOrPages, homeHtml: '' }
+      : {
+          homeHtml: htmlOrPages?.homeHtml || '',
+          hoursHtml: htmlOrPages?.hoursHtml || '',
+        }
+  const homeText = cleanText(loadHtml(pages.homeHtml || '<body></body>')('body').text())
+  const hoursText = cleanText(loadHtml(pages.hoursHtml || '<body></body>')('body').text())
+  const homeOpen = zoldolSeasonOpenMatch(homeText)
+  const hasWorking = zoldolHasWorkingAlpineSchedule(pages.hoursHtml)
+  const closedBanner = /Горнолыжные склоны закрыты/i.test(hoursText)
   return {
     slopesOpen: resolveSlopeOpenCollision({
-      clearOpen: alpineSlopesOpenMatch(text) && !closed,
-      weakOpen: alpineSlopesOpenMatch(text),
-      closed,
+      clearOpen: homeOpen || hasWorking || (alpineSlopesOpenMatch(hoursText) && !closedBanner),
+      // Working daytime rows / home opening beat a leftover summer closed banner.
+      closed: closedBanner && !homeOpen && !hasWorking,
+      weakOpen: alpineSlopesOpenMatch(hoursText) || alpineSlopesOpenMatch(homeText),
     }),
   }
 }

@@ -48,6 +48,14 @@ const tuutariLiftPartialFixture = join(
   dirname(fileURLToPath(import.meta.url)),
   'fixtures/tuutari-lift-partial.html',
 )
+const zoldolHomeOpeningFixture = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/zoldol-home-opening.html',
+)
+const zoldolHoursScheduleFixture = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/zoldol-hours-schedule.html',
+)
 
 describe('important detectors', () => {
   it('detects Zoldol closed slopes from hours copy', () => {
@@ -61,6 +69,43 @@ describe('important detectors', () => {
   it('clears Zoldol when banner gone', () => {
     const html = '<html><body><p>Склоны открыты ежедневно</p></body></html>'
     assert.equal(detectZoldolImportant(html, 'https://zoldol.ru/vremya-raboty').length, 0)
+  })
+
+  it('detects Zoldol season opening from home banner with calendar publishedAt', () => {
+    // Break: scraper only read vremya-raboty (closed banner); home «Открываем
+    // горнолыжный сезон 02.12.2026» never became zoldol-season-open / card signal.
+    const homeHtml = readFileSync(zoldolHomeOpeningFixture, 'utf8')
+    const hoursHtml = readFileSync(zoldolHoursScheduleFixture, 'utf8')
+    const items = detectZoldolImportant(
+      { homeHtml, hoursHtml },
+      'https://zoldol.ru/',
+      {
+        homeUrl: 'https://zoldol.ru/',
+        hoursUrl: 'https://zoldol.ru/vremya-raboty',
+      },
+    )
+    assert.equal(items.length, 1)
+    assert.equal(items[0].id, 'zoldol-season-open')
+    assert.equal(items[0].resortId, 'zolotaya-dolina')
+    assert.equal(items[0].severity, 'info')
+    assert.equal(items[0].sourceUrl, 'https://zoldol.ru/')
+    assert.equal(items[0].publishedAt, '2026-12-02T00:00:00Z')
+    assert.match(items[0].title, /золотая/i)
+    assert.match(`${items[0].title} ${items[0].body || ''}`, /открываем\s+горнолыжный\s+сезон/i)
+    assert.match(`${items[0].title} ${items[0].body || ''}`, /02\.12\.2026|2\s+декабря/i)
+  })
+
+  it('Zoldol home opening wins over leftover hours closed banner', () => {
+    const homeHtml = readFileSync(zoldolHomeOpeningFixture, 'utf8')
+    const hoursHtml =
+      '<html><body><p>Горнолыжные склоны закрыты на летний период</p></body></html>'
+    const items = detectZoldolImportant(
+      { homeHtml, hoursHtml },
+      'https://zoldol.ru/',
+      { homeUrl: 'https://zoldol.ru/', hoursUrl: 'https://zoldol.ru/vremya-raboty' },
+    )
+    assert.equal(items.length, 1)
+    assert.equal(items[0].id, 'zoldol-season-open')
   })
 
   it('detects Lazurnye season closed', () => {

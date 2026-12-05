@@ -255,6 +255,19 @@ describe('slopes signals: scrape false is not a closure', () => {
     )
   })
 
+  it('zoldol-season-open is an opening signal even when hours.slopesOpen is false', () => {
+    const important = [
+      importantItem('zoldol-season-open', 'Золотая Долина: открытие сезона', {
+        publishedAt: '2026-12-02T00:00:00Z',
+      }),
+    ]
+    const hours = { scrapedAt: '2026-12-02T08:00:00Z', slopesOpen: false }
+    assert.equal(
+      resolveSlopesStatus(collectSlopeSignals(ALPINE, hours, important)),
+      'Работает по расписанию',
+    )
+  })
+
   it('ignores news of other resorts', () => {
     const important = [
       { ...importantItem('closed-news', 'Склоны закрыты', { severity: 'warn' }), resortId: 'snezhny' },

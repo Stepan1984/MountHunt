@@ -15,7 +15,7 @@ import {
 
 /** Stable ids owned by automated important scrapers (cleared when a check succeeds without them). */
 export const MANAGED_IMPORTANT_IDS = Object.freeze({
-  'zolotaya-dolina': Object.freeze(['zoldol-slopes-closed']),
+  'zolotaya-dolina': Object.freeze(['zoldol-slopes-closed', 'zoldol-season-open']),
   'lazurnye-ozera': Object.freeze(['lazurnye-season-closed', 'lazurnye-season-open']),
   'krasnoe-ozero': Object.freeze(['krasnoe-slopes-closed']),
   'okhta-park': Object.freeze(['okhta-season-open', 'okhta-presale', 'okhta-slopes-partial']),
@@ -234,15 +234,82 @@ export function importantItem(partial) {
 }
 
 /**
- * @param {string} hoursHtml
- * @param {string} sourceUrl
- * @param {{ lastModified?: string | null }} [opts]
+ * Home banner: «Открываем горнолыжный сезон 02.12.2026 в 12:00»
+ * (Tilda may glue date after «сезон» when `<br>` is stripped).
+ * @param {string} text
  */
-export function detectZoldolImportant(hoursHtml, sourceUrl, opts = {}) {
-  const text = cleanText(loadHtml(hoursHtml)('body').text())
-  if (!/Горнолыжные склоны закрыты/i.test(text)) return []
+export function zoldolSeasonOpenMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  return (
+    /открываем\s+горнолыжн[а-яё]*\s*сезон/i.test(t) ||
+    /открытие\s+горнолыжн[а-яё]*\s*сезон/i.test(t) ||
+    /горнолыжн[а-яё]*\s+сезон\s+открыт/i.test(t)
+  )
+}
+
+/**
+ * @param {string} text
+ * @returns {string | null}
+ */
+function extractZoldolOpeningPublishedAt(text) {
+  const t = cleanText(text)
+  if (!t) return null
+  const m = t.match(
+    /открываем\s+горнолыжн[а-яё]*\s*сезон\s*(\d{1,2}\.\d{1,2}\.\d{2,4})/i,
+  ) || t.match(/(\d{1,2}\.\d{1,2}\.\d{2,4})\s*в\s*\d{1,2}:\d{2}/i)
+  if (!m) return null
+  return ruDateLabelToIso(m[1])
+}
+
+/**
+ * Zoldol «Важное»: home season opening wins over leftover hours closed banner.
+ * Accepts hours HTML string (legacy) or `{ homeHtml, hoursHtml }`.
+ * @param {string | { homeHtml?: string, hoursHtml?: string }} htmlOrPages
+ * @param {string} sourceUrl
+ * @param {{ lastModified?: string | null, homeUrl?: string, hoursUrl?: string }} [opts]
+ */
+export function detectZoldolImportant(htmlOrPages, sourceUrl, opts = {}) {
+  const pages =
+    typeof htmlOrPages === 'string'
+      ? { hoursHtml: htmlOrPages, homeHtml: '' }
+      : {
+          homeHtml: htmlOrPages?.homeHtml || '',
+          hoursHtml: htmlOrPages?.hoursHtml || '',
+        }
+  const homeUrl = opts.homeUrl || 'https://zoldol.ru/'
+  const hoursUrl = opts.hoursUrl || sourceUrl || 'https://zoldol.ru/vremya-raboty'
+
+  const homeText = cleanText(loadHtml(pages.homeHtml || '<body></body>')('body').text())
+  if (zoldolSeasonOpenMatch(homeText)) {
+    const publishedAt =
+      extractZoldolOpeningPublishedAt(homeText) ||
+      extractPublishedAtFromHtml(pages.homeHtml) ||
+      httpDateToIso(opts.lastModified) ||
+      null
+    const dateBit = homeText.match(
+      /открываем\s+горнолыжн[а-яё]*\s*сезон\s*(\d{1,2}\.\d{1,2}\.\d{2,4}(?:\s*в\s*\d{1,2}:\d{2})?)/i,
+    )
+    const announce = dateBit
+      ? `Открываем горнолыжный сезон ${dateBit[1]}`.replace(/\s+/g, ' ').trim()
+      : 'Открываем горнолыжный сезон'
+    return [
+      importantItem({
+        id: 'zoldol-season-open',
+        resortId: 'zolotaya-dolina',
+        title: 'Золотая Долина: открытие сезона',
+        body: `${announce}.`,
+        severity: 'info',
+        sourceUrl: homeUrl,
+        ...(publishedAt ? { publishedAt } : {}),
+      }),
+    ]
+  }
+
+  const hoursText = cleanText(loadHtml(pages.hoursHtml || '<body></body>')('body').text())
+  if (!/Горнолыжные склоны закрыты/i.test(hoursText)) return []
   const publishedAt =
-    extractPublishedAtFromHtml(hoursHtml) || httpDateToIso(opts.lastModified) || null
+    extractPublishedAtFromHtml(pages.hoursHtml) || httpDateToIso(opts.lastModified) || null
   return [
     importantItem({
       id: 'zoldol-slopes-closed',
@@ -250,7 +317,7 @@ export function detectZoldolImportant(hoursHtml, sourceUrl, opts = {}) {
       title: 'Золотая Долина: склоны закрыты',
       body: 'На странице часов работы указано, что горнолыжные склоны закрыты на летний период.',
       severity: 'warn',
-      sourceUrl,
+      sourceUrl: hoursUrl,
       ...(publishedAt ? { publishedAt } : {}),
     }),
   ]

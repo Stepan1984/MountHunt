@@ -3,6 +3,7 @@ import { detectZoldolImportant } from '../lib/important.mjs'
 import {
   formatCardHoursFromPeriods,
   groupHoursPeriods,
+  normalizeCardTime,
 } from '../lib/card-hours-format.mjs'
 import {
   cleanText,
@@ -15,11 +16,15 @@ import {
 import { detectZoldolSlopeStatus } from '../lib/slope-status.mjs'
 
 const PRICES_URL = 'https://zoldol.ru/price-winter'
+export const ZOLDOL_HOME_URL = 'https://zoldol.ru/'
 export const ZOLDOL_HOURS_URL = 'https://zoldol.ru/vremya-raboty'
 const HOURS_URL = ZOLDOL_HOURS_URL
 const WEBCAM_URL = 'https://zoldol.ru/webcamera'
 
 const COLUMNS = ['Детский · будни', 'Взрослый · будни', 'Детский · выходные', 'Взрослый · выходные']
+
+const DAY_LINE_RE =
+  /(Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)\s*;\s*[\d.]+\s*;\s*([^;]+?)(?=(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)|$)/gi
 
 /**
  * Tilda t431 tables store semicolon CSV rows (often in display:none).
@@ -67,11 +72,65 @@ export function parseZoldolSkipassGroups(html) {
 }
 
 /**
+ * Parse alpine slopes week from the first t431 table (Горнолыжные склоны).
+ * Prefer data-part2 over body text so CSS `;` after Sunday cannot drop вс.
+ * @param {string} hoursHtml
+ * @returns {{ summary: string, periods: { days: string, open: string, close: string }[] }}
+ */
+export function parseZoldolSlopeHours(hoursHtml) {
+  const $ = loadHtml(hoursHtml || '<body></body>')
+  const tableText = cleanText($('.t431__data-part2').first().text())
+  const text = tableText || cleanText($('body').text())
+
+  let summary = 'См. график на сайте'
+  /** @type {{ days: string, open: string, close: string }[]} */
+  let periods = []
+  if (!text) return { summary, periods }
+
+  const dayLines = [...text.matchAll(DAY_LINE_RE)]
+  const firstWeek = dayLines.slice(0, 7)
+  if (!firstWeek.length) return { summary, periods }
+
+  const seenDays = new Set()
+  /** @type {{ days: string, open: string, close: string }[]} */
+  const rawPeriods = []
+  for (const m of firstWeek) {
+    const days = m[1]
+    const dayKey = days.toLowerCase()
+    if (seenDays.has(dayKey)) continue
+    seenDays.add(dayKey)
+    const val = cleanText(m[2])
+    const openClose = val.match(/(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})/)
+    if (openClose) {
+      rawPeriods.push({
+        days,
+        open: normalizeCardTime(openClose[1]),
+        close: normalizeCardTime(openClose[2]),
+      })
+    } else if (/закрыт/i.test(val)) {
+      rawPeriods.push({ days, open: '', close: '' })
+    }
+  }
+  const formatted = formatCardHoursFromPeriods(rawPeriods)
+  if (formatted) summary = formatted
+  periods = groupHoursPeriods(rawPeriods) || rawPeriods
+  return { summary, periods }
+}
+
+/**
  * @returns {Promise<object>}
  */
 export async function scrapeZolotayaDolina() {
   const resortId = 'zolotaya-dolina'
   try {
+    /** @type {string} */
+    let homeHtml = ''
+    try {
+      homeHtml = await fetchUrl(ZOLDOL_HOME_URL)
+      await sleep()
+    } catch {
+      homeHtml = ''
+    }
     const pricesHtml = await fetchUrl(PRICES_URL)
     await sleep()
     const hoursHtml = await fetchUrl(HOURS_URL)
@@ -80,41 +139,14 @@ export async function scrapeZolotayaDolina() {
 
     const groups = parseZoldolSkipassGroups(pricesHtml)
 
-    const $h = loadHtml(hoursHtml)
-    const text = cleanText($h('body').text())
-    const important = detectZoldolImportant(hoursHtml, HOURS_URL)
-    const slopeStatus = detectZoldolSlopeStatus(hoursHtml)
+    const important = detectZoldolImportant(
+      { homeHtml, hoursHtml },
+      ZOLDOL_HOME_URL,
+      { homeUrl: ZOLDOL_HOME_URL, hoursUrl: HOURS_URL },
+    )
+    const slopeStatus = detectZoldolSlopeStatus({ homeHtml, hoursHtml }, important)
     // Slope closed status → slopesOpen / badge; hours.summary stays schedule-only.
-    let summary = 'См. график на сайте'
-    /** @type {{ days: string, open: string, close: string }[]} */
-    let periods = []
-
-    const dayLines = [...text.matchAll(
-      /(Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)\s*;\s*[\d.]+\s*;\s*([^;]+?)(?=(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)|Бургерная|Велопарк|$)/gi,
-    )]
-    const firstWeek = dayLines.slice(0, 7)
-    if (firstWeek.length) {
-      const seenDays = new Set()
-      /** @type {{ days: string, open: string, close: string }[]} */
-      const rawPeriods = []
-      for (const m of firstWeek) {
-        const days = m[1]
-        const dayKey = days.toLowerCase()
-        if (seenDays.has(dayKey)) continue
-        seenDays.add(dayKey)
-        const val = cleanText(m[2])
-        const openClose = val.match(/(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})/)
-        if (openClose) {
-          rawPeriods.push({ days, open: openClose[1], close: openClose[2] })
-        } else if (/закрыт/i.test(val)) {
-          rawPeriods.push({ days, open: '', close: '' })
-        }
-      }
-      const formatted = formatCardHoursFromPeriods(rawPeriods)
-      if (formatted) summary = formatted
-      // Persist abbr + merged day rows (same shape as the detail table).
-      periods = groupHoursPeriods(rawPeriods) || rawPeriods
-    }
+    const { summary, periods } = parseZoldolSlopeHours(hoursHtml)
 
     const embeds = extractIframeSrcs(loadHtml(camHtml), WEBCAM_URL).filter((u) =>
       /rtsp\.(ru|me)|ivideon|webcam/i.test(u),
