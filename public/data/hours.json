@@ -104,9 +104,20 @@
     "resortId": "progression-spot",
     "scrapedAt": null,
     "sourceUrl": "https://taplink.cc/progression_spot",
-    "summary": "Часы работы появятся после ежедневного обновления данных",
-    "periods": [],
-    "status": "pending"
+    "summary": "пн–вт: выходной\nср–вс: 10:45–20:45",
+    "periods": [
+      {
+        "days": "пн–вт",
+        "open": "",
+        "close": ""
+      },
+      {
+        "days": "ср–вс",
+        "open": "10:45",
+        "close": "20:45"
+      }
+    ],
+    "status": "ok"
   },
   {
     "resortId": "zolotaya-dolina",
@@ -255,7 +266,7 @@
     "resortId": "drop-park",
     "scrapedAt": "2026-12-05T16:00:10Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
-    "summary": "пн–пт: 11:00–23:00\nсб–вс и праздники: 10:00–21:00. Щётки (Джиб Палас) работают",
+    "summary": "пн–пт: 11:00–23:00\nсб–вс и праздники: 10:00–21:00",
     "periods": [
       {
         "days": "будни",
@@ -269,8 +280,26 @@
       }
     ],
     "status": "partial",
-    "slopesOpen": false,
-    "brushesOpen": true
+    "slopesOpen": false
+  },
+  {
+    "resortId": "jib-palace",
+    "scrapedAt": null,
+    "sourceUrl": "https://t.me/jibpalas",
+    "summary": "пн: техдень\nвт–вс: 11:00–19:00",
+    "periods": [
+      {
+        "days": "пн",
+        "open": "",
+        "close": "техдень"
+      },
+      {
+        "days": "вт–вс",
+        "open": "11:00",
+        "close": "19:00"
+      }
+    ],
+    "status": "ok"
   },
   {
     "resortId": "putilovo-park",

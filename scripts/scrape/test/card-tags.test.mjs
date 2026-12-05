@@ -305,7 +305,7 @@ describe('card-tags expiry', () => {
     const closed = {
       id: 'krestovsky-off-season',
       resortId: 'krestovsky',
-      title: 'Крестовский: сезон закрыт',
+      title: 'Джиб Спот Крестовский: сезон закрыт',
       body: 'Сезон закрыт. Сезон по сайту: 9 февраля — 25 марта. Сейчас спот закрыт.',
       severity: 'warn',
       publishedAt: '2026-12-05T12:00:00Z',

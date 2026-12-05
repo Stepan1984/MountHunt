@@ -119,7 +119,7 @@ export const RESORT_CHANNEL_SOURCES = Object.freeze([
   },
   {
     resortId: 'krestovsky',
-    name: 'Крестовский',
+    name: 'Джиб Спот Крестовский',
     telegram: 'spotkrestovskiy',
     // VK федерации — в community_links; TG cards владеет detectKrestovskyTelegramImportant.
     vk: null,
@@ -132,6 +132,13 @@ export const RESORT_CHANNEL_SOURCES = Object.freeze([
     telegram: null,
     vk: 'progression_spot',
     idPrefix: 'progression',
+  },
+  {
+    resortId: 'jib-palace',
+    name: 'Джиб Палас',
+    telegram: 'jibpalas',
+    vk: null,
+    idPrefix: 'jib',
   },
 ])
 

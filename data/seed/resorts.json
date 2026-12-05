@@ -146,57 +146,7 @@
       "https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/"
     ],
     "webcam_embeds": [],
-    "features": [
-      {
-        "id": "brushes-cushion",
-        "title": "Щётки и прыжковая подушка",
-        "summary": "Круглогодичный спот для фристайла: щётки и наклонная прыжковая подушка на трассе №9 Красного озера.",
-        "season": "Круглый год",
-        "periods": [
-          {
-            "days": "Пн–Вт",
-            "open": "—",
-            "close": "выходной"
-          },
-          {
-            "days": "Ср–Вс",
-            "open": "10:45",
-            "close": "20:45"
-          }
-        ],
-        "prices": [
-          {
-            "title": "Разовое пользование",
-            "price": 500,
-            "unit": "раз"
-          },
-          {
-            "title": "1 час",
-            "price": 1950,
-            "unit": "час"
-          },
-          {
-            "title": "2 часа",
-            "price": 2400,
-            "unit": "2 часа"
-          },
-          {
-            "title": "3 часа",
-            "price": 2800,
-            "unit": "3 часа"
-          },
-          {
-            "title": "1 день",
-            "price": 4750,
-            "unit": "день"
-          }
-        ],
-        "sourceUrl": "https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/",
-        "sourceLabel": "О подушке на сайте",
-        "phone": "+7 (916) 232-22-16",
-        "note": "Перед катанием нужна проверка инвентаря у сотрудника (справа от основных касс, ближе к 5-й трассе) и соглашение о правилах. Острые или повреждённые канты могут порвать подушку. Цены — сезон 2025–2026; ски-пасс Красного озера отдельно."
-      }
-    ],
+    "features": [],
     "community_links": [
       "https://vk.com/progression_spot"
     ],
@@ -380,50 +330,36 @@
       "https://t.me/s/dropsnowpark"
     ],
     "webcam_embeds": [],
-    "features": [
-      {
-        "id": "summer-brushes",
-        "title": "Летние щётки",
-        "summary": "Щеточный спот «Джиб Палас» на территории Drop Park / KORBI: две линии шириной по 6 м — PRO с перилами и учебная с безопасной трубкой. Фигуры можно переставлять под свою тренировку.",
-        "season": "Лето / межсезонье",
-        "periods": [
-          {
-            "days": "Пн",
-            "open": "—",
-            "close": "техдень"
-          },
-          {
-            "days": "Вт–Вс",
-            "open": "11:00",
-            "close": "19:00"
-          }
-        ],
-        "prices": [
-          {
-            "title": "День в будни",
-            "price": 2000,
-            "unit": "день"
-          },
-          {
-            "title": "День в выходной",
-            "price": 2600,
-            "unit": "день"
-          },
-          {
-            "title": "Абонемент на 30 дней",
-            "price": 13000,
-            "unit": "30 дней"
-          }
-        ],
-        "sourceUrl": "https://t.me/dropsnowpark",
-        "sourceLabel": "Джиб Палас в Telegram"
-      }
-    ],
+    "features": [],
     "community_links": [
       "https://t.me/dropsnowpark"
     ],
     "phone": "+7 (981) 787-88-65",
     "email": "hello@mykorbi.ru"
+  },
+  {
+    "id": "jib-palace",
+    "name": "Джиб Палас",
+    "area": "ЛО, Всеволожский р-н, Куйвозовское СП (KORBI / Лемболово)",
+    "city_or_district": "Куйвозовское СП / Лемболово",
+    "lat": 60.398298,
+    "lon": 30.29769,
+    "website": "https://t.me/jibpalas",
+    "webcam_url": null,
+    "prices_format": "html",
+    "prices_url": "https://t.me/jibpalas",
+    "status": "active",
+    "notes": "Щёточный спот «Джиб Палас» на территории Drop Park / KORBI: две линии шириной по 6 м — PRO с перилами и учебная с безопасной трубкой. Фигуры можно переставлять под свою тренировку. Отдельный оператор; канал Telegram @jibpalas.",
+    "sources": [
+      "https://t.me/jibpalas",
+      "https://t.me/s/jibpalas"
+    ],
+    "webcam_embeds": [],
+    "features": [],
+    "community_links": [
+      "https://t.me/jibpalas"
+    ],
+    "phone": "+7 (981) 787-88-65"
   },
   {
     "id": "putilovo-park",
@@ -607,7 +543,7 @@
   },
   {
     "id": "krestovsky",
-    "name": "Крестовский",
+    "name": "Джиб Спот Крестовский",
     "area": "СПб, Крестовский остров, Приморский парк Победы, Южная аллея, у центрального фонтана",
     "city_or_district": "Крестовский остров",
     "lat": 59.971705,

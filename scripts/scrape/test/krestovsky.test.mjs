@@ -93,7 +93,7 @@ describe('Крестовский (jib.style)', () => {
     const item = {
       id: 'krestovsky-off-season',
       resortId: 'krestovsky',
-      title: 'Крестовский: сезон закрыт',
+      title: 'Джиб Спот Крестовский: сезон закрыт',
       body: 'Сезон закрыт. Сезон по сайту: 9 февраля — 25 марта. Сейчас спот закрыт.',
       severity: 'warn',
       publishedAt: '2026-12-05T12:00:00Z',
@@ -106,7 +106,7 @@ describe('Крестовский (jib.style)', () => {
     const liveItem = {
       id: 'krestovsky-off-season',
       resortId: 'krestovsky',
-      title: 'Крестовский: сезон закрыт',
+      title: 'Джиб Спот Крестовский: сезон закрыт',
       body: 'Сезон закрыт. Сезон по сайту: 9 февраля — 25 марта. Сейчас спот закрыт.',
       severity: 'warn',
       publishedAt: '2026-12-05T12:00:00Z',
@@ -161,7 +161,7 @@ describe('Крестовский (jib.style)', () => {
       {
         id: 'krestovsky-off-season',
         resortId: 'krestovsky',
-        title: 'Крестовский: сезон закрыт',
+        title: 'Джиб Спот Крестовский: сезон закрыт',
         severity: 'warn',
         updatedAt: '2026-03-24T00:00:00Z',
       },

@@ -200,6 +200,7 @@ function applySeedFixes(resorts) {
         'Сноупарк с быстрым канатом; катание по предварительной регистрации и оплате.',
     },
     krestovsky: {
+      name: 'Джиб Спот Крестовский',
       prices_format: 'none',
       prices_url: null,
       // Не ставим booking_url: scrape.mjs тогда затирает free-price snapshot.

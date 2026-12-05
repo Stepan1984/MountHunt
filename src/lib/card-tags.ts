@@ -81,7 +81,7 @@ export type SlopeSignal = { open: boolean; ts: number }
 
 export type SlopesLabel = 'Работает' | 'Склоны закрыты'
 
-/** Managed «Важное» ids that mean alpine slopes are open (info severity). */
+/** Managed «Важное» ids that mean slopes/park are open (info severity). Sticky until closed news. */
 const SLOPES_OPEN_IMPORTANT_IDS = new Set([
   'okhta-season-open',
   'tuutari-season-open',
@@ -89,6 +89,8 @@ const SLOPES_OPEN_IMPORTANT_IDS = new Set([
   'lazurnye-season-open',
   'igora-season-open',
   'zoldol-season-open',
+  // Drop: winter spot/park open (даже при alpine slopesOpen false).
+  'drop-season-open',
 ])
 
 /** News «склоны закрыты» / «временно не работает» (warn «Важное»); newest signal wins. */

@@ -51,6 +51,7 @@ export const MANAGED_IMPORTANT_PREFIXES = Object.freeze({
   'putilovo-park': Object.freeze(['putilovo-tg-']),
   krestovsky: Object.freeze(['krestovsky-tg-']),
   'progression-spot': Object.freeze(['progression-vk-']),
+  'jib-palace': Object.freeze(['jib-tg-']),
 })
 
 /** Max age for dated news cards used as «Важное» (stale season-open posts drop out). */
@@ -955,7 +956,7 @@ export function krestovskyTelegramTitleBody(text) {
     .replace(/(?:\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}⤵️👇⬇️⬅➡]+)+$/gu, '')
     .trim()
   if (title.length > 140) title = `${title.slice(0, 137).trim()}…`
-  if (!/крестовск/i.test(title)) title = `Крестовский: ${title}`
+  if (!/крестовск/i.test(title)) title = `Джиб Спот Крестовский: ${title}`
   const bodyRaw = lines.slice(1).join(' ') || cleanText(text)
   let body = cleanText(bodyRaw)
   if (body.length > 420) body = `${body.slice(0, 417).trim()}…`
@@ -990,7 +991,7 @@ export function detectKrestovskyTelegramImportant(tgHtml, sourceUrl, opts = {}) 
       offSeasonCard = importantItem({
         id: 'krestovsky-off-season',
         resortId: 'krestovsky',
-        title: 'Крестовский: сезон закрыт',
+        title: 'Джиб Спот Крестовский: сезон закрыт',
         body: `Сезон закрыт / закрыто до сезона.${seasonBit} Сейчас спот закрыт.`,
         severity: 'warn',
         sourceUrl: post.url || sourceUrl,

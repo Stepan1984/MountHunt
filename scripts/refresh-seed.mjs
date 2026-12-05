@@ -51,15 +51,91 @@ writeFileSync(seedPath, `${JSON.stringify(resorts, null, 2)}\n`)
 
 const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 
+/** Static hours for Progression Spot (no dedicated scraper yet). */
+const PROGRESSION_SPOT_HOURS = Object.freeze({
+  scrapedAt: null,
+  sourceUrl: 'https://taplink.cc/progression_spot',
+  summary: 'пн–вт: выходной\nср–вс: 10:45–20:45',
+  periods: Object.freeze([
+    Object.freeze({ days: 'пн–вт', open: '', close: '' }),
+    Object.freeze({ days: 'ср–вс', open: '10:45', close: '20:45' }),
+  ]),
+  status: 'ok',
+})
+
+/** Static prices for Progression Spot; note shows under the Цены table. */
+const PROGRESSION_SPOT_PRICES = Object.freeze({
+  scrapedAt: null,
+  sourceUrl: 'https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/',
+  currency: 'RUB',
+  items: Object.freeze([
+    Object.freeze({ title: 'Разовое пользование', price: 500 }),
+    Object.freeze({ title: '1 час', price: 1950 }),
+    Object.freeze({ title: '2 часа', price: 2400 }),
+    Object.freeze({ title: '3 часа', price: 2800 }),
+    Object.freeze({ title: '1 день', price: 4750 }),
+  ]),
+  status: 'ok',
+  note: 'Перед катанием нужна проверка инвентаря у сотрудника (справа от основных касс, ближе к 5-й трассе) и соглашение о правилах. Острые или повреждённые канты могут порвать подушку.',
+})
+
+/** Static hours for Джиб Палас (щётки; TG @jibpalas, no dedicated scraper yet). */
+const JIB_PALACE_HOURS = Object.freeze({
+  scrapedAt: null,
+  sourceUrl: 'https://t.me/jibpalas',
+  summary: 'пн: техдень\nвт–вс: 11:00–19:00',
+  periods: Object.freeze([
+    Object.freeze({ days: 'пн', open: '', close: 'техдень' }),
+    Object.freeze({ days: 'вт–вс', open: '11:00', close: '19:00' }),
+  ]),
+  status: 'ok',
+})
+
+/** Static prices for Джиб Палас from TG ops posts. */
+const JIB_PALACE_PRICES = Object.freeze({
+  scrapedAt: null,
+  sourceUrl: 'https://t.me/jibpalas',
+  currency: 'RUB',
+  items: Object.freeze([
+    Object.freeze({ title: 'День в будни', price: 2000 }),
+    Object.freeze({ title: 'День в выходной', price: 2600 }),
+    Object.freeze({ title: 'Абонемент на 30 дней', price: 13000 }),
+  ]),
+  status: 'ok',
+})
+
+function scrubDropParkBrushFields(prev) {
+  if (!prev || prev.resortId !== 'drop-park') return prev
+  let summary = prev.summary
+  if (typeof summary === 'string') {
+    summary = summary
+      .replace(/\.\s*Щётки\s*\(Джиб\s*Палас\)\s*работают\.?/gi, '')
+      .replace(/\s*Щётки\s*\(Джиб\s*Палас\)\s*работают\.?/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+  }
+  const { brushesOpen: _removed, ...rest } = prev
+  if (summary === prev.summary && !Object.hasOwn(prev, 'brushesOpen')) return prev
+  return { ...rest, summary }
+}
+
 function ensureHours() {
   const path = join(outDir, 'hours.json')
   const existing = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : []
   const byId = new Map(existing.map((h) => [h.resortId, h]))
   const next = resorts.map((r) => {
+    // No dedicated scraper yet — keep seed hours for the card + «Часы» block.
+    if (r.id === 'progression-spot') {
+      return { resortId: r.id, ...PROGRESSION_SPOT_HOURS, periods: [...PROGRESSION_SPOT_HOURS.periods] }
+    }
+    if (r.id === 'jib-palace') {
+      return { resortId: r.id, ...JIB_PALACE_HOURS, periods: [...JIB_PALACE_HOURS.periods] }
+    }
     const prev = byId.get(r.id)
     if (prev) {
-      let summary = prev.summary
-      let sourceUrl = prev.sourceUrl
+      let nextPrev = r.id === 'drop-park' ? scrubDropParkBrushFields(prev) : prev
+      let summary = nextPrev.summary
+      let sourceUrl = nextPrev.sourceUrl
       // Keep scrape data; scrub raw URLs / EN paths from visitor-facing summary.
       if (typeof summary === 'string') {
         summary = summary
@@ -82,10 +158,14 @@ function ensureHours() {
       if (typeof sourceUrl === 'string') {
         sourceUrl = sourceUrl.replace('/en/working-hours/', '/working-hours/')
       }
-      if (summary !== prev.summary || sourceUrl !== prev.sourceUrl) {
-        return { ...prev, summary, sourceUrl }
+      if (
+        summary !== nextPrev.summary ||
+        sourceUrl !== nextPrev.sourceUrl ||
+        nextPrev !== prev
+      ) {
+        return { ...nextPrev, summary, sourceUrl }
       }
-      return prev
+      return nextPrev
     }
     return {
       resortId: r.id,
@@ -113,6 +193,21 @@ function ensurePrices() {
         items: [],
         status: 'unavailable',
         note: 'Цены на странице не публикуем — бронирование и оплата по ссылке на сайте курорта',
+      }
+    }
+    // No dedicated scraper yet — keep seed prices for the «Цены» block.
+    if (r.id === 'progression-spot') {
+      return {
+        resortId: r.id,
+        ...PROGRESSION_SPOT_PRICES,
+        items: PROGRESSION_SPOT_PRICES.items.map((item) => ({ ...item })),
+      }
+    }
+    if (r.id === 'jib-palace') {
+      return {
+        resortId: r.id,
+        ...JIB_PALACE_PRICES,
+        items: JIB_PALACE_PRICES.items.map((item) => ({ ...item })),
       }
     }
     const prev = byId.get(r.id)

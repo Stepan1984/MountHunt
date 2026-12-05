@@ -427,12 +427,17 @@ export function classifyItem(item, resortId) {
  * @param {{ features?: { id?: string, title?: string, summary?: string }[] } | null | undefined} resort
  * @returns {boolean}
  */
+const BRUSH_FEATURE_RE = /щ[её]тк|джиб|jib\s*palace|brushes|подушк|cushion/i
+
 export function resortHasBrushes(resort) {
-  return (resort?.features ?? []).some((f) =>
-    /щ[её]тк|джиб|jib\s*palace|brushes|подушк|cushion/i.test(
-      `${f?.id ?? ''} ${f?.title ?? ''} ${f?.summary ?? ''}`,
-    ),
-  )
+  if (
+    (resort?.features ?? []).some((f) =>
+      BRUSH_FEATURE_RE.test(`${f?.id ?? ''} ${f?.title ?? ''} ${f?.summary ?? ''}`),
+    )
+  ) {
+    return true
+  }
+  return BRUSH_FEATURE_RE.test(`${resort?.id ?? ''} ${resort?.name ?? ''} ${resort?.notes ?? ''}`)
 }
 
 /**
