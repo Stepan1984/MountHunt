@@ -87,6 +87,8 @@ const SLOPES_OPEN_IMPORTANT_IDS = new Set([
   'tuutari-season-open',
   'puhtolova-season-open',
   'lazurnye-season-open',
+  'igora-season-open',
+  'zoldol-season-open',
 ])
 
 /** News «склоны закрыты» (warn «Важное»); the newest signal wins over the scrape flag. */

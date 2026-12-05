@@ -22,4 +22,12 @@ describe('season opening announcement', () => {
     const body = 'Открытие 22 ноября! С 22 ноября будет открыт первый склон'
     assert.equal(isSeasonOpeningAnnouncement(body), true)
   })
+
+  it('detects Zoldol home «Открываем горнолыжный сезон» (Cyrillic after горнолыжн)', () => {
+    // Break: `(?:горнолыжн\w+\s+)?` used ASCII \w, so «горнолыжный сезон» never matched.
+    assert.equal(
+      isSeasonOpeningAnnouncement('Открываем горнолыжный сезон02.12.2026 в 12:00!'),
+      true,
+    )
+  })
 })

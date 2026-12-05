@@ -53,7 +53,10 @@ import {
 import { PUHT_NEWS_URL } from './scrape/resorts/puhtolova-gora.mjs'
 import { SNEZHNY_NEWS_URL } from './scrape/resorts/snezhny.mjs'
 import { TUUTARI_NEWS_URL, TUUTARI_PRICES_URL } from './scrape/resorts/tuutari-park.mjs'
-import { ZOLDOL_HOURS_URL } from './scrape/resorts/zolotaya-dolina.mjs'
+import {
+  ZOLDOL_HOME_URL,
+  ZOLDOL_HOURS_URL,
+} from './scrape/resorts/zolotaya-dolina.mjs'
 
 /** @param {string} resortId */
 function channelSource(resortId) {
@@ -105,8 +108,47 @@ const CHECKERS = [
   {
     id: 'zolotaya-dolina',
     async run() {
-      const { body, lastModified } = await fetchUrlResult(ZOLDOL_HOURS_URL)
-      const site = detectZoldolImportant(body, ZOLDOL_HOURS_URL, { lastModified })
+      // Home owns zoldol-season-open; hours still feeds summer closed banner.
+      // Either page alone is enough; both failing → keep previous managed cards.
+      /** @type {string} */
+      let homeBody = ''
+      /** @type {string | null | undefined} */
+      let homeLm
+      /** @type {string} */
+      let hoursBody = ''
+      /** @type {string | null | undefined} */
+      let hoursLm
+      let homeOk = false
+      let hoursOk = false
+      try {
+        const home = await fetchUrlResult(ZOLDOL_HOME_URL)
+        homeBody = home.body
+        homeLm = home.lastModified
+        homeOk = true
+      } catch {
+        /* fail-soft — hours may still yield closed */
+      }
+      try {
+        if (homeOk) await sleep()
+        const hours = await fetchUrlResult(ZOLDOL_HOURS_URL)
+        hoursBody = hours.body
+        hoursLm = hours.lastModified
+        hoursOk = true
+      } catch {
+        /* fail-soft — home may still yield opening */
+      }
+      if (!homeOk && !hoursOk) {
+        throw new Error('Zoldol: home and vremya-raboty unavailable')
+      }
+      const site = detectZoldolImportant(
+        { homeHtml: homeBody, hoursHtml: hoursBody },
+        ZOLDOL_HOME_URL,
+        {
+          lastModified: homeLm || hoursLm,
+          homeUrl: ZOLDOL_HOME_URL,
+          hoursUrl: ZOLDOL_HOURS_URL,
+        },
+      )
       return withChannelNews('zolotaya-dolina', site)
     },
   },

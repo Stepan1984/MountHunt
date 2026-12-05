@@ -27,6 +27,14 @@ const igoraSlopesFixture = join(
   dirname(fileURLToPath(import.meta.url)),
   'fixtures/igora-slopes.html',
 )
+const zoldolHomeOpeningFixture = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/zoldol-home-opening.html',
+)
+const zoldolHoursScheduleFixture = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures/zoldol-hours-schedule.html',
+)
 
 describe('slope-status collision policy', () => {
   it('clear open wins over predprodazh; weak open does not', () => {
@@ -304,6 +312,22 @@ describe('slope-status detectors', () => {
     const html =
       '<html><body><p>Горнолыжные склоны закрыты на летний период</p></body></html>'
     assert.equal(detectZoldolSlopeStatus(html).slopesOpen, false)
+  })
+
+  it('Zoldol home opening / season-open important → slopesOpen true', () => {
+    const homeHtml = readFileSync(zoldolHomeOpeningFixture, 'utf8')
+    assert.equal(detectZoldolSlopeStatus({ homeHtml }).slopesOpen, true)
+    assert.equal(
+      detectZoldolSlopeStatus({}, [{ id: 'zoldol-season-open' }]).slopesOpen,
+      true,
+    )
+  })
+
+  it('Zoldol daytime slopes schedule on vremya-raboty → slopesOpen true', () => {
+    // Break: weekly open hours (ср 12:00–21:00 …) stayed slopesOpen false, so
+    // the card had no status and hid restriction.partial.
+    const hoursHtml = readFileSync(zoldolHoursScheduleFixture, 'utf8')
+    assert.equal(detectZoldolSlopeStatus({ hoursHtml }).slopesOpen, true)
   })
 
   it('hoursSnapshot writes slopesOpen / brushesOpen only when boolean', () => {
