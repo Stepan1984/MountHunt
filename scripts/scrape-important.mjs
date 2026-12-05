@@ -22,6 +22,7 @@ import { DELAY_MS, fetchUrl, fetchUrlResult, sleep } from './scrape/lib/http.mjs
 import {
   detectDropParkImportant,
   detectIgoraImportant,
+  detectJibPalaceTelegramImportant,
   detectLazurnyeImportantFromPages,
   detectOkhtaImportant,
   detectPuhtolovaImportant,
@@ -424,9 +425,19 @@ const CHECKERS = [
     id: 'jib-palace',
     async run() {
       const src = channelSource('jib-palace')
-      if (!src) return []
-      const ch = await fetchResortChannelNews(src)
-      return { items: ch.items, clearPrefixes: ch.clearPrefixes }
+      if (!src?.telegram) return []
+      const url = `https://t.me/s/${src.telegram}`
+      const { body } = await fetchUrlResult(url)
+      const channelItems = detectChannelNewsFromTelegram(body, {
+        resortId: src.resortId,
+        resortName: src.name,
+        idPrefix: src.idPrefix,
+      })
+      const items = detectJibPalaceTelegramImportant(body, url, {
+        scrapedAt: nowIso(),
+        channelItems,
+      })
+      return { items, clearPrefixes: true }
     },
   },
 ]

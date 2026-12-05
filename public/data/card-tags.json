@@ -1,7 +1,33 @@
 {
-  "updatedAt": "2026-12-05T23:24:50.988Z",
+  "updatedAt": "2026-12-05T23:51:03.682Z",
   "mode": "rules",
   "resorts": {
+    "okhta-park": [
+      {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "okhta-slopes-partial"
+        ],
+        "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
+        "expiresAt": "2026-12-06T20:59:59.999Z"
+      }
+    ],
+    "tuutari-park": [
+      {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "tuutari-lifts-partial"
+        ],
+        "sourceUrl": "https://www.2-park.ru/prices/lift/",
+        "expiresAt": "2026-12-06T20:59:59.999Z"
+      }
+    ],
     "zolotaya-dolina": [
       {
         "id": "restriction.partial",
@@ -26,6 +52,30 @@
           "lazurnye-season-closed"
         ],
         "sourceUrl": "https://lazoorsnow.ru/",
+        "expiresAt": "2026-12-06T20:59:59.999Z"
+      }
+    ],
+    "jib-palace": [
+      {
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
+        "severity": "warn",
+        "sourceItemIds": [
+          "jib-palace-off-season"
+        ],
+        "sourceUrl": "https://t.me/jibpalas/113",
+        "expiresAt": "2026-12-06T20:59:59.999Z"
+      },
+      {
+        "id": "brushes.closed",
+        "kind": "status",
+        "label": "Щётки закрыты",
+        "severity": "warn",
+        "sourceItemIds": [
+          "jib-palace-off-season"
+        ],
+        "sourceUrl": "https://t.me/jibpalas/113",
         "expiresAt": "2026-12-06T20:59:59.999Z"
       }
     ],
