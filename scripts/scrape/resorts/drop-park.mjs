@@ -10,10 +10,7 @@ import {
   parsePrice,
   priceSnapshot,
 } from '../lib/parse.mjs'
-import {
-  appendHoursExtraNote,
-  detectDropParkSlopeStatus,
-} from '../lib/slope-status.mjs'
+import { detectDropParkSlopeStatus } from '../lib/slope-status.mjs'
 import { fetchTelegramChannelDeep } from '../lib/telegram.mjs'
 
 export const DROP_PAGE_URL = 'https://drop-park.ru/snow-park'
@@ -511,7 +508,7 @@ export async function scrapeDropPark() {
       { pageUrl: PAGE_URL, tgUrl: TG_URL, pageFetched: true, tgFetched },
     )
     const slopeStatus = detectDropParkSlopeStatus(html, tgHtml)
-    const hoursSummary = appendHoursExtraNote(parsed.hours.summary, slopeStatus.note)
+    // Щётки / Джиб Палас — отдельный курорт jib-palace; alpine Drop не пишет brushesOpen.
 
     return {
       resortId,
@@ -528,13 +525,11 @@ export async function scrapeDropPark() {
       hours: hoursSnapshot({
         resortId,
         sourceUrl: PAGE_URL,
-        summary: hoursSummary,
+        summary: parsed.hours.summary,
         periods: parsed.hours.periods,
         status: parsed.hours.status,
         // Щётки ≠ alpine slopes — alpine badge stays closed while season finished / no alpine open.
         slopesOpen: slopeStatus.slopesOpen,
-        // Structured brush / Jib Palace flag for card/page «Щётки …» tags.
-        brushesOpen: slopeStatus.brushesOpen,
       }),
       webcamUrl: PAGE_URL,
       // rtsp.ru cams deleted / stream failed — avoid empty player boxes.

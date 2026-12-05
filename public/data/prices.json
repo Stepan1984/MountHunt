@@ -6025,6 +6025,27 @@
     "note": "Прайс сноупарка: ски-пасс (будни / выходные), инструктор, оборудование, сезонный абонемент"
   },
   {
+    "resortId": "jib-palace",
+    "scrapedAt": null,
+    "sourceUrl": "https://t.me/jibpalas",
+    "currency": "RUB",
+    "items": [
+      {
+        "title": "День в будни",
+        "price": 2000
+      },
+      {
+        "title": "День в выходной",
+        "price": 2600
+      },
+      {
+        "title": "Абонемент на 30 дней",
+        "price": 13000
+      }
+    ],
+    "status": "ok"
+  },
+  {
     "resortId": "putilovo-park",
     "scrapedAt": null,
     "sourceUrl": "https://sportpark.pro/snowrider",

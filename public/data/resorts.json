@@ -329,50 +329,36 @@
       "https://t.me/s/dropsnowpark"
     ],
     "webcam_embeds": [],
-    "features": [
-      {
-        "id": "summer-brushes",
-        "title": "Летние щётки",
-        "summary": "Щеточный спот «Джиб Палас» на территории Drop Park / KORBI: две линии шириной по 6 м — PRO с перилами и учебная с безопасной трубкой. Фигуры можно переставлять под свою тренировку.",
-        "season": "Лето / межсезонье",
-        "periods": [
-          {
-            "days": "Пн",
-            "open": "—",
-            "close": "техдень"
-          },
-          {
-            "days": "Вт–Вс",
-            "open": "11:00",
-            "close": "19:00"
-          }
-        ],
-        "prices": [
-          {
-            "title": "День в будни",
-            "price": 2000,
-            "unit": "день"
-          },
-          {
-            "title": "День в выходной",
-            "price": 2600,
-            "unit": "день"
-          },
-          {
-            "title": "Абонемент на 30 дней",
-            "price": 13000,
-            "unit": "30 дней"
-          }
-        ],
-        "sourceUrl": "https://t.me/dropsnowpark",
-        "sourceLabel": "Джиб Палас в Telegram"
-      }
-    ],
+    "features": [],
     "community_links": [
       "https://t.me/dropsnowpark"
     ],
     "phone": "+7 (981) 787-88-65",
     "email": "hello@mykorbi.ru"
+  },
+  {
+    "id": "jib-palace",
+    "name": "Джиб Палас",
+    "area": "ЛО, Всеволожский р-н, Куйвозовское СП (KORBI / Лемболово)",
+    "city_or_district": "Куйвозовское СП / Лемболово",
+    "lat": 60.398298,
+    "lon": 30.29769,
+    "website": "https://t.me/jibpalas",
+    "webcam_url": null,
+    "prices_format": "html",
+    "prices_url": "https://t.me/jibpalas",
+    "status": "active",
+    "notes": "Щёточный спот «Джиб Палас» на территории Drop Park / KORBI: две линии шириной по 6 м — PRO с перилами и учебная с безопасной трубкой. Фигуры можно переставлять под свою тренировку. Отдельный оператор; канал Telegram @jibpalas.",
+    "sources": [
+      "https://t.me/jibpalas",
+      "https://t.me/s/jibpalas"
+    ],
+    "webcam_embeds": [],
+    "features": [],
+    "community_links": [
+      "https://t.me/jibpalas"
+    ],
+    "phone": "+7 (981) 787-88-65"
   },
   {
     "id": "putilovo-park",

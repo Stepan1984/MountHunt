@@ -389,6 +389,15 @@ const CHECKERS = [
       return { items: ch.items, clearPrefixes: ch.clearPrefixes }
     },
   },
+  {
+    id: 'jib-palace',
+    async run() {
+      const src = channelSource('jib-palace')
+      if (!src) return []
+      const ch = await fetchResortChannelNews(src)
+      return { items: ch.items, clearPrefixes: ch.clearPrefixes }
+    },
+  },
 ]
 
 async function main() {
