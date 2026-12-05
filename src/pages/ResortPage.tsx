@@ -20,6 +20,7 @@ import {
   publicImportantBody,
   publicPriceNote,
   resortAddressQuery,
+  resortOpeningDayNote,
   scrapeStatusLabel,
   slopesBadgeLabel,
   yandexMapsUrl,
@@ -99,14 +100,20 @@ export function ResortPage({ data }: { data: SiteData }) {
   const newsHoursRaw = inactive ? null : cardNewsHoursText(hours)
   // A «Нет данных…» stub must not sit above real news hours, and an identical
   // news line must not repeat the main schedule.
+  // Opening-day note for the detail page (even when the card has no «Работает»).
+  const openingDayNote = !inactive
+    ? resortOpeningDayNote(resort.id, data.important)
+    : null
   const hoursLeadIsStub = Boolean(hoursLead && /^нет\s+данных(?:\s|$)/i.test(hoursLead))
-  const effectiveHoursLead = hoursLeadIsStub && newsHoursRaw ? null : hoursLead
+  // Suppress the stub when news hours or an opening-day note already inform the visitor.
+  const effectiveHoursLead =
+    hoursLeadIsStub && (newsHoursRaw || openingDayNote) ? null : hoursLead
   const newsHoursExtra =
     newsHoursRaw && newsHoursRaw !== effectiveHoursLead ? newsHoursRaw : null
   const hoursSummary = inactive
     ? null
     : (effectiveHoursLead ??
-      (hours?.periods?.length || newsHoursExtra ? null : 'Нет данных'))
+      (hours?.periods?.length || newsHoursExtra || openingDayNote ? null : 'Нет данных'))
   const hoursTableRows = inactive ? null : formatHoursTablePeriods(hours?.periods)
   const liveTags = !inactive ? liveCardTags(data.cardTags, resort.id, tagClock) : []
   const restrictionNotes = restrictionNoteRows(liveTags, data.important, resort.id)
@@ -234,6 +241,9 @@ export function ResortPage({ data }: { data: SiteData }) {
                 </ExternalLink>
               )}
             </div>
+            {openingDayNote ? (
+              <p className="detail-hours-extra">{openingDayNote}</p>
+            ) : null}
             {newsHoursExtra ? (
               <p className="detail-hours-extra">{newsHoursExtra}</p>
             ) : null}
