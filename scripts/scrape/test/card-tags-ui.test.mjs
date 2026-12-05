@@ -372,9 +372,14 @@ describe('card badge slots', () => {
   })
 })
 
-/** Free-text TG/VK openings → «Работает» only on the opening calendar day (MSK). */
-describe('opening day: free-text post → Работает only today (MSK)', () => {
+/**
+ * Free-text TG/VK openings → «Работает» once opening day ≤ today (MSK),
+ * and it stays until a newer closed / «временно не работает» signal wins.
+ * Page note «открытые dd.mm» is independent of the badge.
+ */
+describe('opening day: free-text post → Работает once opened (MSK)', () => {
   const hoursClosed = { scrapedAt: '2026-12-04T08:00:00Z', slopesOpen: false }
+  const DEC3_DAY = new Date('2026-12-03T12:00:00+03:00')
   const DEC4_DAY = new Date('2026-12-04T12:00:00+03:00')
   const DEC5_DAY = new Date('2026-12-05T12:00:00+03:00')
 
@@ -394,13 +399,19 @@ describe('opening day: free-text post → Работает only today (MSK)', ()
     assert.equal(resolveSlopesStatus(signals), 'Работает')
   })
 
-  it('Igora opening on the next day → no open from opening → status null', () => {
+  it('Igora opening after opening day still → Работает (stays open)', () => {
     const signals = collectSlopeSignals('igora', hoursClosed, [igoraOpening], DEC5_DAY)
+    assert.ok(signals.some((s) => s.open === true))
+    assert.equal(resolveSlopesStatus(signals), 'Работает')
+  })
+
+  it('Igora opening before opening day → no open from opening → status null', () => {
+    const signals = collectSlopeSignals('igora', hoursClosed, [igoraOpening], DEC3_DAY)
     assert.equal(signals.some((s) => s.open === true), false)
     assert.equal(resolveSlopesStatus(signals), null)
   })
 
-  it('Snezhny multi-day: first opening day 04.12; on 05.12 no Работает; page label открытые 04.12', () => {
+  it('Snezhny multi-day: first opening day 04.12; on 05.12 still Работает; page label открытые 04.12', () => {
     assert.equal(parseOpeningDayYmd(snezhnyOpening), '2026-12-04')
     assert.equal(openingDayLabel(snezhnyOpening), 'открытые 04.12')
     const signals = collectSlopeSignals(
@@ -409,11 +420,11 @@ describe('opening day: free-text post → Работает only today (MSK)', ()
       [snezhnyOpening],
       DEC5_DAY,
     )
-    assert.equal(resolveSlopesStatus(signals), null)
+    assert.equal(resolveSlopesStatus(signals), 'Работает')
     assert.equal(resortOpeningDayNote('snezhny', [snezhnyOpening]), 'открытые 04.12')
   })
 
-  it('weekday-only opening: Friday from Tuesday publishedAt → Работает on Friday only', () => {
+  it('weekday-only opening: Friday from Tuesday publishedAt → Работает from Friday onward', () => {
     const item = {
       id: 'weekday-open',
       resortId: 'test-resort',
@@ -432,12 +443,13 @@ describe('opening day: free-text post → Работает only today (MSK)', ()
     )
     assert.equal(
       resolveSlopesStatus(
-        collectSlopeSignals(
-          'test-resort',
-          hoursClosed,
-          [item],
-          new Date('2026-12-03T12:00:00+03:00'),
-        ),
+        collectSlopeSignals('test-resort', hoursClosed, [item], DEC5_DAY),
+      ),
+      'Работает',
+    )
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('test-resort', hoursClosed, [item], DEC3_DAY),
       ),
       null,
     )
@@ -500,6 +512,24 @@ describe('opening day: free-text post → Работает only today (MSK)', ()
         collectSlopeSignals('igora', hoursClosed, [vacancy], DEC4_DAY),
       ),
       null,
+    )
+  })
+
+  it('newer closed / «временно не работает» news hides Работает from an older opening', () => {
+    const closed = {
+      id: 'igora-tg-closed',
+      resortId: 'igora',
+      title: 'Склоны временно не работают',
+      body: 'Катание сегодня недоступно.',
+      severity: 'warn',
+      updatedAt: '2026-12-05T10:00:00Z',
+      publishedAt: '2026-12-05T10:00:00Z',
+    }
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('igora', hoursClosed, [igoraOpening, closed], DEC5_DAY),
+      ),
+      'Склоны закрыты',
     )
   })
 

@@ -91,9 +91,9 @@ const SLOPES_OPEN_IMPORTANT_IDS = new Set([
   'zoldol-season-open',
 ])
 
-/** News «склоны закрыты» (warn «Важное»); the newest signal wins over the scrape flag. */
+/** News «склоны закрыты» / «временно не работает» (warn «Важное»); newest signal wins. */
 const NEWS_SLOPES_CLOSED_RE =
-  /склон[а-я]*\s+закрыт|закрыт[а-я]*\s+склон|сезон\s+закрыт|закрыт[а-я]*\s+до\s+сезон|трасс[а-я]*.{0,20}закрыт/i
+  /склон[а-я]*\s+закрыт|закрыт[а-я]*\s+склон|сезон\s+закрыт|закрыт[а-я]*\s+до\s+сезон|трасс[а-я]*.{0,20}закрыт|временно\s+не\s+работа/i
 const NEWS_SLOPES_OPEN_RE = /склон[а-я]*\s+открыт|трасс[а-я]*\s+открыт|открыт[а-я]*\s+склон/i
 
 const MSK_TZ = 'Europe/Moscow'
@@ -403,8 +403,10 @@ export function resortOpeningDayNote(
 
 /**
  * Slope signals for one resort. Scrape «open», managed season-open ids, free-text
- * openings whose opening day is today (MSK), and warn closure news. A scrape
- * «closed» flag is not a closure and adds no signal.
+ * openings whose opening day is on or before today (MSK), and warn closure news.
+ * A scrape «closed» flag is not a closure and adds no signal. After an opening
+ * day has passed the resort stays «Работает» until a newer closed /
+ * «временно не работает» signal wins.
  */
 export function collectSlopeSignals(
   resortId: string,
@@ -436,9 +438,10 @@ export function collectSlopeSignals(
       closedTs = Math.max(closedTs, ts)
     }
     // Free-text openings only when scrape is not already open.
+    // Opening day ≤ today MSK → stay open until a newer closed signal wins.
     if (!scrapeAlreadyOpen && todayYmd) {
       const openYmd = parseOpeningDayYmd(item)
-      if (openYmd && openYmd === todayYmd) {
+      if (openYmd && openYmd <= todayYmd) {
         openTs = Math.max(openTs, ts)
       }
     }
