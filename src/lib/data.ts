@@ -1057,13 +1057,19 @@ export function resortOpeningDayNote(
   return resortOpeningDayNoteFromTags(resortId, important)
 }
 
-/** Resort has an in-page щётки / Jib Palace / подушка feature section. */
+const BRUSH_FEATURE_RE = /щ[её]тк|джиб|jib\s*palace|brushes|подушк|cushion/i
+
+/** Resort has щётки / Jib Palace / подушка (feature section or whole-resort notes). */
 export function resortHasBrushes(resort: Resort): boolean {
-  return (resort.features ?? []).some((f) =>
-    /щ[её]тк|джиб|jib\s*palace|brushes|подушк|cushion/i.test(
-      `${f.id} ${f.title} ${f.summary ?? ''}`,
-    ),
-  )
+  if (
+    (resort.features ?? []).some((f) =>
+      BRUSH_FEATURE_RE.test(`${f.id} ${f.title} ${f.summary ?? ''}`),
+    )
+  ) {
+    return true
+  }
+  // Progression Spot-style operators: no feature block, brush ops in notes/name.
+  return BRUSH_FEATURE_RE.test(`${resort.id} ${resort.name} ${resort.notes ?? ''}`)
 }
 
 /**

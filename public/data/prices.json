@@ -3409,9 +3409,30 @@
     "scrapedAt": null,
     "sourceUrl": "https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/",
     "currency": "RUB",
-    "items": [],
-    "status": "pending",
-    "note": "Цены пока не собраны — смотрите на официальном сайте курорта"
+    "items": [
+      {
+        "title": "Разовое пользование",
+        "price": 500
+      },
+      {
+        "title": "1 час",
+        "price": 1950
+      },
+      {
+        "title": "2 часа",
+        "price": 2400
+      },
+      {
+        "title": "3 часа",
+        "price": 2800
+      },
+      {
+        "title": "1 день",
+        "price": 4750
+      }
+    ],
+    "status": "ok",
+    "note": "Перед катанием нужна проверка инвентаря у сотрудника (справа от основных касс, ближе к 5-й трассе) и соглашение о правилах. Острые или повреждённые канты могут порвать подушку."
   },
   {
     "resortId": "zolotaya-dolina",

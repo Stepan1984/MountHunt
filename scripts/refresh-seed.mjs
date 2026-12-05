@@ -51,11 +51,43 @@ writeFileSync(seedPath, `${JSON.stringify(resorts, null, 2)}\n`)
 
 const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 
+/** Static hours for Progression Spot (no dedicated scraper yet). */
+const PROGRESSION_SPOT_HOURS = Object.freeze({
+  scrapedAt: null,
+  sourceUrl: 'https://taplink.cc/progression_spot',
+  summary: 'пн–вт: выходной\nср–вс: 10:45–20:45',
+  periods: Object.freeze([
+    Object.freeze({ days: 'пн–вт', open: '', close: '' }),
+    Object.freeze({ days: 'ср–вс', open: '10:45', close: '20:45' }),
+  ]),
+  status: 'ok',
+})
+
+/** Static prices for Progression Spot; note shows under the Цены table. */
+const PROGRESSION_SPOT_PRICES = Object.freeze({
+  scrapedAt: null,
+  sourceUrl: 'https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/',
+  currency: 'RUB',
+  items: Object.freeze([
+    Object.freeze({ title: 'Разовое пользование', price: 500 }),
+    Object.freeze({ title: '1 час', price: 1950 }),
+    Object.freeze({ title: '2 часа', price: 2400 }),
+    Object.freeze({ title: '3 часа', price: 2800 }),
+    Object.freeze({ title: '1 день', price: 4750 }),
+  ]),
+  status: 'ok',
+  note: 'Перед катанием нужна проверка инвентаря у сотрудника (справа от основных касс, ближе к 5-й трассе) и соглашение о правилах. Острые или повреждённые канты могут порвать подушку.',
+})
+
 function ensureHours() {
   const path = join(outDir, 'hours.json')
   const existing = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : []
   const byId = new Map(existing.map((h) => [h.resortId, h]))
   const next = resorts.map((r) => {
+    // No dedicated scraper yet — keep seed hours for the card + «Часы» block.
+    if (r.id === 'progression-spot') {
+      return { resortId: r.id, ...PROGRESSION_SPOT_HOURS, periods: [...PROGRESSION_SPOT_HOURS.periods] }
+    }
     const prev = byId.get(r.id)
     if (prev) {
       let summary = prev.summary
@@ -113,6 +145,14 @@ function ensurePrices() {
         items: [],
         status: 'unavailable',
         note: 'Цены на странице не публикуем — бронирование и оплата по ссылке на сайте курорта',
+      }
+    }
+    // No dedicated scraper yet — keep seed prices for the «Цены» block.
+    if (r.id === 'progression-spot') {
+      return {
+        resortId: r.id,
+        ...PROGRESSION_SPOT_PRICES,
+        items: PROGRESSION_SPOT_PRICES.items.map((item) => ({ ...item })),
       }
     }
     const prev = byId.get(r.id)
