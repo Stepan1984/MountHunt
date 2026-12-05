@@ -49,17 +49,11 @@ describe('Progression Spot layout (MH-417)', () => {
     assert.ok(titles.some((t) => /1\s*час/i.test(t)))
     assert.ok(titles.some((t) => /1\s*день/i.test(t)))
     for (const item of spotPrices.items) {
-      const unit = (item.unit || '').trim()
-      if (!unit) continue
-      // «1 час · час», «2 часа · 2 часа» — запрещены.
-      assert.notEqual(
-        item.title.trim().toLowerCase(),
-        unit.toLowerCase(),
-        `title duplicates unit: ${item.title} · ${unit}`,
-      )
-      assert.ok(
-        !new RegExp(`(?:^|\\s)${unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i').test(item.title.trim()),
-        `title ends with unit word: ${item.title} · ${unit}`,
+      // No « · unit» suffix at all for this resort (avoids «Разовое · раз», «1 час · час»).
+      assert.equal(
+        item.unit == null || String(item.unit).trim() === '',
+        true,
+        `unexpected unit on ${item.title}: ${item.unit}`,
       )
     }
   })

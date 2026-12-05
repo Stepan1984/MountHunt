@@ -69,7 +69,7 @@ const PROGRESSION_SPOT_PRICES = Object.freeze({
   sourceUrl: 'https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/',
   currency: 'RUB',
   items: Object.freeze([
-    Object.freeze({ title: 'Разовое пользование', price: 500, unit: 'раз' }),
+    Object.freeze({ title: 'Разовое пользование', price: 500 }),
     Object.freeze({ title: '1 час', price: 1950 }),
     Object.freeze({ title: '2 часа', price: 2400 }),
     Object.freeze({ title: '3 часа', price: 2800 }),
