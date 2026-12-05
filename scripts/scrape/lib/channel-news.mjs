@@ -117,6 +117,13 @@ export const RESORT_CHANNEL_SOURCES = Object.freeze([
     skipTelegram: true,
     idPrefix: 'putilovo',
   },
+  {
+    resortId: 'progression-spot',
+    name: 'Progression Spot',
+    telegram: null,
+    vk: 'progression_spot',
+    idPrefix: 'progression',
+  },
 ])
 
 /**
@@ -169,8 +176,11 @@ export function resortChannelPostRelevant(text) {
     /подъ[её]мник\w*.{0,40}(?:закрыт|открыт|не\s+работает|работает)|(?:закрыт|открыт|не\s+работает)\w*.{0,40}подъ[её]мник|канат\w*.{0,30}(?:открыт|закрыт|работает)/i.test(
       t,
     )
-  // Drop Park / snowpark: Jib Palace & brushes ops (alpine filter misses these).
-  const jibOrBrushes = /джиб\s*палас|jib\s*palace|щ[её]точн\w*\s+спот|щ[её]тки/i.test(t)
+  // Drop Park / Progression Spot: Jib Palace, brushes, cushion/airbag ops.
+  const jibOrBrushes =
+    /джиб\s*палас|jib\s*palace|щ[её]точн\w*\s+спот|щ[её]тки|подушк|airbag|progression\s*spot/i.test(
+      t,
+    )
   const snowparkOps =
     jibOrBrushes &&
     /(?:не\s+работает|открыт|закрыт|работает|график|режим|техническ|жд[её]м\s+вас|временн\w+\s+график)/i.test(

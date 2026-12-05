@@ -13,10 +13,7 @@ import {
   priceSnapshot,
 } from '../lib/parse.mjs'
 import { isSeasonOpeningAnnouncement } from '../lib/season-opening.mjs'
-import {
-  appendHoursExtraNote,
-  detectKrasnoeSlopeStatus,
-} from '../lib/slope-status.mjs'
+import { detectKrasnoeSlopeStatus } from '../lib/slope-status.mjs'
 
 const PAGE_URL = 'https://krasnoeozero.ru/winter/skipass-and-lifts'
 const CSV_URL =
@@ -190,7 +187,7 @@ export function parseHoursFromCsv(csv) {
   }
   const important = detectKrasnoeImportantFromFlags(pack, HOURS_PAGE_URL)
   const slopeStatus = detectKrasnoeSlopeStatus(pack, { header, rows, dateCol })
-  summary = appendHoursExtraNote(summary, slopeStatus.note)
+  // Ignore slopeStatus.note / brushesOpen: cushion ops belong to Progression Spot.
 
   return {
     hours: hoursSnapshot({
@@ -200,10 +197,6 @@ export function parseHoursFromCsv(csv) {
       periods,
       status: bits.length || closedUntilSeason ? 'ok' : 'partial',
       slopesOpen: slopeStatus.slopesOpen,
-      // Щётки / подушка from CSV when present; omit when unknown.
-      ...(slopeStatus.brushesOpen === true || slopeStatus.brushesOpen === false
-        ? { brushesOpen: slopeStatus.brushesOpen }
-        : {}),
     }),
     important,
   }

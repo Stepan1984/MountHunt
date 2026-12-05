@@ -3405,6 +3405,15 @@
     "status": "ok"
   },
   {
+    "resortId": "progression-spot",
+    "scrapedAt": null,
+    "sourceUrl": "https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/",
+    "currency": "RUB",
+    "items": [],
+    "status": "pending",
+    "note": "Цены пока не собраны — смотрите на официальном сайте курорта"
+  },
+  {
     "resortId": "zolotaya-dolina",
     "scrapedAt": "2026-12-05T15:59:08Z",
     "sourceUrl": "https://zoldol.ru/price-winter",

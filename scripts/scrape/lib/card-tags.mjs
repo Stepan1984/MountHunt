@@ -129,11 +129,11 @@ const NO_TAG_RE = /приглашаем\s+в\s+команду|ваканси|р�
 
 const UNTIL_SEASON_RE =
   /закрыт[а-я]*.{0,40}до\s+сезон|до\s+сезон[а-я]*.{0,20}закрыт|сезон\s+закрыт|склон[а-я]*.{0,30}закрыт[а-я]*\s+до\s+сезон/
-const BRUSH_RE = /щетк|джиб[\s-]*палас|jib\s*palace/
+const BRUSH_RE = /щетк|джиб[\s-]*палас|jib\s*palace|подушк|airbag/
 const BRUSH_CLOSED_RE =
-  /(?:джиб[\s-]*палас|jib\s*palace|щетк\w*)[^.!?\n]{0,40}(?:не\s+работа|закрыт)|не\s+работа[^.!?\n]{0,40}(?:джиб[\s-]*палас|jib\s*palace|щетк)/
+  /(?:джиб[\s-]*палас|jib\s*palace|щетк\w*|подушк\w*|airbag)[^.!?\n]{0,40}(?:не\s+работа|закрыт)|не\s+работа[^.!?\n]{0,40}(?:джиб[\s-]*палас|jib\s*palace|щетк|подушк|airbag)/
 const BRUSH_OPEN_RE =
-  /(?:открыл\w*|открыт\w*)[^.!?\n]{0,40}(?:джиб|щетк)|(?:джиб|щетк)\w*[^.!?\n]{0,40}(?:работа|открыт|открыл)/
+  /(?:открыл\w*|открыт\w*)[^.!?\n]{0,40}(?:джиб|щетк|подушк|airbag)|(?:джиб|щетк|подушк|airbag)\w*[^.!?\n]{0,40}(?:работа|открыт|открыл)/
 const LIFT_CLOSED_RE =
   /подъемник[а-я]*(?:\s*№?\s*\d+)?\s*(?:закрыт|не\s+работа)|(?:кресел|ленточн|бугельн)[а-я]*\s+подъемник[а-я]*\s*(?:закрыт|не\s+работа)/
 const WEATHER_RE =
@@ -429,7 +429,9 @@ export function classifyItem(item, resortId) {
  */
 export function resortHasBrushes(resort) {
   return (resort?.features ?? []).some((f) =>
-    /щ[её]тк|джиб|jib\s*palace|brushes/i.test(`${f?.id ?? ''} ${f?.title ?? ''} ${f?.summary ?? ''}`),
+    /щ[её]тк|джиб|jib\s*palace|brushes|подушк|cushion/i.test(
+      `${f?.id ?? ''} ${f?.title ?? ''} ${f?.summary ?? ''}`,
+    ),
   )
 }
 

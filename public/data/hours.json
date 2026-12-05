@@ -22,7 +22,7 @@
   {
     "resortId": "igora",
     "scrapedAt": "2026-12-02T03:50:24Z",
-    "sourceUrl": "https://igora.ru/en/working-hours/",
+    "sourceUrl": "https://igora.ru/working-hours/",
     "summary": "пн–пт: 11:00–22:00\nсб: 10:00–23:00\nвс: 10:00–21:00",
     "periods": [
       {
@@ -99,6 +99,14 @@
     ],
     "newsSummary": "05.12: 10:00–20:45",
     "newsSourceUrl": "https://t.me/redlakeclub/1887"
+  },
+  {
+    "resortId": "progression-spot",
+    "scrapedAt": null,
+    "sourceUrl": "https://taplink.cc/progression_spot",
+    "summary": "Часы работы появятся после ежедневного обновления данных",
+    "periods": [],
+    "status": "pending"
   },
   {
     "resortId": "zolotaya-dolina",

@@ -1057,10 +1057,12 @@ export function resortOpeningDayNote(
   return resortOpeningDayNoteFromTags(resortId, important)
 }
 
-/** Resort has an in-page щётки / Jib Palace feature section. */
+/** Resort has an in-page щётки / Jib Palace / подушка feature section. */
 export function resortHasBrushes(resort: Resort): boolean {
   return (resort.features ?? []).some((f) =>
-    /щ[её]тк|джиб|jib\s*palace|brushes/i.test(`${f.id} ${f.title} ${f.summary ?? ''}`),
+    /щ[её]тк|джиб|jib\s*palace|brushes|подушк|cushion/i.test(
+      `${f.id} ${f.title} ${f.summary ?? ''}`,
+    ),
   )
 }
 
@@ -1072,21 +1074,26 @@ function brushesOpenFromText(text: string): boolean | null {
   const t = text.replace(/\s+/g, ' ').trim()
   if (!t) return null
   const aboutBrushes =
-    /щ[её]тк/i.test(t) || /джиб\s*палас/i.test(t) || /jib\s*palace/i.test(t)
+    /щ[её]тк/i.test(t) ||
+    /джиб\s*палас/i.test(t) ||
+    /jib\s*palace/i.test(t) ||
+    /подушк/i.test(t) ||
+    /airbag/i.test(t)
   if (!aboutBrushes) return null
   // Explicit closed / day-off for the brush spot.
   if (
-    /(?:джиб\s*палас|jib\s*palace|щ[её]тк\w*)[^.!?\n]{0,40}не\s+работа/i.test(t) ||
-    /не\s+работа[^.!?\n]{0,40}(?:джиб\s*палас|jib\s*palace|щ[её]тк)/i.test(t) ||
-    /(?:джиб\s*палас|jib\s*palace|щ[её]тк\w*)[^.!?\n]{0,40}закрыт/i.test(t)
+    /(?:джиб\s*палас|jib\s*palace|щ[её]тк\w*|подушк\w*|airbag)[^.!?\n]{0,40}не\s+работа/i.test(t) ||
+    /не\s+работа[^.!?\n]{0,40}(?:джиб\s*палас|jib\s*palace|щ[её]тк|подушк|airbag)/i.test(t) ||
+    /(?:джиб\s*палас|jib\s*palace|щ[её]тк\w*|подушк\w*|airbag)[^.!?\n]{0,40}закрыт/i.test(t)
   ) {
     return false
   }
   if (
     /щ[её]тк\w*[^.!?\n]{0,40}работа/i.test(t) ||
     /работа[^.!?\n]{0,40}щ[её]тк/i.test(t) ||
-    /(?:джиб\s*палас|jib\s*palace)[^.!?\n]{0,40}(?:открыл|работа|ждём)/i.test(t) ||
-    /открыл[аи]?[^.!?\n]{0,40}(?:джиб|щ[её]тк)/i.test(t)
+    /(?:джиб\s*палас|jib\s*palace|подушк|airbag)[^.!?\n]{0,40}(?:открыл|работа|ждём)/i.test(t) ||
+    /открыл[аи]?[^.!?\n]{0,40}(?:джиб|щ[её]тк|подушк|airbag)/i.test(t) ||
+    /подушк\w*[^.!?\n]{0,40}(?:открыт|работа)/i.test(t)
   ) {
     return true
   }

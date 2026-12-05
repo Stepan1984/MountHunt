@@ -22,7 +22,6 @@
     ],
     "prices_url": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "webcam_embeds": [
-      "https://hlsrtsp-ohtapark.cdnvideo.ru/ohtapark-rtsp/uchebniy_sklon/playlist.m3u8",
       "https://hlsrtsp-ohtapark.cdnvideo.ru/ohtapark-rtsp/69kp2pvk06/playlist.m3u8",
       "https://hlsrtsp-ohtapark.cdnvideo.ru/ohtapark-rtsp/7trzptz2/playlist.m3u8",
       "https://hlsrtsp-ohtapark.cdnvideo.ru/ohtapark-rtsp/130_art_10_katok/playlist.m3u8",
@@ -58,8 +57,7 @@
       "https://igora.ru/price/",
       "https://igora.ru/working-hours/",
       "https://igora.ru/slopes/",
-      "https://igora.ru/news/",
-      "https://igora.ru/en/working-hours/"
+      "https://igora.ru/news/"
     ],
     "prices_url": "https://igora.ru/price/",
     "webcam_embeds": [],
@@ -117,17 +115,41 @@
       "https://krasnoeozero.ru/",
       "https://krasnoeozero.ru/cam/",
       "https://krasnoeozero.ru/grafik/",
-      "https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/",
-      "https://taplink.cc/progression_spot",
       "https://krasnoeozero.ru/events/news/",
       "https://t.me/s/redlakeclub"
+    ],
+    "webcam_embeds": [],
+    "features": [],
+    "community_links": [
+      "https://vk.com/redlakeclub",
+      "https://t.me/redlakeclub"
+    ],
+    "phone": "+7 (812) 441-29-42",
+    "email": "admin@krasnoeozero.ru"
+  },
+  {
+    "id": "progression-spot",
+    "name": "Progression Spot",
+    "area": "ЛО, Приозерский р-н, пос. Коробицыно (Красное озеро, трасса №9)",
+    "city_or_district": "Коробицыно",
+    "lat": 60.5344,
+    "lon": 29.7386,
+    "website": "https://taplink.cc/progression_spot",
+    "prices_format": "html",
+    "prices_url": "https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/",
+    "status": "active",
+    "notes": "Щётки и наклонная прыжковая подушка на трассе №9 курорта Красное озеро; отдельный оператор Progression Spot.",
+    "sources": [
+      "https://vk.com/progression_spot",
+      "https://taplink.cc/progression_spot",
+      "https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/"
     ],
     "webcam_embeds": [],
     "features": [
       {
         "id": "brushes-cushion",
         "title": "Щётки и прыжковая подушка",
-        "summary": "Круглогодичный спот для фристайла: щётки и наклонная прыжковая подушка на трассе №9.",
+        "summary": "Круглогодичный спот для фристайла: щётки и наклонная прыжковая подушка на трассе №9 Красного озера.",
         "season": "Круглый год",
         "periods": [
           {
@@ -171,15 +193,13 @@
         "sourceUrl": "https://krasnoeozero.ru/winter/winter-activities/naduvnoe-prizemlenie/",
         "sourceLabel": "О подушке на сайте",
         "phone": "+7 (916) 232-22-16",
-        "note": "Перед катанием нужна проверка инвентаря у сотрудника (справа от основных касс, ближе к 5-й трассе) и соглашение о правилах. Острые или повреждённые канты могут порвать подушку. Цены — сезон 2025–2026; ски-пасс отдельно."
+        "note": "Перед катанием нужна проверка инвентаря у сотрудника (справа от основных касс, ближе к 5-й трассе) и соглашение о правилах. Острые или повреждённые канты могут порвать подушку. Цены — сезон 2025–2026; ски-пасс Красного озера отдельно."
       }
     ],
     "community_links": [
-      "https://vk.com/redlakeclub",
-      "https://t.me/redlakeclub"
+      "https://vk.com/progression_spot"
     ],
-    "phone": "+7 (812) 441-29-42",
-    "email": "admin@krasnoeozero.ru"
+    "phone": "+7 (916) 232-22-16"
   },
   {
     "id": "zolotaya-dolina",
