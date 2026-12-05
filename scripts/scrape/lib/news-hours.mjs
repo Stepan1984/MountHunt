@@ -127,6 +127,43 @@ function ddmm(day, month) {
   return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`
 }
 
+/**
+ * Day-specific schedule lines like «4 декабря, пятница — 12:00–22:00».
+ * Used for opening-weekend posts that list several calendar days with clocks.
+ * @param {string} text
+ * @returns {{ days: string, open: string, close: string }[]}
+ */
+export function extractDatedDayPeriodsFromNewsText(text) {
+  const t = cleanText(text)
+  if (!t) return []
+
+  const weekday =
+    '(?:понедельник|вторник|среда|четверг|пятница|суббота|воскресенье|пн|вт|ср|чт|пт|сб|вс)'
+  const re = new RegExp(
+    `(\\d{1,2})(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
+      `(?:\\s*,\\s*${weekday})?` +
+      `\\s*[—–\\-:]\\s*` +
+      `(\\d{1,2})[.:](\\d{2})\\s*(?:[-–—]|до)\\s*(\\d{1,2})[.:](\\d{2})`,
+    'gi',
+  )
+
+  /** @type {{ days: string, open: string, close: string }[]} */
+  const periods = []
+  const seen = new Set()
+  let m
+  while ((m = re.exec(t))) {
+    if (isAmenityAdjacent(t, m.index)) continue
+    const days = ddmm(m[1], RU_MONTHS[m[2].toLowerCase()])
+    const clock = normClock(m[3], m[4], m[5], m[6])
+    if (!days || !clock) continue
+    const key = `${days}|${clock.open}|${clock.close}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    periods.push({ days, open: clock.open, close: clock.close })
+  }
+  return periods
+}
+
 /** Calendar day (дд.мм) of the news post in Moscow time. */
 function publishedDdmm(publishedAt) {
   const base = Date.parse(publishedAt || '')
@@ -349,13 +386,30 @@ export function parseHoursFromImportantItem(item, opts = {}) {
   if (publishedAt && !isFreshPublishedAt(publishedAt, maxAge, nowMs)) return null
   // Managed chrome / undated items: require a parseable clock but allow without date.
 
+  // Prefer per-day lines («4 декабря — 12:00–22:00») so a weekend opening
+  // post does not collapse to the first day and expire early.
+  const datedPeriods = extractDatedDayPeriodsFromNewsText(text).filter(
+    (p) => !newsHoursDayIsPast(p.days, publishedAt, nowMs),
+  )
+  if (datedPeriods.length) {
+    const summary = datedPeriods
+      .map((p) => `${p.days}: ${p.open}–${p.close}`)
+      .join('\n')
+    return {
+      summary,
+      periods: datedPeriods,
+      sourceUrl: item.sourceUrl || null,
+      publishedAt,
+    }
+  }
+
   const clock = extractOperatingClockFromNewsText(text)
   if (!clock) return null
 
   const days = extractNewsHoursDaysLabel(text, publishedAt)
   // No date in text and no publication date → no honest label to show.
   if (!days) return null
-  if (newsHoursDayIsPast(days, publishedAt, opts.nowMs)) return null
+  if (newsHoursDayIsPast(days, publishedAt, nowMs)) return null
 
   const summary = `${days}: ${clock.open}–${clock.close}`
   return {

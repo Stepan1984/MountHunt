@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import {
   collectNewsHoursByResort,
   enrichHoursFromImportant,
+  extractDatedDayPeriodsFromNewsText,
   extractOperatingClockFromNewsText,
   extractNewsHoursDaysLabel,
   isLegacyNewsWipedSnapshot,
@@ -15,6 +16,9 @@ import {
 } from '../lib/news-hours.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
+const snezhnyOpening = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures/snezhny-tg-2467-opening.json'), 'utf8'),
+)
 
 describe('news → hours extractors', () => {
   it('parses Krasnoe TG slope schedule clocks', () => {
@@ -132,6 +136,74 @@ describe('news → hours extractors', () => {
       newsHoursDayIsPast('31.04', '2026-12-01T10:00:00Z', Date.parse('2026-04-01T10:00:00Z')),
       false,
     )
+  })
+})
+
+describe('Snezhny multi-day opening hours (TG 2467)', () => {
+  const text = `${snezhnyOpening.title}\n${snezhnyOpening.body}`
+
+  it('extracts each dated day+clock line, not only the first', () => {
+    assert.deepEqual(extractDatedDayPeriodsFromNewsText(text), [
+      { days: '04.12', open: '12:00', close: '22:00' },
+      { days: '05.12', open: '9:00', close: '23:00' },
+      { days: '06.12', open: '9:00', close: '21:00' },
+    ])
+  })
+
+  it('keeps all three periods while the opening weekend is ahead', () => {
+    const pack = parseHoursFromImportantItem(snezhnyOpening, {
+      nowMs: Date.parse('2026-12-04T10:00:00Z'),
+    })
+    assert.ok(pack)
+    assert.deepEqual(pack.periods, [
+      { days: '04.12', open: '12:00', close: '22:00' },
+      { days: '05.12', open: '9:00', close: '23:00' },
+      { days: '06.12', open: '9:00', close: '21:00' },
+    ])
+    assert.match(pack.summary, /04\.12:\s*12:00–22:00/)
+    assert.match(pack.summary, /05\.12:\s*9:00–23:00/)
+    assert.match(pack.summary, /06\.12:\s*9:00–21:00/)
+  })
+
+  it('drops only past days so 5–6 Dec still overlay on 5 Dec', () => {
+    const pack = parseHoursFromImportantItem(snezhnyOpening, {
+      nowMs: Date.parse('2026-12-05T14:00:00Z'),
+    })
+    assert.ok(pack, 'must not discard the whole post when only 04.12 is past')
+    assert.deepEqual(pack.periods, [
+      { days: '05.12', open: '9:00', close: '23:00' },
+      { days: '06.12', open: '9:00', close: '21:00' },
+    ])
+    assert.doesNotMatch(pack.summary, /04\.12/)
+  })
+
+  it('enriches snezhny hours as additive news overlay (no «из новости»)', () => {
+    const prev = [
+      {
+        resortId: 'snezhny',
+        scrapedAt: '2026-12-05T01:30:27Z',
+        sourceUrl: 'https://snegny.ru/',
+        summary: 'Нет данных о режиме склонов',
+        periods: [],
+        status: 'partial',
+        slopesOpen: false,
+      },
+    ]
+    const next = enrichHoursFromImportant(prev, [snezhnyOpening], {
+      nowMs: Date.parse('2026-12-05T14:00:00Z'),
+    })
+    const h = next.find((x) => x.resortId === 'snezhny')
+    assert.ok(h)
+    assert.equal(h.hoursNote, undefined)
+    assert.equal(h.summary, 'Нет данных о режиме склонов')
+    assert.deepEqual(h.periods, [])
+    assert.equal(h.sourceUrl, 'https://snegny.ru/')
+    assert.deepEqual(h.newsPeriods, [
+      { days: '05.12', open: '9:00', close: '23:00' },
+      { days: '06.12', open: '9:00', close: '21:00' },
+    ])
+    assert.ok(h.newsSummary)
+    assert.doesNotMatch(h.newsSummary, /из новости|по новости/i)
   })
 })
 
