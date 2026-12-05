@@ -91,13 +91,13 @@
     "slopesOpen": true,
     "newsPeriods": [
       {
-        "days": "30.11–06.12",
-        "open": "11:00",
-        "close": "17:45"
+        "days": "05.12",
+        "open": "10:00",
+        "close": "20:45"
       }
     ],
-    "newsSummary": "30.11–06.12: 11:00–17:45",
-    "newsSourceUrl": "https://t.me/redlakeclub/1872"
+    "newsSummary": "05.12: 10:00–20:45",
+    "newsSourceUrl": "https://t.me/redlakeclub/1887"
   },
   {
     "resortId": "zolotaya-dolina",
