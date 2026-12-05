@@ -19,6 +19,8 @@ import {
   isNamedFacilityPeriod,
   reformatCardHoursSummaryText,
   stripWeekdayAbbrDots,
+  hoursLeadText,
+  stripPeriodScheduleFromLead,
   trimFacilityHoursLead,
 } from '../lib/card-hours-format.mjs'
 
@@ -381,6 +383,30 @@ describe('card hours UI helpers', () => {
         { days: 'сб–вс', open: '9:00', close: '22:30' },
       ]),
       'пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30',
+    )
+  })
+
+  it('detail lead drops session windows already shown in the table (Крестовский)', () => {
+    const periods = [
+      { days: 'ежедневно', open: '10:00', close: '13:00' },
+      { days: 'ежедневно', open: '14:00', close: '17:00' },
+      { days: 'ежедневно', open: '18:00', close: '21:00' },
+    ]
+    const mixed =
+      'Сезон: 9 февраля — 25 марта · сейчас закрыто. ежедневно: 10:00–13:00, 14:00–17:00, 18:00–21:00'
+    assert.equal(
+      stripPeriodScheduleFromLead(mixed, periods),
+      'Сезон: 9 февраля — 25 марта · сейчас закрыто',
+    )
+    assert.equal(hoursLeadText(mixed, periods), 'Сезон: 9 февраля — 25 марта · сейчас закрыто')
+    assert.equal(
+      hoursLeadText('ежедневно: 10:00–13:00, 14:00–17:00, 18:00–21:00', periods),
+      null,
+    )
+    // Unique note without table times stays.
+    assert.equal(
+      hoursLeadText('Сезон: 9 февраля — 25 марта · сейчас закрыто', periods),
+      'Сезон: 9 февраля — 25 марта · сейчас закрыто',
     )
   })
 

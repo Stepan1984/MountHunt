@@ -90,10 +90,11 @@ export function resolveKrestovskyHours(siteHtml, tgHtml) {
   const hoursPack = parseKrestovskyHoursFromHtml(siteHtml)
   if (offSeason) {
     const seasonLabel = season?.summary || 'по сайту'
+    // Session windows live in periods / the detail table — do not repeat them in summary.
     const closedLead = `Сезон: ${seasonLabel} · сейчас закрыто`
     if (hoursPack?.periods?.length) {
       return {
-        summary: `${closedLead}. ${hoursPack.summary}`,
+        summary: closedLead,
         periods: hoursPack.periods.map((p) => ({ ...p })),
         status: 'ok',
         slopesOpen: false,
