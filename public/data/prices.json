@@ -1,7 +1,7 @@
 [
   {
     "resortId": "okhta-park",
-    "scrapedAt": "2026-12-05T16:00:27Z",
+    "scrapedAt": "2026-12-06T16:01:57Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "currency": "RUB",
     "items": [
@@ -2929,7 +2929,7 @@
   },
   {
     "resortId": "krasnoe-ozero",
-    "scrapedAt": "2026-12-05T15:59:51Z",
+    "scrapedAt": "2026-12-06T16:01:21Z",
     "sourceUrl": "https://krasnoeozero.ru/winter/skipass-and-lifts",
     "currency": "RUB",
     "items": [
@@ -3436,7 +3436,7 @@
   },
   {
     "resortId": "zolotaya-dolina",
-    "scrapedAt": "2026-12-05T15:59:08Z",
+    "scrapedAt": "2026-12-06T16:00:41Z",
     "sourceUrl": "https://zoldol.ru/price-winter",
     "currency": "RUB",
     "items": [
@@ -3883,7 +3883,7 @@
   },
   {
     "resortId": "snezhny",
-    "scrapedAt": "2026-12-05T16:00:02Z",
+    "scrapedAt": "2026-12-06T16:01:31Z",
     "sourceUrl": "https://snegny.ru/ски-пассы/",
     "currency": "RUB",
     "items": [
@@ -4462,7 +4462,7 @@
   },
   {
     "resortId": "severny-sklon",
-    "scrapedAt": "2026-12-06T00:44:00Z",
+    "scrapedAt": "2026-12-06T16:04:16Z",
     "sourceUrl": "https://static.tildacdn.com/tila6134-3332-4039-b063-303934313932/IMG_5281.jpg",
     "currency": "RUB",
     "items": [
@@ -4569,102 +4569,6 @@
       {
         "title": "Магнитная карта",
         "price": 200,
-        "rawText": "200"
-      },
-      {
-        "title": "Горнолыжный комплект · Первый час (Будни)",
-        "price": 1500,
-        "unit": "час",
-        "rawText": "1500"
-      },
-      {
-        "title": "Горнолыжный комплект · Первый час (Выходные и праздничные дни)",
-        "price": 2000,
-        "unit": "час",
-        "rawText": "2000"
-      },
-      {
-        "title": "Горнолыжный комплект · Каждый следующий час (Будни)",
-        "price": 500,
-        "unit": "час",
-        "rawText": "500"
-      },
-      {
-        "title": "Горнолыжный комплект · Каждый следующий час (Выходные и праздничные дни)",
-        "price": 700,
-        "unit": "час",
-        "rawText": "700"
-      },
-      {
-        "title": "Горные лыжи · Первый час (Будни)",
-        "price": 1000,
-        "unit": "час",
-        "rawText": "1000"
-      },
-      {
-        "title": "Горные лыжи · Первый час (Выходные и праздничные дни)",
-        "price": 1500,
-        "unit": "час",
-        "rawText": "1500"
-      },
-      {
-        "title": "Горные лыжи · Каждый следующий час (Будни)",
-        "price": 300,
-        "unit": "час",
-        "rawText": "300"
-      },
-      {
-        "title": "Горные лыжи · Каждый следующий час (Выходные и праздничные дни)",
-        "price": 500,
-        "unit": "час",
-        "rawText": "500"
-      },
-      {
-        "title": "Горнолыжные ботинки · Первый час (Будни)",
-        "price": 800,
-        "unit": "час",
-        "rawText": "800"
-      },
-      {
-        "title": "Горнолыжные ботинки · Первый час (Выходные и праздничные дни)",
-        "price": 1000,
-        "unit": "час",
-        "rawText": "1000"
-      },
-      {
-        "title": "Горнолыжные ботинки · Каждый следующий час (Будни)",
-        "price": 300,
-        "unit": "час",
-        "rawText": "300"
-      },
-      {
-        "title": "Горнолыжные ботинки · Каждый следующий час (Выходные и праздничные дни)",
-        "price": 500,
-        "unit": "час",
-        "rawText": "500"
-      },
-      {
-        "title": "Горнолыжные палки · Первый час (Будни)",
-        "price": 300,
-        "unit": "час",
-        "rawText": "300"
-      },
-      {
-        "title": "Горнолыжные палки · Первый час (Выходные и праздничные дни)",
-        "price": 400,
-        "unit": "час",
-        "rawText": "400"
-      },
-      {
-        "title": "Горнолыжные палки · Каждый следующий час (Будни)",
-        "price": 100,
-        "unit": "час",
-        "rawText": "100"
-      },
-      {
-        "title": "Горнолыжные палки · Каждый следующий час (Выходные и праздничные дни)",
-        "price": 200,
-        "unit": "час",
         "rawText": "200"
       },
       {
@@ -4899,127 +4803,6 @@
         "note": "Купленные абонементы обмену и возврату не подлежат"
       },
       {
-        "category": "Прокат горных лыж",
-        "columns": [
-          "Будни",
-          "Выходные и праздничные дни"
-        ],
-        "rows": [
-          {
-            "name": "Горнолыжный комплект",
-            "duration": "Первый час",
-            "prices": [
-              {
-                "price": 1500,
-                "rawText": "1500"
-              },
-              {
-                "price": 2000,
-                "rawText": "2000"
-              }
-            ]
-          },
-          {
-            "name": "Горнолыжный комплект",
-            "duration": "Каждый следующий час",
-            "prices": [
-              {
-                "price": 500,
-                "rawText": "500"
-              },
-              {
-                "price": 700,
-                "rawText": "700"
-              }
-            ]
-          },
-          {
-            "name": "Горные лыжи",
-            "duration": "Первый час",
-            "prices": [
-              {
-                "price": 1000,
-                "rawText": "1000"
-              },
-              {
-                "price": 1500,
-                "rawText": "1500"
-              }
-            ]
-          },
-          {
-            "name": "Горные лыжи",
-            "duration": "Каждый следующий час",
-            "prices": [
-              {
-                "price": 300,
-                "rawText": "300"
-              },
-              {
-                "price": 500,
-                "rawText": "500"
-              }
-            ]
-          },
-          {
-            "name": "Горнолыжные ботинки",
-            "duration": "Первый час",
-            "prices": [
-              {
-                "price": 800,
-                "rawText": "800"
-              },
-              {
-                "price": 1000,
-                "rawText": "1000"
-              }
-            ]
-          },
-          {
-            "name": "Горнолыжные ботинки",
-            "duration": "Каждый следующий час",
-            "prices": [
-              {
-                "price": 300,
-                "rawText": "300"
-              },
-              {
-                "price": 500,
-                "rawText": "500"
-              }
-            ]
-          },
-          {
-            "name": "Горнолыжные палки",
-            "duration": "Первый час",
-            "prices": [
-              {
-                "price": 300,
-                "rawText": "300"
-              },
-              {
-                "price": 400,
-                "rawText": "400"
-              }
-            ]
-          },
-          {
-            "name": "Горнолыжные палки",
-            "duration": "Каждый следующий час",
-            "prices": [
-              {
-                "price": 100,
-                "rawText": "100"
-              },
-              {
-                "price": 200,
-                "rawText": "200"
-              }
-            ]
-          }
-        ]
-      },
-      {
         "category": "Прокат сноубордов",
         "columns": [
           "Будни",
@@ -5132,7 +4915,7 @@
   },
   {
     "resortId": "puhtolova-gora",
-    "scrapedAt": "2026-12-05T15:59:23Z",
+    "scrapedAt": "2026-12-06T16:00:56Z",
     "sourceUrl": "https://puhgora.ru/uslugi/ceny-na-podyomniki",
     "currency": "RUB",
     "items": [
@@ -6076,7 +5859,7 @@
   },
   {
     "resortId": "yukki",
-    "scrapedAt": "2026-12-05T15:59:40Z",
+    "scrapedAt": "2026-12-06T16:01:09Z",
     "sourceUrl": "https://stc.lenobl.ru/media/content/docs/14180/%D0%A1%D0%9A_%D0%AE%D0%BA%D0%BA%D0%B8_%D0%9F%D1%80%D0%B8%D0%BA%D0%B0%D0%B7_%D0%BE%D1%82_19.08.2026_01-03-79%D0%BE%D0%B4_26_%D0%9E%D0%B1_%D1%83%D1%82%D0%B2%D0%B5%D1%80%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8_%D0%BF%D1%80%D0%B5%D0%B9%D1%81%D0%BA%D1%83%D1%80%D0%B0%D0%BD%D1%82%D0%B0_%D0%BD%D0%B0_%D1%81%D0%BB%D1%83%D0%B3%D0%B8_01.09.26.pdf",
     "currency": "RUB",
     "items": [
@@ -6115,7 +5898,7 @@
   },
   {
     "resortId": "lazurnye-ozera",
-    "scrapedAt": "2026-12-05T15:59:15Z",
+    "scrapedAt": "2026-12-06T16:00:48Z",
     "sourceUrl": "https://lazoorsnow.ru/ceny",
     "currency": "RUB",
     "items": [
@@ -6231,7 +6014,7 @@
   },
   {
     "resortId": "drop-park",
-    "scrapedAt": "2026-12-05T16:00:10Z",
+    "scrapedAt": "2026-12-06T16:01:40Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "currency": "RUB",
     "items": [
@@ -6791,7 +6574,7 @@
   },
   {
     "resortId": "krestovsky",
-    "scrapedAt": "2026-12-05T23:27:46Z",
+    "scrapedAt": "2026-12-06T16:04:37Z",
     "sourceUrl": "https://jib.style/",
     "currency": "RUB",
     "items": [
