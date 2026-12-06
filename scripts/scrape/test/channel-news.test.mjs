@@ -11,6 +11,7 @@ import {
   isNewsCollision,
   RESORT_CHANNEL_SOURCES,
   resortChannelPostRelevant,
+  yukkiVkPostRelevant,
 } from '../lib/channel-news.mjs'
 import { MANAGED_IMPORTANT_PREFIXES, mergeImportantFailSoft } from '../lib/important.mjs'
 import { detectDropParkBrushExtras } from '../lib/slope-status.mjs'
@@ -26,6 +27,7 @@ const dropTgFixture = join(root, 'fixtures/dropsnowpark-tg.html')
 const sevSklonTgFixture = join(root, 'fixtures/sev_sklon-tg.html')
 const tuutariTgFixture = join(root, 'fixtures/tuutaripark-tg.html')
 const vkFixture = join(root, 'fixtures/ohtapark-vk.html')
+const yukkiVkFixture = join(root, 'fixtures/skyukki-vk.html')
 
 describe('channel-news', () => {
   it('lists TG/VK for every active resort with community channels in seed', () => {
@@ -122,6 +124,106 @@ describe('channel-news', () => {
     assert.equal(closed?.severity, 'warn')
     assert.match(closed?.sourceUrl || '', /t\.me\/Sev_sklon\/2000/i)
     assert.match(`${closed?.title || ''} ${closed?.body || ''}`, /сезон|закрыт/i)
+  })
+
+  it('Yukki VK: keeps alpine slope / resort-ops, rejects offtopic', () => {
+    assert.equal(
+      yukkiVkPostRelevant(
+        'Уважаемые посетители, сообщаем Вам о закрытии зимнего сезона 2025 - 2026г.г. Ждём вас снова на горнолыжных склонах.',
+      ),
+      true,
+      'season close on slopes',
+    )
+    assert.equal(
+      yukkiVkPostRelevant(
+        'На склонах ещё много снега! 6, 7, 8 марта работаем с 10 до 20.30. С 10 марта комплекс работает вт-сб с 10 до 20.30.',
+      ),
+      true,
+      'slope hours',
+    )
+    assert.equal(
+      yukkiVkPostRelevant(
+        'На комплексе «Юкки» началось искусственное оснежение учебных склонов!',
+      ),
+      true,
+      'snowmaking',
+    )
+    assert.equal(
+      yukkiVkPostRelevant(
+        'Областные соревнования по Сноуборду прошли на склоне спортивного комплекса «Юкки».',
+      ),
+      true,
+      'snowboard contest on slope',
+    )
+    assert.equal(
+      yukkiVkPostRelevant(
+        'Новый Прейскурант с 01.09.2026г. Актуальные цены на катание и прокат на горнолыжном комплексе Юкки.',
+      ),
+      true,
+      'ski price list',
+    )
+
+    // Shared filter false positives that Yukki must reject.
+    assert.equal(
+      yukkiVkPostRelevant(
+        'В Ленобласти второй день выборов! Избирательные участки открыты с 8:00 до 20:00.',
+      ),
+      false,
+      'elections hours',
+    )
+    assert.equal(
+      yukkiVkPostRelevant(
+        'Регистрация на «Спортивный диктант» уже открыта! Масштабное интеллектуальное соревнование для любителей спорта. sportdiktant.ru',
+      ),
+      false,
+      'sports dictation',
+    )
+    assert.equal(
+      yukkiVkPostRelevant(
+        'Чайный турнир РОО «СФСЛЛО» 27 сентября в Юкках. Соревнования по стрельбе из лука.',
+      ),
+      false,
+      'archery tea tournament',
+    )
+    assert.equal(
+      yukkiVkPostRelevant('Дорогие мамы! Поздравляем вас с Днём матери!'),
+      false,
+      'Mother’s Day',
+    )
+    assert.equal(
+      yukkiVkPostRelevant(
+        'Вечеринка в спортивном комплексе Юкки! Дискотека и праздничный банкет. Ждём на танцполе с 19:00.',
+      ),
+      false,
+      'party / banquet',
+    )
+    assert.equal(
+      yukkiVkPostRelevant(
+        '4-й этап Кубка Губернатора Ленинградской области по лыжным гонкам прошел на территории СК Юкки.',
+      ),
+      false,
+      'nordic racing without alpine slopes',
+    )
+  })
+
+  it('Yukki VK fixture: only slope/ops posts become news cards', () => {
+    const html = readFileSync(yukkiVkFixture, 'utf8')
+    const items = detectChannelNewsFromVk(html, {
+      resortId: 'yukki',
+      resortName: 'Юкки',
+      idPrefix: 'yukki',
+      maxAgeDays: 400,
+    })
+    const ids = items.map((i) => i.id)
+    assert.ok(ids.includes('yukki-vk-2322'), `season close missing: ${ids}`)
+    assert.ok(ids.includes('yukki-vk-1453'), `slope hours missing: ${ids}`)
+    assert.ok(ids.includes('yukki-vk-1778'), `snowmaking missing: ${ids}`)
+    assert.ok(ids.includes('yukki-vk-1409'), `snowboard contest missing: ${ids}`)
+    assert.ok(!ids.includes('yukki-vk-1498'), 'elections must not become news')
+    assert.ok(!ids.includes('yukki-vk-1499'), 'dictation must not become news')
+    assert.ok(!ids.includes('yukki-vk-1504'), 'archery must not become news')
+    assert.ok(!ids.includes('yukki-vk-1505'), 'Mother’s Day must not become news')
+    assert.ok(!ids.includes('yukki-vk-1600'), 'party must not become news')
   })
 
   it('parses Drop Park TG: keeps Jib ops, skips video notes and pins', () => {

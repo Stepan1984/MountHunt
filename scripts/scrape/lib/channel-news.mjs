@@ -169,6 +169,89 @@ export function channelManagedPrefixes() {
   )
 }
 
+/** Cyrillic-safe letter run (JS `\\w` is ASCII-only without the unicode flag). */
+const YK = '[а-яёa-z]*'
+
+/**
+ * Yukki VK (skyukki) dictionary: alpine slopes / resort ops only.
+ * Rejects GAУ offtopic (выборы, диктант, лук, вечеринки, праздники)
+ * even when the shared channel filter would keep them via hours/competition cues.
+ * @param {string} text
+ */
+export function yukkiVkPostRelevant(text) {
+  const t = cleanText(text)
+  if (!t || t.length < 12) return false
+
+  // Hard rejects — multi-sport complex posts that are not ski-slope ops.
+  // Avoid bare «выбор*» (false positive on «Выборг»).
+  if (
+    new RegExp(
+      `выборы|голосован${YK}|избирательн${YK}|госдум|законодательн${YK}\\s+собрани|#едг|#выбираемвместе`,
+      'i',
+    ).test(t)
+  ) {
+    return false
+  }
+  if (new RegExp(`спортивн${YK}\\s+диктант|sportdiktant`, 'i').test(t)) return false
+  if (
+    new RegExp(
+      `стрельб${YK}\\s+из\\s+лук|из\\s+лук[аи]|арбалет|дух\\s+лес[аы]|сфслло|3d\\s*стрельб`,
+      'i',
+    ).test(t)
+  ) {
+    return false
+  }
+  if (/вечер[ия]нк|дискотек|танцпол|банкет(?!\s+на\s+склон)|корпоратив/i.test(t)) {
+    return false
+  }
+  if (
+    new RegExp(
+      `день\\s+матер|день\\s+знан|день\\s+молодеж|день\\s+росс|день\\s+побед|день\\s+физкультур|с\\s+днём\\s+рожден|поздравляем\\s+вас\\s+с\\s+днём|живопис|сериал|беспилотник|бпла|гто|тхэквондо`,
+      'i',
+    ).test(t)
+  ) {
+    return false
+  }
+  // Nordic racing at the complex without alpine slope cues.
+  if (
+    new RegExp(`лыжн${YK}\\s+гонк|гонк${YK}\\s+на\\s+лыж|двоебор|прыжк${YK}\\s+на\\s+лыж`, 'i').test(
+      t,
+    ) &&
+    !new RegExp(`горнолыж|сноуборд|склон|учебн${YK}\\s+склон|основн${YK}\\s+склон`, 'i').test(t)
+  ) {
+    return false
+  }
+
+  const alpineCue = new RegExp(
+    `горнолыж|сноуборд|склон|учебн${YK}\\s+склон|основн${YK}\\s+склон|тюбинг|ватрушк|прокат\\s+снаряжен|прейскурант|искусственн${YK}\\s+оснежен|снежн${YK}\\s+пушк|кат[ае]ни[еюя]\\s+на\\s+(?:горн${YK}\\s+)?лыж|хруст\\s+снега\\s+под\\s+кантом`,
+    'i',
+  ).test(t)
+  const slopeOps = new RegExp(
+    `(?:склон${YK}|трасс${YK}).{0,40}(?:открыт|закрыт|работает|не\\s+работает|готов)|(?:открыт|закрыт|работает).{0,40}(?:склон|трасс)|закрыти${YK}\\s+зимн${YK}\\s+сезон|открыти${YK}\\s+зимн${YK}\\s+сезон|зимн${YK}\\s+сезон\\s+(?:20\\d{2}.{0,12})?(?:открыт|закрыт|закончен)|на\\s+склон${YK}.{0,40}снег|ещ[её]\\s+много\\s+снег`,
+    'i',
+  ).test(t)
+  const lift = new RegExp(
+    `подъ[её]мник${YK}.{0,40}(?:закрыт|открыт|не\\s+работает|работает)|(?:закрыт|открыт|не\\s+работает)${YK}.{0,40}подъ[её]мник`,
+    'i',
+  ).test(t)
+  const scheduleOnSlope =
+    alpineCue &&
+    /график\s+работ|режим\s+работ|работаем\s+(?:с\s+)?\d|работаем\s+для\s+вас|вт-сб|с\s+\d{1,2}(?:[:.]\d{2})?\s*(?:[-–—]|до)\s*\d{1,2}/i.test(
+      t,
+    )
+  const alpineContest =
+    alpineCue && new RegExp(`соревнован${YK}|чемпионат|кубок|контест|приз`, 'i').test(t)
+
+  return Boolean(
+    alpineCue &&
+      (slopeOps ||
+        lift ||
+        scheduleOnSlope ||
+        alpineContest ||
+        /прейскурант|прокат|оснежен|пушк/i.test(t)),
+  )
+}
+
 /**
  * Shared include filter (schedule / season / slopes / lifts / contests /
  * snowpark brushes / Jib Palace ops). Mirrors Krasnoe TG relevance without
@@ -303,7 +386,11 @@ export function detectChannelNewsFromPosts(posts, opts) {
 
   for (const post of posts) {
     if (items.length >= limit) break
-    if (!resortChannelPostRelevant(post.text)) continue
+    const relevant =
+      opts.resortId === 'yukki'
+        ? yukkiVkPostRelevant(post.text)
+        : resortChannelPostRelevant(post.text)
+    if (!relevant) continue
     if (post.publishedAt && !isFreshPublishedAt(post.publishedAt, maxAgeDays)) continue
     if (isDuplicateOfSiteNews(post.text, siteTexts)) continue
 
