@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06T00:11:23.447Z",
+  "updatedAt": "2026-12-06T00:38:30.142Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -40,6 +40,19 @@
         "sourceUrl": "https://t.me/zoldoll/921",
         "eventDate": "2026-12-12",
         "expiresAt": "2026-12-12T20:59:59.999Z"
+      }
+    ],
+    "puhtolova-gora": [
+      {
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
+        "severity": "warn",
+        "sourceItemIds": [
+          "puhtolova-off-season"
+        ],
+        "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
+        "expiresAt": "2026-12-06T20:59:59.999Z"
       }
     ],
     "lazurnye-ozera": [

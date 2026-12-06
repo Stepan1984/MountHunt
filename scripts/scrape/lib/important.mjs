@@ -26,7 +26,7 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
   ]),
   snezhny: Object.freeze(['snezhny-hours-notice']),
   'drop-park': Object.freeze(['drop-off-season', 'drop-season-open']),
-  'puhtolova-gora': Object.freeze(['puhtolova-season-open']),
+  'puhtolova-gora': Object.freeze(['puhtolova-off-season', 'puhtolova-season-open']),
   'putilovo-park': Object.freeze(['putilovo-off-season']),
   krestovsky: Object.freeze(['krestovsky-off-season']),
   'jib-palace': Object.freeze(['jib-palace-off-season']),
@@ -1505,13 +1505,15 @@ export function detectDropParkImportant(htmlOrPages, sourceUrl, opts = {}) {
 }
 
 /**
- * Пухтолова гора: fresh «открытие сезона» from news listing.
+ * Пухтолова гора: fresh «открытие сезона» from news listing; otherwise sticky
+ * managed off-season (hanging notice TTL → closure.until_season), like
+ * Putilovo / Krestovsky. publishedAt refreshes from scrapedAt each scrape.
  * @param {string} newsHtml
  * @param {string} sourceUrl
- * @param {{ lastModified?: string | null }} [opts]
+ * @param {{ lastModified?: string | null, scrapedAt?: string }} [opts]
  */
 export function detectPuhtolovaImportant(newsHtml, sourceUrl, opts = {}) {
-  const text = cleanText(loadHtml(newsHtml)('body').text())
+  const text = cleanText(loadHtml(newsHtml || '<body></body>')('body').text())
   const items = parseDatedNewsItems(text)
   const open = items.find(
     (it) =>
@@ -1520,16 +1522,29 @@ export function detectPuhtolovaImportant(newsHtml, sourceUrl, opts = {}) {
         /открытие\s+центрального\s+склон/i.test(it.title) ||
         /склон.{0,20}открыт/i.test(it.title)),
   )
-  if (!open) return []
+  if (open) {
+    return [
+      importantItem({
+        id: 'puhtolova-season-open',
+        resortId: 'puhtolova-gora',
+        title: 'Пухтолова гора: открытие сезона',
+        body: 'В новостях курорта есть сообщение об открытии склонов.',
+        severity: 'info',
+        sourceUrl,
+        publishedAt: open.publishedAt,
+      }),
+    ]
+  }
+  // Wording matches UNTIL_SEASON_RE; scrapedAt keeps the badge live each hourly run.
   return [
     importantItem({
-      id: 'puhtolova-season-open',
+      id: 'puhtolova-off-season',
       resortId: 'puhtolova-gora',
-      title: 'Пухтолова гора: открытие сезона',
-      body: 'В новостях курорта есть сообщение об открытии склонов.',
-      severity: 'info',
+      title: 'Пухтолова гора: сезон закрыт',
+      body: 'Сезон закрыт / закрыто до сезона. Горнолыжные склоны откроются с началом нового сезона.',
+      severity: 'warn',
       sourceUrl,
-      publishedAt: open.publishedAt,
+      publishedAt: opts.scrapedAt || httpDateToIso(opts.lastModified) || nowIso(),
     }),
   ]
 }

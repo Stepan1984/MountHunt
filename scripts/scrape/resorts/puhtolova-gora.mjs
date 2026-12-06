@@ -9,6 +9,7 @@ import {
   extractIframeSrcs,
   hoursSnapshot,
   loadHtml,
+  nowIso,
   parsePrice,
   priceSnapshot,
   tableRows,
@@ -351,7 +352,9 @@ export async function scrapePuhtolovaGora() {
       formatCardHoursFromPeriods(trimmed) || 'Часто пн–вт выходной'
 
     const embeds = extractIframeSrcs(loadHtml(camHtml), WEBCAM_URL)
-    const important = newsHtml ? detectPuhtolovaImportant(newsHtml, NEWS_URL) : []
+    const important = detectPuhtolovaImportant(newsHtml || '', NEWS_URL, {
+      scrapedAt: nowIso(),
+    })
     const slopeStatus = detectPuhtolovaSlopeStatus(important, newsHtml)
 
     return {

@@ -342,8 +342,12 @@ const CHECKERS = [
   {
     id: 'puhtolova-gora',
     async run() {
+      const scrapedAt = nowIso()
       const { body, lastModified } = await fetchUrlResult(PUHT_NEWS_URL)
-      const site = detectPuhtolovaImportant(body, PUHT_NEWS_URL, { lastModified })
+      const site = detectPuhtolovaImportant(body, PUHT_NEWS_URL, {
+        lastModified,
+        scrapedAt,
+      })
       const siteTexts = site.map((i) => `${i.title || ''} ${i.body || ''}`)
       return withChannelNews('puhtolova-gora', site, siteTexts)
     },
