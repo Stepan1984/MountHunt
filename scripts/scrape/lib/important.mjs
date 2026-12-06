@@ -12,6 +12,7 @@ import {
   isDuplicateOfSiteNews,
   parseTelegramChannelHtml,
 } from './telegram.mjs'
+import { parseVkCommunityHtml } from './vk.mjs'
 
 /** Stable ids owned by automated important scrapers (cleared when a check succeeds without them). */
 export const MANAGED_IMPORTANT_IDS = Object.freeze({
@@ -30,6 +31,8 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
   'putilovo-park': Object.freeze(['putilovo-off-season']),
   krestovsky: Object.freeze(['krestovsky-off-season']),
   'jib-palace': Object.freeze(['jib-palace-off-season']),
+  'severny-sklon': Object.freeze(['severny-off-season']),
+  yukki: Object.freeze(['yukki-off-season']),
   igora: Object.freeze(['igora-season-open']),
 })
 
@@ -1037,6 +1040,169 @@ export function detectJibPalaceTelegramImportant(tgHtml, sourceUrl, opts = {}) {
     jibPalaceSeasonOpenMatch(`${i.title || ''} ${i.body || ''}`),
   )
   if (hasFresherOpen) return [...channelItems]
+  return [offSeasonCard, ...channelItems]
+}
+
+/**
+ * Северный склон (TG @Sev_sklon): alpine season still closed until opening news.
+ * Prep / «дата открытия будет подтверждена» is not an open signal.
+ * @param {string} text
+ */
+export function severnyOffSeasonMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  return (
+    /сезон.{0,80}(?:пока\s+)?закрыт/i.test(t) ||
+    /закрыт[аы]?\s+до\s+сезон/i.test(t) ||
+    /сезон\s+(?:закончен|заверш)/i.test(t) ||
+    /межсезонь/i.test(t)
+  )
+}
+
+/**
+ * Explicit alpine season / slopes opening (clears sticky off-season).
+ * @param {string} text
+ */
+export function severnySeasonOpenMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  if (severnyOffSeasonMatch(t)) return false
+  // Pending date / slope prep must not invent open.
+  if (
+    /дата\s+открытия\s+будет\s+подтвержд|готовим\s+склон|как\s+только\s+дата\s+открытия/i.test(t)
+  ) {
+    return false
+  }
+  return (
+    /сезон\s+открыт/i.test(t) ||
+    /открываем\s+(?:горнолыжн\S*\s+)?сезон/i.test(t) ||
+    /открытие\s+(?:горнолыжн\S*\s+)?сезон/i.test(t) ||
+    /стартует\s+(?:\S+\s+){0,2}сезон/i.test(t) ||
+    /открываем\s+(?:горнолыжн\S*\s+)?склон/i.test(t) ||
+    /склон[ыа]?\s+открыт/i.test(t)
+  )
+}
+
+/**
+ * Official TG (@Sev_sklon) → sticky managed off-season card (if present).
+ * Channel ops cards stay in detectChannelNewsFromTelegram; this owns
+ * `severny-off-season` and refreshes publishedAt from scrapedAt each scrape.
+ *
+ * @param {string} tgHtml
+ * @param {string} sourceUrl
+ * @param {{ scrapedAt?: string, channelItems?: object[] }} [opts]
+ */
+export function detectSevernyTelegramImportant(tgHtml, sourceUrl, opts = {}) {
+  const posts = parseTelegramChannelHtml(tgHtml)
+  const channelItems = Array.isArray(opts.channelItems) ? opts.channelItems : []
+  /** @type {object | null} */
+  let offSeasonCard = null
+
+  for (const post of posts) {
+    if (!severnyOffSeasonMatch(post.text)) continue
+    offSeasonCard = importantItem({
+      id: 'severny-off-season',
+      resortId: 'severny-sklon',
+      title: 'Северный склон: сезон закрыт',
+      body: 'Сезон закрыт / закрыто до сезона. В канале курорта: горнолыжный сезон пока закрыт; дату открытия сообщат отдельно.',
+      severity: 'warn',
+      sourceUrl: post.url || sourceUrl,
+      publishedAt: opts.scrapedAt || nowIso(),
+    })
+  }
+
+  if (!offSeasonCard) return [...channelItems]
+
+  const hasFresherOpen = channelItems.some((i) =>
+    severnySeasonOpenMatch(`${i.title || ''} ${i.body || ''}`),
+  )
+  if (hasFresherOpen) return [...channelItems]
+  return [offSeasonCard, ...channelItems]
+}
+
+/**
+ * Юкки (VK skyukki): winter alpine season closed until next opening news.
+ * Snowmaking / offtopic СТЦ posts are not off-season or open.
+ * @param {string} text
+ */
+export function yukkiOffSeasonMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  const alpine = /горнолыж|склон|сноуборд|зимн\S*\s+сезон/i.test(t)
+  if (!alpine) return false
+  return (
+    /закрыти[еюя]\s+зимн\S*\s+сезон/i.test(t) ||
+    /сезон.{0,80}(?:пока\s+)?закрыт/i.test(t) ||
+    /закрыт[аы]?\s+до\s+сезон/i.test(t) ||
+    /сезон\s+(?:закончен|заверш)/i.test(t) ||
+    /в\s+следующ(?:ем|ий)\s+сезон/i.test(t) ||
+    /межсезонь/i.test(t)
+  )
+}
+
+/**
+ * Explicit alpine season / slopes opening (clears sticky off-season).
+ * @param {string} text
+ */
+export function yukkiSeasonOpenMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  if (yukkiOffSeasonMatch(t)) return false
+  // Snowmaking / prep alone must not invent open.
+  if (/оснежен|снежн\w+\s+пушк|готовим\s+склон/i.test(t) && !/сезон\s+открыт|открываем\s+сезон|склон[ыа]?\s+открыт/i.test(t)) {
+    return false
+  }
+  return (
+    /сезон\s+открыт/i.test(t) ||
+    /открываем\s+(?:горнолыжн\S*\s+)?сезон/i.test(t) ||
+    /открытие\s+(?:горнолыжн\S*\s+|зимн\S*\s+)?сезон/i.test(t) ||
+    /стартует\s+(?:\S+\s+){0,2}сезон/i.test(t) ||
+    /открываем\s+(?:горнолыжн\S*\s+)?склон/i.test(t) ||
+    /склон[ыа]?\s+открыт/i.test(t)
+  )
+}
+
+/**
+ * Official VK (skyukki) → sticky managed off-season card.
+ * Channel ops cards stay in detectChannelNewsFromVk; this owns
+ * `yukki-off-season` and refreshes publishedAt from scrapedAt each scrape.
+ *
+ * Prefs: hold «Закрыто до сезона» until opening news. The multi-profile СТЦ
+ * wall often drops the alpine closing post, so we keep the sticky whenever
+ * there is no explicit open signal (do not invent open).
+ *
+ * @param {string} vkHtml
+ * @param {string} sourceUrl
+ * @param {{ scrapedAt?: string, channelItems?: object[] }} [opts]
+ */
+export function detectYukkiVkImportant(vkHtml, sourceUrl, opts = {}) {
+  const posts = parseVkCommunityHtml(vkHtml)
+  const channelItems = Array.isArray(opts.channelItems) ? opts.channelItems : []
+
+  const hasFresherOpen =
+    channelItems.some((i) => yukkiSeasonOpenMatch(`${i.title || ''} ${i.body || ''}`)) ||
+    posts.some((p) => yukkiSeasonOpenMatch(p.text))
+  if (hasFresherOpen) return [...channelItems]
+
+  /** @type {object | null} */
+  let closingPost = null
+  // Oldest → newest so the latest closing post wins the sourceUrl.
+  for (const post of [...posts].reverse()) {
+    if (!yukkiOffSeasonMatch(post.text)) continue
+    closingPost = post
+  }
+
+  const offSeasonCard = importantItem({
+    id: 'yukki-off-season',
+    resortId: 'yukki',
+    title: 'Юкки: сезон закрыт',
+    body: closingPost
+      ? 'Сезон закрыт / закрыто до сезона. В паблике курорта: зимний сезон на горнолыжных склонах закрыт до следующего сезона.'
+      : 'Сезон закрыт / закрыто до сезона. Горнолыжные склоны Юкки вне сезона; ждём новость об открытии.',
+    severity: 'warn',
+    sourceUrl: closingPost?.url || sourceUrl,
+    publishedAt: opts.scrapedAt || nowIso(),
+  })
   return [offSeasonCard, ...channelItems]
 }
 
