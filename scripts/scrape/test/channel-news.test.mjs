@@ -24,6 +24,7 @@ const root = dirname(fileURLToPath(import.meta.url))
 const tgFixture = join(root, 'fixtures/ohtapark-tg.html')
 const dropTgFixture = join(root, 'fixtures/dropsnowpark-tg.html')
 const sevSklonTgFixture = join(root, 'fixtures/sev_sklon-tg.html')
+const tuutariTgFixture = join(root, 'fixtures/tuutaripark-tg.html')
 const vkFixture = join(root, 'fixtures/ohtapark-vk.html')
 
 describe('channel-news', () => {
@@ -31,7 +32,10 @@ describe('channel-news', () => {
     const byId = Object.fromEntries(RESORT_CHANNEL_SOURCES.map((s) => [s.resortId, s]))
     assert.ok(byId['okhta-park']?.telegram && byId['okhta-park']?.vk)
     assert.ok(byId.igora?.telegram && byId.igora?.vk)
-    assert.ok(byId['tuutari-park']?.vk && !byId['tuutari-park']?.telegram)
+    assert.equal(byId['tuutari-park']?.telegram, 'tuutaripark')
+    assert.equal(byId['tuutari-park']?.vk, 'tyytari_activity')
+    assert.notEqual(byId['tuutari-park']?.skipTelegram, true)
+    assert.deepEqual(MANAGED_IMPORTANT_PREFIXES['tuutari-park'], ['tuutari-tg-', 'tuutari-vk-'])
     assert.ok(byId['krasnoe-ozero']?.skipTelegram && byId['krasnoe-ozero']?.vk)
     assert.ok(byId['putilovo-park']?.skipTelegram)
     assert.ok(byId.krestovsky?.skipTelegram && byId.krestovsky?.telegram === 'spotkrestovskiy')
@@ -137,6 +141,34 @@ describe('channel-news', () => {
     assert.ok(!ids.includes('drop-tg-877'), 'subscriber milestone fluff skipped')
     assert.ok(!ids.includes('drop-tg-923'), 'rider brand promo skipped')
     assert.equal(items.find((i) => i.id === 'drop-tg-875')?.severity, 'warn')
+  })
+
+  it('parses Tuutari TG fixture into Important cards', () => {
+    const src = RESORT_CHANNEL_SOURCES.find((s) => s.resortId === 'tuutari-park')
+    assert.ok(src?.telegram, 'tuutari-park must have a Telegram channel')
+    const html = readFileSync(tuutariTgFixture, 'utf8')
+    const items = detectChannelNewsFromTelegram(html, {
+      resortId: src.resortId,
+      resortName: src.name,
+      idPrefix: src.idPrefix,
+    })
+    const ids = items.map((i) => i.id)
+    assert.ok(ids.includes('tuutari-tg-872'), `snowmaking post missing: ${ids}`)
+    assert.ok(!ids.includes('tuutari-tg-879'), 'seasonal sound fluff skipped')
+    const card = items.find((i) => i.id === 'tuutari-tg-872')
+    assert.match(card.title, /Туутари/)
+    assert.match(card.title, /снегогенератор/i)
+    assert.equal(card.sourceUrl, 'https://t.me/tuutaripark/872')
+    assert.equal(card.resortId, 'tuutari-park')
+  })
+
+  it('seed lists Tuutari Telegram in community_links', () => {
+    const seed = JSON.parse(readFileSync(join(root, '../../../data/seed/resorts.json'), 'utf8'))
+    const tuutari = seed.find((r) => r.id === 'tuutari-park')
+    assert.deepEqual(tuutari.community_links, [
+      'https://t.me/tuutaripark',
+      'https://vk.com/tyytari_activity',
+    ])
   })
 
   it('parses Telegram fixture into Important cards', () => {

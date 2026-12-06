@@ -40,7 +40,7 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
 export const MANAGED_IMPORTANT_PREFIXES = Object.freeze({
   'okhta-park': Object.freeze(['okhta-tg-', 'okhta-vk-']),
   igora: Object.freeze(['igora-tg-', 'igora-vk-']),
-  'tuutari-park': Object.freeze(['tuutari-vk-']),
+  'tuutari-park': Object.freeze(['tuutari-tg-', 'tuutari-vk-']),
   'krasnoe-ozero': Object.freeze(['krasnoe-tg-', 'krasnoe-vk-']),
   'zolotaya-dolina': Object.freeze(['zoldol-tg-', 'zoldol-vk-']),
   snezhny: Object.freeze(['snezhny-tg-', 'snezhny-vk-']),

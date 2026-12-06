@@ -123,7 +123,7 @@ function applySeedFixes(resorts) {
         'https://www.2-park.ru/about/webcam/',
       ],
       sourcesDrop: [/^http:\/\/www\.2-park\.ru\/prices\/lift\/$/],
-      community_links: ['https://vk.com/tyytari_activity'],
+      community_links: ['https://t.me/tuutaripark', 'https://vk.com/tyytari_activity'],
     },
     'krasnoe-ozero': {
       webcam_url: 'https://krasnoeozero.ru/cam/',
