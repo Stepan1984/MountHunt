@@ -218,7 +218,7 @@
     "lon": 30.548145,
     "website": "https://severnysklon.ru/",
     "webcam_url": null,
-    "prices_format": "none",
+    "prices_format": "image_ocr",
     "status": "active",
     "phone": "+7 (911) 924-81-81",
     "email": "sevsklon_toxovo@mail.ru",
@@ -226,7 +226,7 @@
     "sources": [
       "https://severnysklon.ru/"
     ],
-    "prices_url": null,
+    "prices_url": "https://severnysklon.ru/",
     "community_links": [
       "https://t.me/Sev_sklon",
       "https://vk.com/ssklon",
