@@ -19,6 +19,20 @@ export function sameExternalUrl(
   return Boolean(left && right && left === right)
 }
 
+/** Locked RF disclaimer shown under Instagram community links (outside the `<a>`). */
+export const INSTAGRAM_META_DISCLAIMER =
+  'Instagram принадлежит компании Meta, признанной экстремистской организацией и запрещённой в РФ'
+
+/** True when the URL points at Instagram (community link hosts). */
+export function isInstagramCommunityUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./i, '').toLowerCase()
+    return host === 'instagram.com' || host.endsWith('.instagram.com')
+  } catch {
+    return false
+  }
+}
+
 /** Short Russian label for a news / Important card source link. */
 export function newsSourceLabel(url: string): string {
   try {
@@ -49,7 +63,21 @@ export function linkLabelForUrl(url: string, fallback = 'Открыть ссыл
   const haystack = `${host}${path}${parsed.search}`.toLowerCase()
 
   if (/yandex\.(ru|com)\/maps|maps\.yandex/i.test(haystack)) return 'Яндекс Карты'
-  if (/vk\.com|t\.me|telegram\.|ok\.ru/i.test(host)) return 'Сообщество'
+  if (host === 't.me' || host.endsWith('.telegram.org') || host === 'telegram.me') {
+    return 'Сообщество в Telegram'
+  }
+  if (host === 'vk.com' || host.endsWith('.vk.com') || host === 'vk.ru' || host.endsWith('.vk.ru')) {
+    return 'Сообщество в VK'
+  }
+  if (host === 'ok.ru' || host.endsWith('.ok.ru')) {
+    return 'Сообщество в Одноклассниках'
+  }
+  if (host === 'instagram.com' || host.endsWith('.instagram.com')) {
+    return 'Сообщество в Instagram'
+  }
+  if (host === 'max.ru' || host.endsWith('.max.ru')) {
+    return 'Сообщество в MAX'
+  }
   if (/cam|webcam|web-camera|webcamera|twocam|\/cam\b/i.test(haystack)) {
     return 'Открыть трансляцию'
   }

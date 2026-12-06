@@ -24,7 +24,13 @@ import {
   slopesBadgeLabel,
   yandexMapsUrl,
 } from '../lib/data'
-import { linkLabelForUrl, newsSourceLabel, sameExternalUrl } from '../lib/links'
+import {
+  INSTAGRAM_META_DISCLAIMER,
+  isInstagramCommunityUrl,
+  linkLabelForUrl,
+  newsSourceLabel,
+  sameExternalUrl,
+} from '../lib/links'
 import { restrictionExcerpt, restrictionNoteRows } from '../lib/restriction-notes'
 import { resolveWebcamPlayers, webcamExternalLink } from '../lib/webcam'
 import { useCardTagClock } from '../lib/use-card-tag-clock'
@@ -467,6 +473,9 @@ export function ResortPage({ data }: { data: SiteData }) {
               {communityLinks.map((url) => (
                 <li key={url}>
                   <ExternalLink href={url}>{linkLabelForUrl(url, 'Сообщество')}</ExternalLink>
+                  {isInstagramCommunityUrl(url) ? (
+                    <span className="link-list__note">{INSTAGRAM_META_DISCLAIMER}</span>
+                  ) : null}
                 </li>
               ))}
             </ul>

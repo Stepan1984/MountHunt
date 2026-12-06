@@ -1033,6 +1033,15 @@ main {
   padding-left: 1.1rem;
 }
 
+.link-list__note {
+  display: block;
+  margin-top: 0.2rem;
+  max-width: 36rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
 .contact-list {
   list-style: none;
   margin: 0.4rem 0 0;
