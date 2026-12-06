@@ -11,7 +11,12 @@ import {
 import { dedupeImportantNewsItems, isNewsCollision, normalizeNewsUrl } from './news-dedupe.mjs'
 import { cleanText } from './parse.mjs'
 import { isDuplicateOfSiteNews, parseTelegramChannelHtml } from './telegram.mjs'
-import { parseVkCommunityHtml, vkCommunityUrl } from './vk.mjs'
+import {
+  listVkWallPostRefs,
+  mergeVkCommunityWithWallHydration,
+  parseVkCommunityHtml,
+  vkCommunityUrl,
+} from './vk.mjs'
 
 export { dedupeImportantNewsItems, isNewsCollision, normalizeNewsUrl }
 
@@ -193,13 +198,14 @@ export function resortChannelPostRelevant(text) {
       t,
     )
   // Drop Park / Progression Spot: Jib Palace, brushes, cushion/airbag ops.
+  // Match щетк* forms (щётки / щетках), not only nominative «щётки».
   const jibOrBrushes =
-    /джиб\s*палас|jib\s*palace|щ[её]точн\w*\s+спот|щ[её]тки|подушк|airbag|progression\s*spot/i.test(
+    /джиб\s*палас|jib\s*palace|щ[её]точн\w*\s+спот|щ[её]тк|подушк|airbag|progression\s*spot/i.test(
       t,
     )
   const snowparkOps =
     jibOrBrushes &&
-    /(?:не\s+работает|открыт|закрыт|работает|график|режим|техническ|жд[её]м\s+вас|временн\w+\s+график)/i.test(
+    /(?:не\s+работает|открыт|закрыт|работаем|работать|работает|график|режим|техническ|жд[её]м\s+вас|временн\w+\s+график|без\s+перерыв)/i.test(
       t,
     )
   const spotClosed =
@@ -340,7 +346,10 @@ export function detectChannelNewsFromTelegram(tgHtml, opts) {
  * @param {object} opts
  */
 export function detectChannelNewsFromVk(vkHtml, opts) {
-  const posts = parseVkCommunityHtml(vkHtml)
+  const wallHtmlByFullId = opts.wallHtmlByFullId || {}
+  const posts = Object.keys(wallHtmlByFullId).length
+    ? mergeVkCommunityWithWallHydration(vkHtml, wallHtmlByFullId)
+    : parseVkCommunityHtml(vkHtml)
   return detectChannelNewsFromPosts(
     posts.map((p) => ({
       text: p.text,
@@ -350,6 +359,39 @@ export function detectChannelNewsFromVk(vkHtml, opts) {
     })),
     { ...opts, sourceKind: 'vk' },
   )
+}
+
+/** Max individual `/wall-…` fetches to hydrate video-only captions per community page. */
+const VK_WALL_HYDRATE_LIMIT = 5
+
+/**
+ * Fetch captions for community posts that have no SSR post_text (VK clips).
+ * @param {string} communityHtml
+ * @param {{ max?: number }} [opts]
+ * @returns {Promise<Record<string, string>>}
+ */
+export async function fetchVkWallHtmlForMissingPosts(communityHtml, opts = {}) {
+  const max = opts.max ?? VK_WALL_HYDRATE_LIMIT
+  const have = new Set(parseVkCommunityHtml(communityHtml).map((p) => p.id))
+  const missing = listVkWallPostRefs(communityHtml)
+    .filter((ref) => !have.has(ref.fullId))
+    .filter((ref) => !ref.publishedAt || isFreshPublishedAt(ref.publishedAt))
+    .slice(0, max)
+
+  /** @type {Record<string, string>} */
+  const out = {}
+  for (let i = 0; i < missing.length; i++) {
+    const ref = missing[i]
+    if (i > 0) await sleep()
+    try {
+      const url = `https://vk.com/wall${ref.ownerId}_${ref.postId}`
+      const { body } = await fetchUrlResult(url, { userAgent: VK_FETCH_UA })
+      out[ref.fullId] = body
+    } catch {
+      /* fail-soft per wall post */
+    }
+  }
+  return out
 }
 
 /**
@@ -394,12 +436,14 @@ export async function fetchResortChannelNews(src, opts = {}) {
         ...siteNewsTexts,
         ...items.map((i) => `${i.title || ''} ${i.body || ''}`),
       ]
+      const wallHtmlByFullId = await fetchVkWallHtmlForMissingPosts(body)
       items.push(
         ...detectChannelNewsFromVk(body, {
           resortId: src.resortId,
           resortName: src.name,
           idPrefix: src.idPrefix,
           siteNewsTexts: existingTexts,
+          wallHtmlByFullId,
         }),
       )
     } catch {
