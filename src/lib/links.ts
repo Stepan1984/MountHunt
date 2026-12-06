@@ -78,6 +78,15 @@ export function linkLabelForUrl(url: string, fallback = 'Открыть ссыл
   if (host === 'max.ru' || host.endsWith('.max.ru')) {
     return 'Сообщество в MAX'
   }
+  if (host === 'ski2.ru' || host.endsWith('.ski2.ru')) {
+    return 'Ski2'
+  }
+  if (host === 'exsnow.ru' || host.endsWith('.exsnow.ru')) {
+    return 'ExSnow'
+  }
+  if (host.endsWith('.narod.ru') || host === 'narod.ru') {
+    return host
+  }
   if (/cam|webcam|web-camera|webcamera|twocam|\/cam\b/i.test(haystack)) {
     return 'Открыть трансляцию'
   }
@@ -98,6 +107,46 @@ export function linkLabelForUrl(url: string, fallback = 'Открыть ссыл
   }
   if (path === '/' || path === '') return 'Сайт курорта'
   return 'Сайт курорта'
+}
+
+/** Fields needed to build the visitor «Ссылки» list on a resort page. */
+export type ResortLinkFields = {
+  status: string
+  website?: string | null
+  community_links?: string[] | null
+  sources?: string[] | null
+}
+
+/**
+ * URLs for the resort-detail «Ссылки» block.
+ * Active: community_links only (deduped vs website).
+ * Inactive: community_links first, then sources not already listed; still exclude website.
+ */
+export function resortExternalLinks(resort: ResortLinkFields): string[] {
+  const website = resort.website
+  const community = (resort.community_links ?? []).filter(
+    (url) => url && !sameExternalUrl(url, website),
+  )
+  if (resort.status === 'active') return dedupeExternalUrls(community)
+
+  const seen = community.slice()
+  const out = community.slice()
+  for (const url of resort.sources ?? []) {
+    if (!url || sameExternalUrl(url, website)) continue
+    if (seen.some((prev) => sameExternalUrl(prev, url))) continue
+    seen.push(url)
+    out.push(url)
+  }
+  return out
+}
+
+function dedupeExternalUrls(urls: string[]): string[] {
+  const out: string[] = []
+  for (const url of urls) {
+    if (out.some((prev) => sameExternalUrl(prev, url))) continue
+    out.push(url)
+  }
+  return out
 }
 
 const URL_IN_TEXT =

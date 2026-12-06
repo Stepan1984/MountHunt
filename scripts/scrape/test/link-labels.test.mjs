@@ -8,6 +8,7 @@ import {
   INSTAGRAM_META_DISCLAIMER,
   isInstagramCommunityUrl,
   linkLabelForUrl,
+  resortExternalLinks,
 } from '../../../src/lib/links.ts'
 
 describe('linkLabelForUrl community platforms', () => {
@@ -56,6 +57,85 @@ describe('linkLabelForUrl community platforms', () => {
     assert.equal(
       linkLabelForUrl('https://example-resort.ru/'),
       'Сайт курорта',
+    )
+  })
+
+  it('labels known aggregator/catalog hosts by site name', () => {
+    assert.equal(linkLabelForUrl('https://ski2.ru/region/leningradskaya-oblast'), 'Ski2')
+    assert.equal(linkLabelForUrl('https://www.exsnow.ru/kurorts/id464.html'), 'ExSnow')
+    assert.equal(
+      linkLabelForUrl('https://orekhovosite.narod.ru/all.htm'),
+      'orekhovosite.narod.ru',
+    )
+    assert.equal(
+      linkLabelForUrl('https://sgorkivniz.narod.ru/d11t12tokskav.htm'),
+      'sgorkivniz.narod.ru',
+    )
+  })
+})
+
+describe('resortExternalLinks', () => {
+  it('active resort: only community_links, deduped vs website', () => {
+    assert.deepEqual(
+      resortExternalLinks({
+        status: 'active',
+        website: 'https://jib.style/',
+        community_links: [
+          'https://t.me/spotkrestovskiy',
+          'https://jib.style/',
+          'https://vk.com/spbrsf',
+        ],
+        sources: ['https://ski2.ru/ignored-for-active'],
+      }),
+      ['https://t.me/spotkrestovskiy', 'https://vk.com/spbrsf'],
+    )
+  })
+
+  it('inactive: community_links then sources, deduped, excluding website', () => {
+    assert.deepEqual(
+      resortExternalLinks({
+        status: 'unclear',
+        website: null,
+        community_links: ['https://t.me/orehovosklon'],
+        sources: [
+          'https://www.exsnow.ru/kurorts/id464.html',
+          'https://t.me/orehovosklon',
+          'https://orekhovosite.narod.ru/all.htm',
+        ],
+      }),
+      [
+        'https://t.me/orehovosklon',
+        'https://www.exsnow.ru/kurorts/id464.html',
+        'https://orekhovosite.narod.ru/all.htm',
+      ],
+    )
+  })
+
+  it('inactive closed: sources only when no community_links', () => {
+    assert.deepEqual(
+      resortExternalLinks({
+        status: 'closed',
+        website: null,
+        sources: [
+          'https://www.exsnow.ru/kurorts/id463.html',
+          'https://ski2.ru/resort/orlinaya-gora',
+        ],
+      }),
+      [
+        'https://www.exsnow.ru/kurorts/id463.html',
+        'https://ski2.ru/resort/orlinaya-gora',
+      ],
+    )
+  })
+
+  it('empty arrays yield an empty list; does not invent URLs', () => {
+    assert.deepEqual(
+      resortExternalLinks({ status: 'active' }),
+      [],
+    )
+    assert.deepEqual(
+      resortExternalLinks({ status: 'unclear', community_links: [], sources: [] }),
+      [],
     )
   })
 })
