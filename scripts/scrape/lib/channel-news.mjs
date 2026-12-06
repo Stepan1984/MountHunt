@@ -53,7 +53,7 @@ export const RESORT_CHANNEL_SOURCES = Object.freeze([
   {
     resortId: 'tuutari-park',
     name: 'Туутари-парк',
-    telegram: null,
+    telegram: 'tuutaripark',
     vk: 'tyytari_activity',
     idPrefix: 'tuutari',
   },
