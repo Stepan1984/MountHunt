@@ -11,6 +11,7 @@ import {
   isNewsCollision,
   RESORT_CHANNEL_SOURCES,
   resortChannelPostRelevant,
+  puhtolovaVkPostRelevant,
   yukkiVkPostRelevant,
 } from '../lib/channel-news.mjs'
 import { MANAGED_IMPORTANT_PREFIXES, mergeImportantFailSoft } from '../lib/important.mjs'
@@ -28,6 +29,7 @@ const sevSklonTgFixture = join(root, 'fixtures/sev_sklon-tg.html')
 const tuutariTgFixture = join(root, 'fixtures/tuutaripark-tg.html')
 const vkFixture = join(root, 'fixtures/ohtapark-vk.html')
 const yukkiVkFixture = join(root, 'fixtures/skyukki-vk.html')
+const puhtolovaVkFixture = join(root, 'fixtures/puhgora-vk.html')
 
 describe('channel-news', () => {
   it('lists TG/VK for every active resort with community channels in seed', () => {
@@ -50,6 +52,8 @@ describe('channel-news', () => {
     assert.equal(byId['severny-sklon']?.telegram, 'Sev_sklon')
     assert.equal(byId['severny-sklon']?.vk, 'ssklon')
     assert.equal(byId['severny-sklon']?.skipTelegram, undefined)
+    assert.equal(byId['puhtolova-gora']?.vk, 'puhgora')
+    assert.equal(byId['puhtolova-gora']?.telegram, null)
     assert.equal(RESORT_CHANNEL_SOURCES.length, 15)
     assert.deepEqual(MANAGED_IMPORTANT_PREFIXES['progression-spot'], ['progression-vk-'])
     assert.deepEqual(MANAGED_IMPORTANT_PREFIXES.krestovsky, ['krestovsky-tg-'])
@@ -224,6 +228,69 @@ describe('channel-news', () => {
     assert.ok(!ids.includes('yukki-vk-1504'), 'archery must not become news')
     assert.ok(!ids.includes('yukki-vk-1505'), 'Mother’s Day must not become news')
     assert.ok(!ids.includes('yukki-vk-1600'), 'party must not become news')
+  })
+
+  it('Puhtolova VK: alpineCue keeps slope/snow ops, rejects cottages and offtopic', () => {
+    assert.equal(
+      puhtolovaVkPostRelevant(
+        'Устоялись ночные морозы: Снегопушки дуют вовсю — Специально для вас! Готовим склоны к открытию сезона.',
+      ),
+      true,
+      'snow guns + slopes',
+    )
+    assert.equal(
+      puhtolovaVkPostRelevant(
+        'Склоны замерли в ожидании первых пушистых метелей и запуска снежных пушек. Мы вовсю готовимся к сезону.',
+      ),
+      true,
+      'slopes waiting / prep',
+    )
+    assert.equal(
+      puhtolovaVkPostRelevant(
+        '13.11.2026 На Пухтоловой Горе выпал первый снег! Будем готовить склоны.',
+      ),
+      true,
+      'first snow + slopes',
+    )
+    assert.equal(
+      puhtolovaVkPostRelevant(
+        'Бронируйте коттеджи на Пухтоловой горе! В наших коттеджах есть камины, сауны и бассейн. puhgora.ru/kottedzhi',
+      ),
+      false,
+      'cottage booking',
+    )
+    assert.equal(
+      puhtolovaVkPostRelevant(
+        'Поздравляем всех мам с международным Днем матери! Мама — это тот человек, которому не страшно доверить проверку вашего снаряжения.',
+      ),
+      false,
+      'Mother’s Day',
+    )
+    assert.equal(
+      puhtolovaVkPostRelevant(
+        'Индивидуальные нейтральные горнолыжники из России выиграли сразу две медали на турнире FIS в китайском Чжанцзякоу!',
+      ),
+      false,
+      'foreign FIS news without local slopes',
+    )
+  })
+
+  it('Puhtolova VK fixture: only slope/ops posts become news cards', () => {
+    const html = readFileSync(puhtolovaVkFixture, 'utf8')
+    const items = detectChannelNewsFromVk(html, {
+      resortId: 'puhtolova-gora',
+      resortName: 'Пухтолова гора',
+      idPrefix: 'puhtolova',
+      maxAgeDays: 400,
+    })
+    const ids = items.map((i) => i.id)
+    assert.ok(ids.includes('puhtolova-vk-4811'), `snow guns missing: ${ids}`)
+    assert.ok(ids.includes('puhtolova-vk-4788'), `slopes prep missing: ${ids}`)
+    assert.ok(ids.includes('puhtolova-vk-4796'), `first snow missing: ${ids}`)
+    assert.ok(!ids.includes('puhtolova-vk-4804'), 'cottage booking must not become news')
+    assert.ok(!ids.includes('puhtolova-vk-4815'), 'Mother’s Day must not become news')
+    assert.ok(!ids.includes('puhtolova-vk-4818'), 'foreign FIS must not become news')
+    assert.ok(!ids.includes('puhtolova-vk-4794'), 'foreign Sölden open must not become news')
   })
 
   it('parses Drop Park TG: keeps Jib ops, skips video notes and pins', () => {

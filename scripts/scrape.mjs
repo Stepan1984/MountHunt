@@ -155,7 +155,7 @@ function applySeedFixes(resorts) {
         'https://puhgora.ru/o-kurorte/novosti-i-akcii',
         'https://puhgora.ru/o-kurorte/chasy-raboty',
       ],
-      community_links: ['https://vk.com/club313388'],
+      community_links: ['https://vk.com/puhgora'],
     },
     yukki: {
       prices_format: 'pdf',

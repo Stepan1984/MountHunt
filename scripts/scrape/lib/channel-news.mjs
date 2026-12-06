@@ -91,7 +91,8 @@ export const RESORT_CHANNEL_SOURCES = Object.freeze([
     resortId: 'puhtolova-gora',
     name: 'Пухтолова гора',
     telegram: null,
-    vk: 'club313388',
+    // Primary news: https://vk.ru/puhgora (same community as club313388).
+    vk: 'puhgora',
     idPrefix: 'puhtolova',
   },
   {
@@ -253,6 +254,42 @@ export function yukkiVkPostRelevant(text) {
 }
 
 /**
+ * Пухтолова гора VK (puhgora): reuse Yukki alpineCue dictionary for slope/ops
+ * posts; reject cottages, greetings, and foreign alpine news without local slopes.
+ * @param {string} text
+ */
+export function puhtolovaVkPostRelevant(text) {
+  const t = cleanText(text)
+  if (!t || t.length < 12) return false
+
+  // Cottage / lodging promo — not slope ops (even if «зимние каникулы»).
+  if (
+    /бронир\w*.{0,40}коттедж|коттедж\w*.{0,60}бронир|puhgora\.ru\/kottedzh|\/kottedzhi/i.test(
+      t,
+    )
+  ) {
+    return false
+  }
+  // Foreign race / resort opening without local Puhtolova slope prep.
+  if (
+    /(?:\bфис\b|чжанцзякоу|зёльден|зелден|австри\w*|китайск\w*)/i.test(t) &&
+    !/пухтолов|снегопушк|готов\w*\s+склон|на\s+склон\w*|наших\s+склон/i.test(t)
+  ) {
+    return false
+  }
+
+  if (yukkiVkPostRelevant(t)) return true
+
+  // Season-prep on the mountain (alpineCue-adjacent: first snow / snow guns / slopes).
+  const localAlpine = /пухтолов|склон|снегопушк|снежн\w*\s+пушк|горнолыж/i.test(t)
+  const seasonPrep =
+    /перв\w*\s+снег|выпал.{0,40}снег|готов\w*.{0,40}(?:к\s+)?сезон|готов\w*\s+склон|ожидан\w*.{0,40}(?:снег|метел|пушк)/i.test(
+      t,
+    )
+  return Boolean(localAlpine && seasonPrep)
+}
+
+/**
  * Shared include filter (schedule / season / slopes / lifts / contests /
  * snowpark brushes / Jib Palace ops). Mirrors Krasnoe TG relevance without
  * resort-specific promo rules.
@@ -389,7 +426,9 @@ export function detectChannelNewsFromPosts(posts, opts) {
     const relevant =
       opts.resortId === 'yukki'
         ? yukkiVkPostRelevant(post.text)
-        : resortChannelPostRelevant(post.text)
+        : opts.resortId === 'puhtolova-gora'
+          ? puhtolovaVkPostRelevant(post.text)
+          : resortChannelPostRelevant(post.text)
     if (!relevant) continue
     if (post.publishedAt && !isFreshPublishedAt(post.publishedAt, maxAgeDays)) continue
     if (isDuplicateOfSiteNews(post.text, siteTexts)) continue
