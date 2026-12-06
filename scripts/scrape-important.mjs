@@ -351,7 +351,8 @@ const CHECKERS = [
   {
     id: 'putilovo-park',
     async run() {
-      const tg = await fetchPutilovoTelegramImportant()
+      const scrapedAt = nowIso()
+      const tg = await fetchPutilovoTelegramImportant({ scrapedAt })
       if (!tg.tgFetched) {
         throw new Error(`Putilovo: TG preview unavailable (${PUTILOVO_TG_URL})`)
       }

@@ -811,10 +811,12 @@ export function putilovoTelegramTitleBody(text) {
 
 /**
  * Official TG (@SPORTPARKPUTILOVO / t.me/s/SPORTPARKPUTILOVO) → filtered «Важное».
+ * Managed off-season card refreshes publishedAt from scrapedAt each successful
+ * scrape (hanging notice TTL → closure.until_season), like Krestovsky / Jib Palace.
  *
  * @param {string} tgHtml
  * @param {string} sourceUrl
- * @param {{ maxAgeDays?: number, limit?: number }} [opts]
+ * @param {{ maxAgeDays?: number, limit?: number, scrapedAt?: string }} [opts]
  */
 export function detectPutilovoTelegramImportant(tgHtml, sourceUrl, opts = {}) {
   const posts = parseTelegramChannelHtml(tgHtml)
@@ -829,15 +831,15 @@ export function detectPutilovoTelegramImportant(tgHtml, sourceUrl, opts = {}) {
 
   for (const post of ordered) {
     if (putilovoOffSeasonMatch(post.text) && !offSeasonCard) {
+      // Wording matches UNTIL_SEASON_RE; scrapedAt keeps the badge live each hourly run.
       offSeasonCard = importantItem({
         id: 'putilovo-off-season',
         resortId: 'putilovo-park',
-        title: 'Спортпарк Путилово: межсезонье',
-        body:
-          'В канале парка указано, что снежный сезон закончен.',
-        severity: 'info',
+        title: 'Спортпарк Путилово: сезон закрыт',
+        body: 'Сезон закрыт / закрыто до сезона. В канале парка: снежный сезон закончен, увидимся в следующем сезоне.',
+        severity: 'warn',
         sourceUrl: post.url || sourceUrl,
-        ...(post.publishedAt ? { publishedAt: post.publishedAt } : {}),
+        publishedAt: opts.scrapedAt || nowIso(),
       })
     }
 
