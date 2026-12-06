@@ -9,6 +9,7 @@ import {
   extractIframeSrcs,
   hoursSnapshot,
   loadHtml,
+  nowIso,
   parsePrice,
   priceSnapshot,
   tableRows,
@@ -1473,7 +1474,9 @@ export async function scrapeIgora() {
     const embeds = camHtml ? parseCameras(camHtml, CAM_URL) : []
     const fromSnapshot = /snapshot/i.test(priceLoad.via)
     const incompleteLive = merged.filledSkiPass
-    const important = slopesHtml ? detectIgoraImportant(slopesHtml, SLOPES_URL) : []
+    const important = slopesHtml
+      ? detectIgoraImportant(slopesHtml, SLOPES_URL, { scrapedAt: nowIso() })
+      : []
     const slopeStatus = detectIgoraSlopeStatus(
       { slopesHtml, hoursHtml },
       important,

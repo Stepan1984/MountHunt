@@ -292,6 +292,55 @@ describe('card-tags expiry', () => {
     assert.deepEqual(gone, [])
   })
 
+  it('classifies Igora «открываем склоны №4 и инструкторский» as partial', () => {
+    const notice = {
+      id: 'igora-slopes-partial',
+      resortId: 'igora',
+      title: 'Игора: открытие склонов',
+      body: '4 декабря в 18:00 открываем склоны №4 и инструкторский.',
+      severity: 'warn',
+      updatedAt: '2026-12-06T08:00:00Z',
+      publishedAt: '2026-12-06T08:00:00Z',
+      sourceUrl: 'https://igora.ru/slopes/',
+    }
+    assert.deepEqual(classifyItem(notice, 'igora'), ['restriction.partial'])
+  })
+
+  it('open-ended Igora numbered-slope open uses publishedAt day, not «4 декабря» as eventDate', () => {
+    const notice = {
+      id: 'igora-slopes-partial',
+      resortId: 'igora',
+      title: 'Игора: открытие склонов',
+      body: '4 декабря в 18:00 открываем склоны №4 и инструкторский.',
+      severity: 'warn',
+      updatedAt: '2026-12-06T08:00:00Z',
+      publishedAt: '2026-12-06T08:00:00Z',
+      sourceUrl: 'https://igora.ru/slopes/',
+    }
+    const live = buildResortTags('igora', [notice], new Date('2026-12-06T12:00:00+03:00'))
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.eventDate, undefined)
+    assert.equal(tag.expiresAt, '2026-12-06T20:59:59.999Z')
+    assert.deepEqual(tag.sourceItemIds, ['igora-slopes-partial'])
+    const gone = buildResortTags('igora', [notice], new Date('2026-12-07T00:00:00+03:00'))
+    assert.deepEqual(gone, [])
+  })
+
+  it('Igora TG opening with only №4 + инструкторский also classifies as partial', () => {
+    const notice = {
+      id: 'igora-tg-5107',
+      resortId: 'igora',
+      title: 'Игора: Ура! Открываем сезон 2026/2027!',
+      body:
+        'Сегодня первый день зимы, а уже в эту пятницу ее можно будет встретить на лыжах и сноуборде. 4го декабря в 18:00 открываем склоны №4 и инструкторский.',
+      severity: 'info',
+      updatedAt: '2026-12-01T16:00:00Z',
+      publishedAt: '2026-12-01T15:57:51Z',
+    }
+    assert.deepEqual(classifyItem(notice, 'igora'), ['restriction.partial'])
+  })
+
   it('skips undated warnings (scrape stamp is not a publication date)', () => {
     assert.deepEqual(
       buildResortTags(

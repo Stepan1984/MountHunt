@@ -396,10 +396,13 @@ const CHECKERS = [
   {
     id: 'igora',
     async run() {
-      // /slopes/ owns managed igora-season-open; on fetch failure keep previous
-      // managed + channel cards (checker throw → mergeImportantFailSoft ok:false).
+      // /slopes/ owns managed igora-season-open + igora-slopes-partial; on fetch
+      // failure keep previous managed + channel cards (checker throw →
+      // mergeImportantFailSoft ok:false).
       const { body } = await fetchUrlResult(IGORA_SLOPES_URL)
-      const site = detectIgoraImportant(body, IGORA_SLOPES_URL)
+      const site = detectIgoraImportant(body, IGORA_SLOPES_URL, {
+        scrapedAt: nowIso(),
+      })
       const siteTexts = site.map((i) => `${i.title || ''} ${i.body || ''}`)
       return withChannelNews('igora', site, siteTexts)
     },

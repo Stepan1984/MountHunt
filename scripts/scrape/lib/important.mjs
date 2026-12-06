@@ -33,7 +33,7 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
   'jib-palace': Object.freeze(['jib-palace-off-season']),
   'severny-sklon': Object.freeze(['severny-off-season']),
   yukki: Object.freeze(['yukki-off-season']),
-  igora: Object.freeze(['igora-season-open']),
+  igora: Object.freeze(['igora-season-open', 'igora-slopes-partial']),
 })
 
 /**
@@ -416,13 +416,47 @@ function extractIgoraOpeningPublishedAt(slopesHtml) {
 }
 
 /**
+ * Partial alpine open: numbered / instructor slopes only (not the whole resort).
+ * @param {string} text
+ */
+export function igoraPartialSlopesMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  return (
+    /открываем\s+склон[а-я]*\s*№/i.test(t) ||
+    /открываем\s+склон[а-я]*.{0,60}инструкторск/i.test(t)
+  )
+}
+
+/**
+ * Open-ended partial from /slopes/ hero. publishedAt refreshes every successful
+ * scrape while the notice hangs (not the «4 декабря» start day).
+ * @param {string} hero
+ * @param {string} sourceUrl
+ * @param {{ scrapedAt?: string }} [opts]
+ */
+function detectIgoraSlopesPartial(hero, sourceUrl, opts = {}) {
+  if (!igoraPartialSlopesMatch(hero)) return null
+  const body = `${hero.replace(/\.*$/, '')}.`
+  return importantItem({
+    id: 'igora-slopes-partial',
+    resortId: 'igora',
+    title: 'Игора: частичная работа склонов',
+    body,
+    severity: 'warn',
+    sourceUrl,
+    publishedAt: opts.scrapedAt || nowIso(),
+  })
+}
+
+/**
  * Igora «Важное» from official /slopes/ opening copy.
+ * Hero may also emit a partial-slopes warning (№4 + инструкторский).
  * @param {string} slopesHtml
  * @param {string} sourceUrl
- * @param {{ lastModified?: string | null }} [opts]
+ * @param {{ lastModified?: string | null, scrapedAt?: string }} [opts]
  */
 export function detectIgoraImportant(slopesHtml, sourceUrl, opts = {}) {
-  void opts
   const $ = loadHtml(slopesHtml || '<body></body>')
   const hero = cleanText(
     $('.resort-cover__copy p').first().text() ||
@@ -441,7 +475,8 @@ export function detectIgoraImportant(slopesHtml, sourceUrl, opts = {}) {
     ? `${announce.replace(/\.*$/, '')}.`
     : 'На странице склонов курорта объявлено открытие.'
 
-  return [
+  /** @type {object[]} */
+  const items = [
     importantItem({
       id: 'igora-season-open',
       resortId: 'igora',
@@ -452,6 +487,11 @@ export function detectIgoraImportant(slopesHtml, sourceUrl, opts = {}) {
       ...(publishedAt ? { publishedAt } : {}),
     }),
   ]
+
+  const partial = detectIgoraSlopesPartial(hero || text, sourceUrl, opts)
+  if (partial) items.push(partial)
+
+  return items
 }
 
 /**
