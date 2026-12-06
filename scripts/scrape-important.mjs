@@ -15,10 +15,13 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   detectChannelNewsFromTelegram,
+  detectChannelNewsFromVk,
   fetchResortChannelNews,
+  fetchVkWallHtmlForMissingPosts,
   RESORT_CHANNEL_SOURCES,
 } from './scrape/lib/channel-news.mjs'
-import { DELAY_MS, fetchUrl, fetchUrlResult, sleep } from './scrape/lib/http.mjs'
+import { DELAY_MS, fetchUrl, fetchUrlResult, sleep, VK_FETCH_UA } from './scrape/lib/http.mjs'
+import { vkCommunityUrl } from './scrape/lib/vk.mjs'
 import {
   detectDropParkImportant,
   detectIgoraImportant,
@@ -26,8 +29,10 @@ import {
   detectLazurnyeImportantFromPages,
   detectOkhtaImportant,
   detectPuhtolovaImportant,
+  detectSevernyTelegramImportant,
   detectSnezhnyImportant,
   detectTuutariImportant,
+  detectYukkiVkImportant,
   detectZoldolImportant,
   importantItem,
   mergeImportantFailSoft,
@@ -403,18 +408,48 @@ const CHECKERS = [
     id: 'severny-sklon',
     async run() {
       const src = channelSource('severny-sklon')
-      if (!src) return []
-      const ch = await fetchResortChannelNews(src)
-      return { items: ch.items, clearPrefixes: ch.clearPrefixes }
+      if (!src?.telegram) return []
+      const url = `https://t.me/s/${src.telegram}`
+      const { body } = await fetchUrlResult(url)
+      const channelItems = detectChannelNewsFromTelegram(body, {
+        resortId: src.resortId,
+        resortName: src.name,
+        idPrefix: src.idPrefix,
+      })
+      const scrapedAt = nowIso()
+      let items = detectSevernyTelegramImportant(body, url, {
+        scrapedAt,
+        channelItems,
+      })
+      // Secondary VK cards; fail-soft clearPrefixes when VK is down.
+      if (src.vk) {
+        await sleep()
+        const vk = await fetchResortChannelNews(src, { skipTelegram: true })
+        items = [...items, ...vk.items]
+        return { items, clearPrefixes: vk.clearPrefixes }
+      }
+      return { items, clearPrefixes: true }
     },
   },
   {
     id: 'yukki',
     async run() {
       const src = channelSource('yukki')
-      if (!src) return []
-      const ch = await fetchResortChannelNews(src)
-      return { items: ch.items, clearPrefixes: ch.clearPrefixes }
+      if (!src?.vk) return []
+      const url = vkCommunityUrl(src.vk)
+      const { body } = await fetchUrlResult(url, { userAgent: VK_FETCH_UA })
+      const wallHtmlByFullId = await fetchVkWallHtmlForMissingPosts(body)
+      const channelItems = detectChannelNewsFromVk(body, {
+        resortId: src.resortId,
+        resortName: src.name,
+        idPrefix: src.idPrefix,
+        wallHtmlByFullId,
+      })
+      const items = detectYukkiVkImportant(body, url, {
+        scrapedAt: nowIso(),
+        channelItems,
+      })
+      return { items, clearPrefixes: true }
     },
   },
   {

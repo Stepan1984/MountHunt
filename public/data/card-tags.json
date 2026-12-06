@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06T00:38:30.142Z",
+  "updatedAt": "2026-12-06T00:48:20.550Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -42,6 +42,19 @@
         "expiresAt": "2026-12-12T20:59:59.999Z"
       }
     ],
+    "severny-sklon": [
+      {
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
+        "severity": "warn",
+        "sourceItemIds": [
+          "severny-off-season"
+        ],
+        "sourceUrl": "https://t.me/Sev_sklon/2000",
+        "expiresAt": "2026-12-06T20:59:59.999Z"
+      }
+    ],
     "puhtolova-gora": [
       {
         "id": "closure.until_season",
@@ -52,6 +65,19 @@
           "puhtolova-off-season"
         ],
         "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
+        "expiresAt": "2026-12-06T20:59:59.999Z"
+      }
+    ],
+    "yukki": [
+      {
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
+        "severity": "warn",
+        "sourceItemIds": [
+          "yukki-off-season"
+        ],
+        "sourceUrl": "https://vk.com/skyukki",
         "expiresAt": "2026-12-06T20:59:59.999Z"
       }
     ],
