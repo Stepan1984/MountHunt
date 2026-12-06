@@ -270,8 +270,8 @@ function applySeedFixes(resorts) {
       sourcesAdd: ['https://severnysklon.ru/'],
       sourcesDrop: [/sev-sklon\.ru/],
       community_links: [
+        'https://t.me/Sev_sklon',
         'https://vk.com/ssklon',
-        'https://t.me/sev_sklon',
         'https://max.ru/join/vvFZpjgzC9kPllpcOfsQiEZzEEz00AmbiHT9OJoKQTw',
       ],
       notes: '4 склона у оз. Хепоярви; бугели.',
