@@ -253,15 +253,52 @@ describe('important detectors', () => {
   it('detects Igora slopes opening from /slopes/ hero with calendar publishedAt', () => {
     const html = readFileSync(igoraSlopesFixture, 'utf8')
     const items = detectIgoraImportant(html, 'https://igora.ru/slopes/')
-    assert.equal(items.length, 1)
-    assert.equal(items[0].id, 'igora-season-open')
-    assert.equal(items[0].resortId, 'igora')
-    assert.equal(items[0].severity, 'info')
-    assert.equal(items[0].sourceUrl, 'https://igora.ru/slopes/')
-    assert.equal(items[0].publishedAt, '2026-12-04T00:00:00Z')
-    assert.match(items[0].title, /игора/i)
-    assert.match(`${items[0].title} ${items[0].body || ''}`, /открываем\s+склон/i)
-    assert.match(`${items[0].title} ${items[0].body || ''}`, /4\s+декабря/i)
+    assert.ok(items.some((i) => i.id === 'igora-season-open'))
+    const open = items.find((i) => i.id === 'igora-season-open')
+    assert.equal(open.resortId, 'igora')
+    assert.equal(open.severity, 'info')
+    assert.equal(open.sourceUrl, 'https://igora.ru/slopes/')
+    assert.equal(open.publishedAt, '2026-12-04T00:00:00Z')
+    assert.match(open.title, /игора/i)
+    assert.match(`${open.title} ${open.body || ''}`, /открываем\s+склон/i)
+    assert.match(`${open.title} ${open.body || ''}`, /4\s+декабря/i)
+  })
+
+  it('emits Igora partial restriction from /slopes/ hero (fixture)', () => {
+    const html = readFileSync(igoraSlopesFixture, 'utf8')
+    const scrapedAt = '2026-12-06T08:00:00Z'
+    const items = detectIgoraImportant(html, 'https://igora.ru/slopes/', { scrapedAt })
+    const ids = items.map((i) => i.id).sort()
+    assert.deepEqual(ids, ['igora-season-open', 'igora-slopes-partial'])
+    const partial = items.find((i) => i.id === 'igora-slopes-partial')
+    assert.equal(partial.resortId, 'igora')
+    assert.equal(partial.severity, 'warn')
+    assert.equal(partial.sourceUrl, 'https://igora.ru/slopes/')
+    assert.equal(partial.publishedAt, scrapedAt)
+    assert.match(partial.title, /ограничен|частичн|склон/i)
+    assert.match(partial.body, /открываем\s+склоны\s*№\s*4\s+и\s+инструкторский/i)
+  })
+
+  it('refreshes Igora partial publishedAt on each successful scrape while notice hangs', () => {
+    const html = readFileSync(igoraSlopesFixture, 'utf8')
+    const first = detectIgoraImportant(html, 'https://igora.ru/slopes/', {
+      scrapedAt: '2026-12-06T08:00:00Z',
+    }).find((i) => i.id === 'igora-slopes-partial')
+    const second = detectIgoraImportant(html, 'https://igora.ru/slopes/', {
+      scrapedAt: '2026-12-06T12:30:00Z',
+    }).find((i) => i.id === 'igora-slopes-partial')
+    assert.equal(first.publishedAt, '2026-12-06T08:00:00Z')
+    assert.equal(second.publishedAt, '2026-12-06T12:30:00Z')
+  })
+
+  it('clears Igora partial when hero is full open without numbered subset', () => {
+    const html =
+      '<html><body><div class="resort-cover__copy"><h1>Горнолыжный сезон 2026/27</h1><p>Горнолыжный сезон открыт</p></div></body></html>'
+    const items = detectIgoraImportant(html, 'https://igora.ru/slopes/', {
+      scrapedAt: '2026-12-06T08:00:00Z',
+    })
+    assert.equal(items.some((i) => i.id === 'igora-slopes-partial'), false)
+    assert.equal(items.some((i) => i.id === 'igora-season-open'), true)
   })
 
   it('clears Igora season-open when /slopes/ has no opening copy', () => {
@@ -273,9 +310,9 @@ describe('important detectors', () => {
     const html =
       '<html><body><h1>Горнолыжный сезон 2026/27</h1><p>Открываем склоны №4 и инструкторский</p></body></html>'
     const items = detectIgoraImportant(html, 'https://igora.ru/slopes/')
-    assert.equal(items.length, 1)
-    assert.equal(items[0].id, 'igora-season-open')
-    assert.equal(items[0].publishedAt, undefined)
+    assert.ok(items.some((i) => i.id === 'igora-season-open'))
+    assert.equal(items.find((i) => i.id === 'igora-season-open').publishedAt, undefined)
+    assert.ok(items.some((i) => i.id === 'igora-slopes-partial'))
   })
 
   it('sets Krasnoe publishedAt from schedule date column', () => {
