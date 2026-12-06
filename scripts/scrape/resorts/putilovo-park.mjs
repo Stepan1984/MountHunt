@@ -17,6 +17,7 @@ import {
   cleanText,
   hoursSnapshot,
   loadHtml,
+  nowIso,
   priceSnapshot,
 } from '../lib/parse.mjs'
 import { parseTelegramChannelHtml } from '../lib/telegram.mjs'
@@ -118,11 +119,14 @@ export function detectPutilovoSlopeStatus(siteHtml, tgHtml, opts = {}) {
 
 /**
  * Fetch TG important cards. Fail-soft when preview unreachable.
+ * @param {{ scrapedAt?: string }} [opts]
  */
-export async function fetchPutilovoTelegramImportant() {
+export async function fetchPutilovoTelegramImportant(opts = {}) {
   try {
     const { body } = await fetchUrlResult(PUTILOVO_TG_URL)
-    const items = detectPutilovoTelegramImportant(body, PUTILOVO_TG_URL)
+    const items = detectPutilovoTelegramImportant(body, PUTILOVO_TG_URL, {
+      scrapedAt: opts.scrapedAt,
+    })
     return { items, tgFetched: true, tgHtml: body }
   } catch {
     return { items: [], tgFetched: false, tgHtml: '' }
@@ -185,8 +189,9 @@ export async function scrapePutilovoPark() {
     const siteHours = site.html ? parsePutilovoHoursFromText(loadHtml(site.html)('body').text()) : null
     const hoursPack = tgHours || (siteHours ? { ...siteHours, sourceUrl: site.sourceUrl } : null)
 
+    const scrapedAt = nowIso()
     const important = tgFetched
-      ? detectPutilovoTelegramImportant(tgHtml, PUTILOVO_TG_URL)
+      ? detectPutilovoTelegramImportant(tgHtml, PUTILOVO_TG_URL, { scrapedAt })
       : []
     const siteIsArchive = /web\.archive\.org/i.test(site.sourceUrl || '')
     const slopeStatus = detectPutilovoSlopeStatus(site.html, tgHtml, { siteIsArchive })

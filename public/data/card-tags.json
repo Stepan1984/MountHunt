@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T23:55:36.991Z",
+  "updatedAt": "2026-12-06T00:11:23.447Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -65,6 +65,19 @@
           "jib-palace-off-season"
         ],
         "sourceUrl": "https://t.me/jibpalas/113",
+        "expiresAt": "2026-12-06T20:59:59.999Z"
+      }
+    ],
+    "putilovo-park": [
+      {
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
+        "severity": "warn",
+        "sourceItemIds": [
+          "putilovo-off-season"
+        ],
+        "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/30",
         "expiresAt": "2026-12-06T20:59:59.999Z"
       }
     ],
