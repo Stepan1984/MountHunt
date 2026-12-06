@@ -1109,4 +1109,3 @@ export function resortOpeningDayNote(
 ): string | null {
   return resortOpeningDayNoteFromTags(resortId, important, now)
 }
-

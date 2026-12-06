@@ -523,63 +523,6 @@ export function applyNewsHoursToSnapshot(prev, newsPack, resortId) {
  * @param {object[]} important
  * @param {{ nowMs?: number, maxAgeDays?: number }} [opts]
  */
-/**
- * Progression Spot / brush-cushion «без перерывов» → sticky hours.brushesOpen.
- * card-tags brushes.* expire end of publishedAt day; hours flag stays until closed news.
- * @param {string} text
- */
-export function progressionSpotBrushOpenMatch(text) {
-  const t = String(text || '')
-  if (!t) return false
-  return (
-    /работаем\s+без\s+перерыв/i.test(t) ||
-    (/щ[её]тк/i.test(t) && /работать\s+постоянн/i.test(t))
-  )
-}
-
-/**
- * @param {string} text
- */
-function progressionSpotBrushClosedMatch(text) {
-  const t = String(text || '')
-  if (!t) return false
-  return (
-    /(?:щ[её]тк\w*|подушк\w*|airbag)[^.!?\n]{0,40}(?:не\s+работа|закрыт|разобрал)/i.test(t) ||
-    /не\s+работа[^.!?\n]{0,40}(?:щ[её]тк|подушк|airbag)/i.test(t)
-  )
-}
-
-/**
- * Apply sticky brushesOpen for progression-spot from «Важное» open/closed copy.
- * @param {Map<string, object>} byId
- * @param {object[]} important
- */
-function applyProgressionSpotBrushFlag(byId, important) {
-  const items = (Array.isArray(important) ? important : []).filter(
-    (i) => i?.resortId === 'progression-spot',
-  )
-  if (!items.length) return
-
-  let openTs = 0
-  let closedTs = 0
-  for (const item of items) {
-    const text = `${item.title || ''} ${item.body || ''}`
-    const ts = Date.parse(item.publishedAt || item.updatedAt || '') || 0
-    if (progressionSpotBrushClosedMatch(text)) closedTs = Math.max(closedTs, ts)
-    if (progressionSpotBrushOpenMatch(text)) openTs = Math.max(openTs, ts)
-  }
-  if (!openTs && !closedTs) return
-
-  const prev = byId.get('progression-spot') || { resortId: 'progression-spot' }
-  if (closedTs && closedTs >= openTs) {
-    byId.set('progression-spot', { ...prev, brushesOpen: false })
-    return
-  }
-  if (openTs) {
-    byId.set('progression-spot', { ...prev, brushesOpen: true })
-  }
-}
-
 export function enrichHoursFromImportant(hoursList, important, opts = {}) {
   const list = Array.isArray(hoursList) ? hoursList.map((h) => ({ ...h })) : []
   const byId = new Map(list.map((h) => [h.resortId, h]))
@@ -597,8 +540,6 @@ export function enrichHoursFromImportant(hoursList, important, opts = {}) {
     if (!h?.newsPeriods && !h?.newsSummary && !h?.hoursNote) continue
     byId.set(resortId, stripNewsOverlayFields(h))
   }
-
-  applyProgressionSpotBrushFlag(byId, important)
 
   // Preserve original order; append any new resort ids at the end.
   const seen = new Set()

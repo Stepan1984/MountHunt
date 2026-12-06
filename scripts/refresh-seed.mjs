@@ -126,17 +126,7 @@ function ensureHours() {
   const next = resorts.map((r) => {
     // No dedicated scraper yet — keep seed hours for the card + «Часы» block.
     if (r.id === 'progression-spot') {
-      const prev = byId.get(r.id)
-      const next = {
-        resortId: r.id,
-        ...PROGRESSION_SPOT_HOURS,
-        periods: [...PROGRESSION_SPOT_HOURS.periods],
-      }
-      // Preserve brush open/closed from important/VK scrape across seed refresh.
-      if (prev && (prev.brushesOpen === true || prev.brushesOpen === false)) {
-        next.brushesOpen = prev.brushesOpen
-      }
-      return next
+      return { resortId: r.id, ...PROGRESSION_SPOT_HOURS, periods: [...PROGRESSION_SPOT_HOURS.periods] }
     }
     if (r.id === 'jib-palace') {
       return { resortId: r.id, ...JIB_PALACE_HOURS, periods: [...JIB_PALACE_HOURS.periods] }

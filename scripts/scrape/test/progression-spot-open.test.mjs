@@ -1,6 +1,6 @@
 /**
- * MH-422: Progression Spot «Работаем без перерывов» VK clip → open signal.
- * Offline fixtures only (no network).
+ * MH-422: Progression Spot «Работаем без перерывов» VK clip → «Работает».
+ * No brushes.open (removed in MH-427). Offline fixtures only.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -11,7 +11,7 @@ import {
   detectChannelNewsFromVk,
   resortChannelPostRelevant,
 } from '../lib/channel-news.mjs'
-import { classifyItem, buildResortTags } from '../lib/card-tags.mjs'
+import { buildResortTags, classifyItem } from '../lib/card-tags.mjs'
 import { enrichHoursFromImportant } from '../lib/news-hours.mjs'
 import {
   listVkWallPostRefs,
@@ -61,7 +61,7 @@ describe('Progression Spot open (MH-422)', () => {
     )
   })
 
-  it('VK news → brushes.open classify; sticky Работает from published day', () => {
+  it('VK news → sticky Работает; no brushes.open / brushesOpen', () => {
     const items = detectChannelNewsFromVk(communityHtml, {
       resortId: 'progression-spot',
       resortName: 'Progression Spot',
@@ -72,23 +72,18 @@ describe('Progression Spot open (MH-422)', () => {
     assert.ok(open, `ids=${items.map((i) => i.id)}`)
     assert.equal(open.publishedAt, '2026-12-03T00:00:00Z')
     assert.match(`${open.title} ${open.body}`, /Работаем без перерывов/i)
-    assert.deepEqual(classifyItem(open, 'progression-spot'), ['brushes.open'])
+
+    assert.deepEqual(classifyItem(open, 'progression-spot'), [])
+    assert.deepEqual(
+      buildResortTags('progression-spot', [open], new Date('2026-12-03T15:00:00+03:00')),
+      [],
+    )
 
     assert.equal(parseOpeningDayYmd(open), '2026-12-03')
     const now = new Date('2026-12-06T12:00:00+03:00')
     const signals = collectSlopeSignals('progression-spot', { slopesOpen: false }, [open], now)
     assert.equal(resolveSlopesStatus(signals), 'Работает')
 
-    const sameDay = buildResortTags(
-      'progression-spot',
-      [open],
-      new Date('2026-12-03T15:00:00+03:00'),
-      { brushes: true },
-    )
-    assert.deepEqual(
-      sameDay.map((t) => t.id),
-      ['brushes.open'],
-    )
     const hours = enrichHoursFromImportant(
       [
         {
@@ -102,6 +97,6 @@ describe('Progression Spot open (MH-422)', () => {
       [open],
     )
     const spot = hours.find((h) => h.resortId === 'progression-spot')
-    assert.equal(spot?.brushesOpen, true)
+    assert.equal(Object.hasOwn(spot ?? {}, 'brushesOpen'), false)
   })
 })
