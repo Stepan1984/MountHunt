@@ -117,16 +117,7 @@
         "close": "20:45"
       }
     ],
-    "status": "ok",
-    "newsPeriods": [
-      {
-        "days": "пн, вт",
-        "open": "11:00",
-        "close": "21:00"
-      }
-    ],
-    "newsSummary": "пн, вт: 11:00–21:00",
-    "newsSourceUrl": "https://vk.com/wall-218828447_197"
+    "status": "ok"
   },
   {
     "resortId": "zolotaya-dolina",
