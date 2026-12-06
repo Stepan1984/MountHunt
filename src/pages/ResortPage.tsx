@@ -29,6 +29,7 @@ import {
   isInstagramCommunityUrl,
   linkLabelForUrl,
   newsSourceLabel,
+  resortExternalLinks,
   sameExternalUrl,
 } from '../lib/links'
 import { restrictionExcerpt, restrictionNoteRows } from '../lib/restriction-notes'
@@ -136,10 +137,8 @@ export function ResortPage({ data }: { data: SiteData }) {
   const hasSkipassTables = priceGroups.some((g) => g.rows?.length > 0)
   const webcamStreams = resolveWebcamPlayers(resort.webcam_url, resort.webcam_embeds)
   const webcamLink = webcamExternalLink(resort.webcam_url, resort.webcam_embeds)
-  // Hide community URL when it already powers «Сайт курорта» (e.g. Putilovo → Telegram).
-  const communityLinks = (resort.community_links ?? []).filter(
-    (url) => !sameExternalUrl(url, resort.website),
-  )
+  // Active: community only; inactive: community + scrape/catalog sources (see resortExternalLinks).
+  const externalLinks = resortExternalLinks(resort)
   const features = resort.features ?? []
   const phone = resort.phone?.trim() || null
   const email = resort.email?.trim() || null
@@ -150,6 +149,8 @@ export function ResortPage({ data }: { data: SiteData }) {
     query: resortAddressQuery(resort),
   })
   const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
+  const showNewsCta = !inactive
+  const showActions = Boolean(resort.website) || showNewsCta
 
   return (
     <article className="section page-narrow resort-detail">
@@ -172,20 +173,24 @@ export function ResortPage({ data }: { data: SiteData }) {
         ) : null}
       </header>
 
-      {/* Top CTAs: official site + filtered news feed. Hours / tariffs / cam live below. */}
-      <div className="resort-detail__actions" role="group" aria-label="Ссылки курорта">
-        {resort.website ? (
-          <ExternalLink className="btn btn--primary" href={resort.website}>
-            Сайт курорта
-          </ExternalLink>
-        ) : null}
-        <Link
-          className="btn btn--primary"
-          to={`/news?resort=${encodeURIComponent(resort.id)}`}
-        >
-          Новости курорта
-        </Link>
-      </div>
+      {/* Top CTAs: official site + news feed (news hidden for inactive / wild / closed). */}
+      {showActions ? (
+        <div className="resort-detail__actions" role="group" aria-label="Ссылки курорта">
+          {resort.website ? (
+            <ExternalLink className="btn btn--primary" href={resort.website}>
+              Сайт курорта
+            </ExternalLink>
+          ) : null}
+          {showNewsCta ? (
+            <Link
+              className="btn btn--primary"
+              to={`/news?resort=${encodeURIComponent(resort.id)}`}
+            >
+              Новости курорта
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
 
       {webcamLink && (
         <WebcamSection
@@ -466,11 +471,11 @@ export function ResortPage({ data }: { data: SiteData }) {
           )}
         </section>
 
-        {communityLinks.length > 0 && (
+        {externalLinks.length > 0 && (
           <section className="detail-grid__wide" aria-labelledby="resort-links-title">
             <h2 id="resort-links-title">Ссылки</h2>
             <ul className="link-list">
-              {communityLinks.map((url) => (
+              {externalLinks.map((url) => (
                 <li key={url}>
                   <ExternalLink href={url}>{linkLabelForUrl(url, 'Сообщество')}</ExternalLink>
                   {isInstagramCommunityUrl(url) ? (
