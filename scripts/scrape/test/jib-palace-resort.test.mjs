@@ -99,7 +99,9 @@ describe('Jib Palace resort (MH-419)', () => {
     assert.match(channelSrc, /resortId:\s*'jib-palace'/)
     assert.match(channelSrc, /telegram:\s*'jibpalas'/)
     assert.match(importantLibSrc, /'jib-palace':\s*Object\.freeze\(\['jib-tg-'\]\)/)
+    assert.match(importantLibSrc, /'jib-palace':\s*Object\.freeze\(\['jib-palace-off-season'\]\)/)
     assert.match(importantSrc, /id:\s*'jib-palace'/)
+    assert.match(importantSrc, /detectJibPalaceTelegramImportant/)
   })
 
   it('sitemap includes /resort/jib-palace', () => {

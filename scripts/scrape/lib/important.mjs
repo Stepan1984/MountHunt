@@ -29,6 +29,7 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
   'puhtolova-gora': Object.freeze(['puhtolova-season-open']),
   'putilovo-park': Object.freeze(['putilovo-off-season']),
   krestovsky: Object.freeze(['krestovsky-off-season']),
+  'jib-palace': Object.freeze(['jib-palace-off-season']),
   igora: Object.freeze(['igora-season-open']),
 })
 
@@ -961,6 +962,80 @@ export function krestovskyTelegramTitleBody(text) {
   let body = cleanText(bodyRaw)
   if (body.length > 420) body = `${body.slice(0, 417).trim()}…`
   return { title, body }
+}
+
+/**
+ * Jib Palace (TG @jibpalas): summer brush season closed until spring.
+ * Mid-week «не работает» ops posts are not off-season.
+ * @param {string} text
+ */
+export function jibPalaceOffSeasonMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  return (
+    /закрыт\S{0,6}\s+(?:\S+\s+){0,6}(?:летн\S{0,6}\s+)?щ[её]точн\S{0,6}\s+сезон/i.test(t) ||
+    /щ[её]точн\S{0,6}\s+сезон\S{0,6}\s+закрыт/i.test(t) ||
+    /летн\S{0,6}\s+щ[её]точн\S{0,6}.{0,60}до\s+весн/i.test(t) ||
+    /(?:джиб[\s-]*палас|jib\s*palace).{0,80}до\s+весн/i.test(t) ||
+    /до\s+весн\S{0,6}.{0,80}(?:джиб[\s-]*палас|jib\s*palace|щ[её]точн)/i.test(t)
+  )
+}
+
+/**
+ * Next summer brush season opening (clears sticky off-season).
+ * @param {string} text
+ */
+export function jibPalaceSeasonOpenMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  if (jibPalaceOffSeasonMatch(t)) return false
+  return (
+    /открыл\S{0,6}.{0,40}(?:летн\S{0,6}\s+)?щ[её]точн\S{0,6}\s+сезон/i.test(t) ||
+    /(?:летн\S{0,6}\s+)?щ[её]точн\S{0,6}\s+сезон\S{0,6}\s+открыт/i.test(t) ||
+    /открываем\s+(?:летн\S{0,6}\s+)?щ[её]точн/i.test(t)
+  )
+}
+
+/**
+ * Official TG (@jibpalas) → sticky managed off-season card (if present).
+ * Channel ops cards stay in detectChannelNewsFromTelegram; this only owns
+ * `jib-palace-off-season` and refreshes publishedAt from scrapedAt each scrape
+ * (hanging notice TTL → closure.until_season), like Krestovsky/Lazurnye.
+ *
+ * @param {string} tgHtml
+ * @param {string} sourceUrl
+ * @param {{ scrapedAt?: string, channelItems?: object[] }} [opts]
+ * @returns {object[]} off-season card only (0 or 1), or [off, ...] when channelItems passed
+ */
+export function detectJibPalaceTelegramImportant(tgHtml, sourceUrl, opts = {}) {
+  const posts = parseTelegramChannelHtml(tgHtml)
+  const channelItems = Array.isArray(opts.channelItems) ? opts.channelItems : []
+  /** @type {object | null} */
+  let offSeasonCard = null
+
+  // Oldest → newest so the latest closing post wins the sourceUrl.
+  for (const post of posts) {
+    if (!jibPalaceOffSeasonMatch(post.text)) continue
+    // Wording avoids brushes.* classification (MH-427 removes those badges);
+    // until_season alone is the status for this sticky card.
+    offSeasonCard = importantItem({
+      id: 'jib-palace-off-season',
+      resortId: 'jib-palace',
+      title: 'Джиб Палас',
+      body: 'Официальное объявление оператора спота: сезон закрыт / закрыто до сезона. Летний сезон закрыт до весны; зимой фигуры в составе Drop Park.',
+      severity: 'warn',
+      sourceUrl: post.url || sourceUrl,
+      publishedAt: opts.scrapedAt || nowIso(),
+    })
+  }
+
+  if (!offSeasonCard) return [...channelItems]
+
+  const hasFresherOpen = channelItems.some((i) =>
+    jibPalaceSeasonOpenMatch(`${i.title || ''} ${i.body || ''}`),
+  )
+  if (hasFresherOpen) return [...channelItems]
+  return [offSeasonCard, ...channelItems]
 }
 
 /**

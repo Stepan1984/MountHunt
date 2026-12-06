@@ -115,10 +115,15 @@ export function ResortPage({ data }: { data: SiteData }) {
       (hours?.periods?.length || newsHoursExtra || openingDayNote ? null : 'Нет данных'))
   const hoursTableRows = inactive ? null : formatHoursTablePeriods(hours?.periods)
   const liveTags = !inactive ? liveCardTags(data.cardTags, resort.id, tagClock) : []
+  const untilSeasonTag = liveTags.find((tag) => tag.id === 'closure.until_season')
   const restrictionNotes = restrictionNoteRows(liveTags, data.important, resort.id)
-  // Slope badges only for active resorts; inactive detail pages show none.
-  const badge = !inactive ? slopesBadgeLabel(resort.id, hours, data.important) : null
-  const closed = badge === 'Склоны закрыты'
+  // Prefer live «Закрыто до сезона» over slopes warn derived from the same sticky.
+  const badge = untilSeasonTag
+    ? untilSeasonTag.label
+    : !inactive
+      ? slopesBadgeLabel(resort.id, hours, data.important)
+      : null
+  const closed = Boolean(untilSeasonTag) || badge === 'Склоны закрыты'
   const visitorPriceNote = inactive || hasBookingLink ? null : publicPriceNote(prices?.note)
   const priceItems = hasBookingLink ? [] : (prices?.items ?? [])
   const priceGroups = hasBookingLink ? [] : (prices?.groups ?? [])

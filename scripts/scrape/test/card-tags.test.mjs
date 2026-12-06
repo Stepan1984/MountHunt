@@ -56,6 +56,25 @@ describe('card-tags rules', () => {
     ])
   })
 
+  it('classifies «закрыт … щеточный сезон» / до весны as until_season', () => {
+    const ids = classifyItem(item('jib-brush-season-closed'), 'jib-palace')
+    assert.ok(ids.includes('closure.until_season'), `got ${ids}`)
+    // Title alone hits the expanded UNTIL_SEASON_RE arm (no brushes.* needed).
+    assert.deepEqual(
+      classifyItem(
+        {
+          id: 'jib-brush-season-closed-title',
+          resortId: 'jib-palace',
+          title: 'Официально закрыт наш летний щеточный сезон',
+          body: '',
+          severity: 'warn',
+        },
+        'jib-palace',
+      ),
+      ['closure.until_season'],
+    )
+  })
+
   it('ignores giveaways, non-ski contests and season announcements', () => {
     assert.deepEqual(classifyItem(item('contest-guard'), 'krasnoe-ozero'), [])
     assert.deepEqual(classifyItem(item('yukki-dictation'), 'yukki'), [])
