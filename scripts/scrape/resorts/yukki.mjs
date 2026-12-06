@@ -76,6 +76,28 @@ function ocrPdf(pdfBuf) {
 }
 
 /**
+ * True when `unit` would render as a muted « · …» that only repeats duration
+ * already present in `title` (e.g. «Разовое посещение 30 минут · 30 мин»).
+ * @param {string} title
+ * @param {string | null | undefined} unit
+ */
+export function yukkiPriceUnitDuplicatesTitle(title, unit) {
+  const u = String(unit || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!u) return false
+  const t = String(title || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+  const min = u.match(/^(\d+)\s*мин/)
+  if (min) return new RegExp(`${min[1]}\\s*мин`).test(t)
+  if (u === 'час' || /^час/.test(u)) return /час/.test(t)
+  if (/^сезон/.test(u)) return /сезон/.test(t)
+  return t.includes(u)
+}
+
+/**
  * Pull key visit prices from OCR/text.
  * Official прейскурант: вт–пт 9:00–15:00 has a special 1,5ч rate (1100),
  * plus a general cluster (30 мин / 1 ч / 1,5 ч / 2–4 ч). Do not collapse
@@ -88,7 +110,11 @@ export function parseYukkiPrices(text) {
   const add = (title, price, unit, note) => {
     if (price == null || seen.has(title)) return
     seen.add(title)
-    items.push({ title, price, unit, ...(note ? { note } : {}) })
+    /** @type {{ title: string, price: number, unit?: string, note?: string }} */
+    const item = { title, price }
+    if (unit && !yukkiPriceUnitDuplicatesTitle(title, unit)) item.unit = unit
+    if (note) item.note = note
+    items.push(item)
   }
 
   // Morning special: «Вторник-пятница … 1,5 часа 1100» (OCR may glue lines).
