@@ -4,7 +4,11 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { linkLabelForUrl } from '../../../src/lib/links.ts'
+import {
+  INSTAGRAM_META_DISCLAIMER,
+  isInstagramCommunityUrl,
+  linkLabelForUrl,
+} from '../../../src/lib/links.ts'
 
 describe('linkLabelForUrl community platforms', () => {
   it('labels Telegram as «Сообщество в Telegram»', () => {
@@ -52,6 +56,23 @@ describe('linkLabelForUrl community platforms', () => {
     assert.equal(
       linkLabelForUrl('https://example-resort.ru/'),
       'Сайт курорта',
+    )
+  })
+})
+
+describe('Instagram Meta disclaimer helpers', () => {
+  it('detects Instagram community hosts', () => {
+    assert.equal(isInstagramCommunityUrl('https://www.instagram.com/ohtapark/'), true)
+    assert.equal(isInstagramCommunityUrl('https://instagram.com/zoldol_official'), true)
+    assert.equal(isInstagramCommunityUrl('https://t.me/OhtaPark'), false)
+    assert.equal(isInstagramCommunityUrl('https://vk.com/ohtapark'), false)
+    assert.equal(isInstagramCommunityUrl('not-a-url'), false)
+  })
+
+  it('exposes the locked Meta disclaimer copy', () => {
+    assert.equal(
+      INSTAGRAM_META_DISCLAIMER,
+      'Instagram принадлежит компании Meta, признанной экстремистской организацией и запрещённой в РФ',
     )
   })
 })

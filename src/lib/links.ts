@@ -19,6 +19,20 @@ export function sameExternalUrl(
   return Boolean(left && right && left === right)
 }
 
+/** Locked RF disclaimer shown under Instagram community links (outside the `<a>`). */
+export const INSTAGRAM_META_DISCLAIMER =
+  'Instagram принадлежит компании Meta, признанной экстремистской организацией и запрещённой в РФ'
+
+/** True when the URL points at Instagram (community link hosts). */
+export function isInstagramCommunityUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./i, '').toLowerCase()
+    return host === 'instagram.com' || host.endsWith('.instagram.com')
+  } catch {
+    return false
+  }
+}
+
 /** Short Russian label for a news / Important card source link. */
 export function newsSourceLabel(url: string): string {
   try {
