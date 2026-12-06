@@ -306,7 +306,7 @@ describe('closed-season card honesty signals', () => {
     assert.match(cardSrc, /cardBadgeSlots/)
     assert.match(cardSrc, /cardHoursText/)
     assert.match(cardSrc, /resort-card__hours/)
-    assert.match(cardTagsSrc, /badge badge--open/)
+    assert.match(cardSrc, /badge--open/)
     assert.match(cardTagsSrc, /badge badge--warn/)
     assert.doesNotMatch(cardSrc, /statusLabel/)
     assert.doesNotMatch(cardSrc, /Цены/)

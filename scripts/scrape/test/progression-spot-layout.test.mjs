@@ -66,10 +66,10 @@ describe('Progression Spot layout (MH-417)', () => {
     assert.doesNotMatch(spotPrices.note || '', /ски-пасс Красного/i)
   })
 
-  it('refresh-seed seeds Progression Spot hours/prices; resortHasBrushes without feature', () => {
+  it('refresh-seed seeds Progression Spot hours/prices', () => {
     assert.match(refreshSrc, /PROGRESSION_SPOT_HOURS/)
     assert.match(refreshSrc, /PROGRESSION_SPOT_PRICES/)
-    assert.match(dataSrc, /BRUSH_FEATURE_RE\.test\(`\$\{resort\.id\} \$\{resort\.name\} \$\{resort\.notes/)
-    assert.match(cardTagsSrc, /BRUSH_FEATURE_RE\.test\(`\$\{resort\?\.id/)
+    assert.doesNotMatch(cardTagsSrc, /BRUSH_FEATURE_RE/)
+    assert.doesNotMatch(dataSrc, /export function brushesBadgeLabel/)
   })
 })

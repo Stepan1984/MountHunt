@@ -1,11 +1,14 @@
 import type { CardTag, CardTagsDocument, ImportantItem } from '../types'
 
+/** Retired brush badge ids — drop even if still present in stale card-tags.json. */
+const RETIRED_CARD_TAG_IDS = new Set(['brushes.open', 'brushes.closed'])
+
 /**
  * Live resort card badges from public/data/card-tags.json (scrape/CI written).
  *
  * Taxonomy and rules live in scripts/scrape/lib/card-tags.mjs. This helper only
- * hides tags whose MSK end-of-day expiry has passed — no resort-specific rules,
- * so the server and the client cannot drift.
+ * hides expired / retired tags — no resort-specific rules, so the server and
+ * the client cannot drift.
  */
 export function liveCardTags(
   doc: CardTagsDocument | null | undefined,
@@ -22,6 +25,7 @@ export function liveCardTags(
       !tag ||
       typeof tag.id !== 'string' ||
       !tag.id ||
+      RETIRED_CARD_TAG_IDS.has(tag.id) ||
       typeof tag.label !== 'string' ||
       !tag.label ||
       typeof tag.expiresAt !== 'string' ||
@@ -39,42 +43,8 @@ export function liveCardTags(
 }
 
 /** CSS modifier for a card badge (all warnings/closures share one style). */
-export function cardTagBadgeClass(tag: Pick<CardTag, 'id' | 'kind'>): string {
-  if (tag.kind === 'status' && tag.id === 'brushes.open') return 'badge badge--open'
+export function cardTagBadgeClass(_tag: Pick<CardTag, 'id' | 'kind'>): string {
   return 'badge badge--warn'
-}
-
-export type BrushesLabel = 'Щётки открыты' | 'Щётки закрыты'
-
-/** Newest live brush news as a time-stamped open/closed signal (publication time, ms). */
-export function liveBrushNews(
-  tags: CardTag[] | null | undefined,
-  important: ImportantItem[] = [],
-): { open: boolean; ts: number } | null {
-  let best: { open: boolean; ts: number } | null = null
-  for (const tag of tags ?? []) {
-    if (tag.id !== 'brushes.open' && tag.id !== 'brushes.closed') continue
-    const source = important.find((item) => item.id === tag.sourceItemIds?.[0])
-    const ts = Date.parse(source?.publishedAt || '') || 0
-    if (!best || ts > best.ts) best = { open: tag.id === 'brushes.open', ts }
-  }
-  return best
-}
-
-/**
- * Brush badge from the scrape flag and live news: the more recent source wins.
- * News beats scrape only when it is strictly newer; scrape wins ties. With no
- * scrape flag, news decides; with neither, the honest fallback is closed.
- */
-export function resolveBrushesStatus(
-  scrapeOpen: boolean | null,
-  scrapeTs: number,
-  news: { open: boolean; ts: number } | null,
-): BrushesLabel {
-  if (news && (scrapeOpen === null || news.ts > scrapeTs)) {
-    return news.open ? 'Щётки открыты' : 'Щётки закрыты'
-  }
-  return scrapeOpen === true ? 'Щётки открыты' : 'Щётки закрыты'
 }
 
 export type SlopeSignal = { open: boolean; ts: number }
@@ -472,20 +442,18 @@ export function resolveSlopesStatus(signals: SlopeSignal[]): SlopesLabel | null 
 }
 
 export type CardBadgeSlot = {
-  key: 'status' | 'brushes' | 'partial'
+  key: 'status' | 'partial'
   className: string
   label: string
 }
 
 /**
- * Ordered badges for one card: status → brushes → partial restriction.
- * Without a status nothing is shown. At most three badges; the tail is cut.
- * «Закрыто до сезона» and «Склоны закрыты» hide the partial restriction but
- * not the brush state.
+ * Ordered badges for one card: status → partial restriction.
+ * Without a status nothing is shown. At most two badges; the tail is cut.
+ * «Закрыто до сезона» and «Склоны закрыты» hide the partial restriction.
  */
 export function cardBadgeSlots(input: {
   status: { label: string; className: string } | null
-  brushesLabel: string | null
   partialLabel: string | null
   untilSeason: boolean
 }): CardBadgeSlot[] {
@@ -494,18 +462,11 @@ export function cardBadgeSlots(input: {
     input.untilSeason || input.status.label === 'Склоны закрыты'
   const slots: (CardBadgeSlot | null)[] = [
     { key: 'status', className: input.status.className, label: input.status.label },
-    input.brushesLabel
-      ? {
-          key: 'brushes',
-          className: input.brushesLabel === 'Щётки открыты' ? 'badge badge--open' : 'badge badge--warn',
-          label: input.brushesLabel,
-        }
-      : null,
     input.partialLabel && !hidePartial
       ? { key: 'partial', className: 'badge badge--warn', label: input.partialLabel }
       : null,
   ]
-  return slots.filter((slot): slot is CardBadgeSlot => slot !== null).slice(0, 3)
+  return slots.filter((slot): slot is CardBadgeSlot => slot !== null).slice(0, 2)
 }
 
 /**

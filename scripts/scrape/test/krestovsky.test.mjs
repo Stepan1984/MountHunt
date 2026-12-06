@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { buildResortTags, classifyItem, resortHasBrushes } from '../lib/card-tags.mjs'
+import { buildResortTags, classifyItem } from '../lib/card-tags.mjs'
 import {
   detectKrestovskyTelegramImportant,
   mergeImportantFailSoft,
@@ -32,7 +32,11 @@ describe('Крестовский (jib.style)', () => {
     const k = resorts.find((r) => r.id === 'krestovsky')
     assert.ok(k)
     assert.equal(k.name, 'Джиб Спот Крестовский')
-    assert.equal(resortHasBrushes(k), false)
+    // «джиб спот» ≠ щётки / Jib Palace / cushion.
+    assert.doesNotMatch(
+      `${k.id} ${k.name} ${k.notes ?? ''}`,
+      /щ[её]тк|джиб[\s-]*палас|jib\s*palace|подушк|cushion/i,
+    )
   })
 
   it('parses season window 9 февраля — 25 марта from site fixture', () => {

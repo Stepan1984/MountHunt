@@ -1,7 +1,6 @@
 import { stripUrlsFromText } from './links'
 import {
   collectSlopeSignals,
-  resolveBrushesStatus,
   resolveSlopesStatus,
   resortOpeningDayNote as resortOpeningDayNoteFromTags,
   type SlopesLabel,
@@ -1086,10 +1085,6 @@ export function allImportantNews(items: ImportantItem[]): ImportantItem[] {
   return deduped.sort(compareFeedOrder)
 }
 
-function timestampMs(iso: string | null | undefined): number {
-  return Date.parse(iso || '') || 0
-}
-
 /**
  * Active-card slopes status from scrape «open» and live news signals (see
  * collectSlopeSignals). No signal → null: the status is simply not shown.
@@ -1115,74 +1110,3 @@ export function resortOpeningDayNote(
   return resortOpeningDayNoteFromTags(resortId, important, now)
 }
 
-// «джиб спот» (snow jib) ≠ щётки / Jib Palace — require палас / щётки / cushion.
-const BRUSH_FEATURE_RE =
-  /щ[её]тк|джиб[\s-]*палас|jib\s*palace|brushes|подушк|cushion/i
-
-/** Resort has щётки / Jib Palace / подушка (feature section or whole-resort notes). */
-export function resortHasBrushes(resort: Resort): boolean {
-  if (
-    (resort.features ?? []).some((f) =>
-      BRUSH_FEATURE_RE.test(`${f.id} ${f.title} ${f.summary ?? ''}`),
-    )
-  ) {
-    return true
-  }
-  // Progression Spot / Jib Palace: no feature block, brush ops in notes/name.
-  return BRUSH_FEATURE_RE.test(`${resort.id} ${resort.name} ${resort.notes ?? ''}`)
-}
-
-/**
- * Honest brush open/closed from scrape flag, then summary / «Важное» text.
- * Prefer structured hours.brushesOpen; never invent open from silence.
- */
-function brushesOpenFromText(text: string): boolean | null {
-  const t = text.replace(/\s+/g, ' ').trim()
-  if (!t) return null
-  const aboutBrushes =
-    /щ[её]тк/i.test(t) ||
-    /джиб\s*палас/i.test(t) ||
-    /jib\s*palace/i.test(t) ||
-    /подушк/i.test(t) ||
-    /airbag/i.test(t)
-  if (!aboutBrushes) return null
-  // Explicit closed / day-off for the brush spot.
-  if (
-    /(?:джиб\s*палас|jib\s*palace|щ[её]тк\w*|подушк\w*|airbag)[^.!?\n]{0,40}не\s+работа/i.test(t) ||
-    /не\s+работа[^.!?\n]{0,40}(?:джиб\s*палас|jib\s*palace|щ[её]тк|подушк|airbag)/i.test(t) ||
-    /(?:джиб\s*палас|jib\s*palace|щ[её]тк\w*|подушк\w*|airbag)[^.!?\n]{0,40}закрыт/i.test(t)
-  ) {
-    return false
-  }
-  if (
-    /щ[её]тк\w*[^.!?\n]{0,40}работа/i.test(t) ||
-    /работа[^.!?\n]{0,40}щ[её]тк/i.test(t) ||
-    /(?:джиб\s*палас|jib\s*palace|подушк|airbag)[^.!?\n]{0,40}(?:открыл|работа|ждём)/i.test(t) ||
-    /открыл[аи]?[^.!?\n]{0,40}(?:джиб|щ[её]тк|подушк|airbag)/i.test(t) ||
-    /подушк\w*[^.!?\n]{0,40}(?:открыт|работа)/i.test(t)
-  ) {
-    return true
-  }
-  return null
-}
-
-/** Scrape brush flag, else the hours summary text. Null when unknown. */
-function scrapeBrushesOpen(hours: HoursSnapshot | undefined): boolean | null {
-  if (hours?.brushesOpen === true) return true
-  if (hours?.brushesOpen === false) return false
-  return brushesOpenFromText(hours?.summary ?? '')
-}
-
-/**
- * Card/page brush badge for resorts that have щётки features only. The scrape
- * flag and the live brush news (card-tags) compete by time; see resolveBrushesStatus.
- * Fail-soft unknown → «Щётки закрыты» (never invent open).
- */
-export function brushesBadgeLabel(
-  resort: Resort,
-  hours: HoursSnapshot | undefined,
-  news: { open: boolean; ts: number } | null = null,
-): 'Щётки открыты' | 'Щётки закрыты' | null {
-  if (resort.status !== 'active' || !resortHasBrushes(resort)) return null
-  return resolveBrushesStatus(scrapeBrushesOpen(hours), timestampMs(hours?.scrapedAt), news)
-}

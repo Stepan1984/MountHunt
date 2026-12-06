@@ -126,7 +126,7 @@ describe('restriction note rows', () => {
   it('ignores tags that are neither a closure nor a partial restriction', () => {
     assert.deepEqual(
       restrictionNoteRows(
-        [{ id: 'brushes.open', kind: 'status', label: 'Щётки открыты', severity: 'info', sourceItemIds: ['lift'], expiresAt: '2026-12-02T20:59:59.999Z' }],
+        [{ id: 'unknown.tag', kind: 'status', label: 'Неизвестный', severity: 'info', sourceItemIds: ['lift'], expiresAt: '2026-12-02T20:59:59.999Z' }],
         important,
         'okhta-park',
       ),

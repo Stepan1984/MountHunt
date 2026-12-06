@@ -13,12 +13,10 @@ import {
   cardBadgeSlots,
   cardTagBadgeClass,
   collectSlopeSignals,
-  liveBrushNews,
   liveCardTags,
   nextCardTagExpiryDelayMs,
   openingDayLabel,
   parseOpeningDayYmd,
-  resolveBrushesStatus,
   resolveSlopesStatus,
   resortOpeningDayNote,
 } from '../../../src/lib/card-tags.ts'
@@ -93,68 +91,41 @@ describe('live card tags', () => {
       ['a'],
     )
   })
-})
 
-describe('brush status: scrape vs news by time', () => {
-  const SCRAPE_10 = Date.parse('2026-12-02T10:00:00Z')
-  const NEWS_11 = Date.parse('2026-12-02T11:00:00Z')
-  const NEWS_09 = Date.parse('2026-12-02T09:00:00Z')
-
-  it('falls back to closed when nothing is known (never invent open)', () => {
-    assert.equal(resolveBrushesStatus(null, 0, null), 'Щётки закрыты')
-  })
-
-  it('uses the scrape flag when there is no news', () => {
-    assert.equal(resolveBrushesStatus(true, SCRAPE_10, null), 'Щётки открыты')
-    assert.equal(resolveBrushesStatus(false, SCRAPE_10, null), 'Щётки закрыты')
-  })
-
-  it('uses news when the scrape flag is unknown', () => {
-    assert.equal(resolveBrushesStatus(null, 0, { open: true, ts: NEWS_09 }), 'Щётки открыты')
-  })
-
-  it('lets a newer news post override an older scrape flag', () => {
-    assert.equal(
-      resolveBrushesStatus(true, SCRAPE_10, { open: false, ts: NEWS_11 }),
-      'Щётки закрыты',
+  it('drops retired brushes.* tags even when still unexpired (stale JSON)', () => {
+    const doc = docWith([
+      {
+        id: 'brushes.open',
+        kind: 'status',
+        label: 'Щётки открыты',
+        severity: 'info',
+        expiresAt: '2026-12-02T20:59:59.999Z',
+      },
+      {
+        id: 'brushes.closed',
+        kind: 'status',
+        label: 'Щётки закрыты',
+        severity: 'warn',
+        expiresAt: '2026-12-02T20:59:59.999Z',
+      },
+      tag('restriction.partial', '2026-12-02T20:59:59.999Z', {
+        kind: 'warning',
+        label: 'Частичное ограничение',
+      }),
+    ])
+    assert.deepEqual(
+      liveCardTags(doc, 'test', NOW).map((t) => t.id),
+      ['restriction.partial'],
     )
   })
 
-  it('keeps the scrape flag when it is newer than the news post', () => {
-    assert.equal(
-      resolveBrushesStatus(true, SCRAPE_10, { open: false, ts: NEWS_09 }),
-      'Щётки открыты',
-    )
-  })
-
-  it('prefers scrape on an exact timestamp tie', () => {
-    assert.equal(
-      resolveBrushesStatus(true, SCRAPE_10, { open: false, ts: SCRAPE_10 }),
-      'Щётки открыты',
-    )
-  })
-
-  it('picks the newest live brush tag by its source publication date', () => {
-    const tags = [
-      { id: 'brushes.open', kind: 'status', sourceItemIds: ['old'] },
-      { id: 'brushes.closed', kind: 'status', sourceItemIds: ['new'] },
-    ]
-    const important = [
-      { id: 'old', publishedAt: '2026-12-01T10:00:00Z', title: 'a', severity: 'info', updatedAt: '' },
-      { id: 'new', publishedAt: '2026-12-02T10:00:00Z', title: 'b', severity: 'warn', updatedAt: '' },
-    ]
-    assert.deepEqual(liveBrushNews(tags, important), {
-      open: false,
-      ts: Date.parse('2026-12-02T10:00:00Z'),
-    })
-    assert.equal(liveBrushNews([], important), null)
-  })
-
-  it('maps brush tags to the status badge classes', () => {
-    assert.equal(cardTagBadgeClass({ id: 'brushes.open', kind: 'status' }), 'badge badge--open')
-    assert.equal(cardTagBadgeClass({ id: 'brushes.closed', kind: 'status' }), 'badge badge--warn')
+  it('maps remaining tags to the warning badge class', () => {
     assert.equal(
       cardTagBadgeClass({ id: 'restriction.partial', kind: 'warning' }),
+      'badge badge--warn',
+    )
+    assert.equal(
+      cardTagBadgeClass({ id: 'closure.until_season', kind: 'closure' }),
       'badge badge--warn',
     )
   })
@@ -333,7 +304,6 @@ describe('card badge slots', () => {
   const CLOSED = { label: 'Склоны закрыты', className: 'badge badge--warn' }
   const base = {
     status: OPEN,
-    brushesLabel: null,
     partialLabel: null,
     untilSeason: false,
   }
@@ -343,7 +313,6 @@ describe('card badge slots', () => {
       cardBadgeSlots({
         ...base,
         status: null,
-        brushesLabel: 'Щётки открыты',
         partialLabel: 'Частичное ограничение',
       }),
       [],
@@ -360,55 +329,36 @@ describe('card badge slots', () => {
     )
   })
 
-  it('orders status, brushes, partial', () => {
+  it('orders status then partial only (no brushes slot)', () => {
     assert.deepEqual(
       cardBadgeSlots({
         status: OPEN,
-        brushesLabel: 'Щётки закрыты',
         partialLabel: 'Частичное ограничение',
         untilSeason: false,
       }).map((s) => s.key),
-      ['status', 'brushes', 'partial'],
+      ['status', 'partial'],
     )
   })
 
-  it('has no season date slot: brushes stay next to the status without a partial', () => {
-    assert.deepEqual(
-      cardBadgeSlots({ ...base, brushesLabel: 'Щётки закрыты' }).map((s) => s.key),
-      ['status', 'brushes'],
-    )
-  })
-
-  it('gives brush badges the open / closed classes', () => {
-    const slots = cardBadgeSlots({ ...base, brushesLabel: 'Щётки закрыты' })
-    assert.deepEqual(slots[1], { key: 'brushes', className: 'badge badge--warn', label: 'Щётки закрыты' })
-    assert.equal(
-      cardBadgeSlots({ ...base, brushesLabel: 'Щётки открыты' })[1].className,
-      'badge badge--open',
-    )
-  })
-
-  it('keeps brushes next to «Закрыто до сезона» and hides the partial there', () => {
+  it('hides partial next to «Закрыто до сезона»', () => {
     assert.deepEqual(
       cardBadgeSlots({
         status: { label: 'Закрыто до сезона', className: 'badge badge--warn' },
-        brushesLabel: 'Щётки закрыты',
         partialLabel: 'Частичное ограничение',
         untilSeason: true,
       }).map((s) => s.label),
-      ['Закрыто до сезона', 'Щётки закрыты'],
+      ['Закрыто до сезона'],
     )
   })
 
-  it('hides partial next to «Склоны закрыты», keeps brushes', () => {
+  it('hides partial next to «Склоны закрыты»', () => {
     assert.deepEqual(
       cardBadgeSlots({
         status: CLOSED,
-        brushesLabel: 'Щётки закрыты',
         partialLabel: 'Частичное ограничение',
         untilSeason: false,
       }).map((s) => s.label),
-      ['Склоны закрыты', 'Щётки закрыты'],
+      ['Склоны закрыты'],
     )
   })
 })

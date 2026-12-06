@@ -64,12 +64,12 @@ describe('card-tags rules', () => {
 
   it('uses only the agreed catalog and never emits retired ids', () => {
     assert.deepEqual(Object.keys(CARD_TAG_CATALOG).sort(), [
-      'brushes.closed',
-      'brushes.open',
       'closure.until_season',
       'restriction.partial',
     ])
     const retired = [
+      'brushes.closed',
+      'brushes.open',
       'warning.postponed',
       'warning.partial',
       'warning.lift',
@@ -460,7 +460,6 @@ describe('card-tags merge', () => {
       'krasnoe-ozero',
       [item('krasnoe-closed'), item('krasnoe-weather')],
       new Date('2026-11-27T12:00:00+03:00'),
-      { brushes: true },
     )
     assert.deepEqual(
       tags.map((t) => t.id),
@@ -468,7 +467,7 @@ describe('card-tags merge', () => {
     )
   })
 
-  it('keeps brush state next to «Закрыто до сезона»', () => {
+  it('ignores brush-only news next to «Закрыто до сезона»', () => {
     const brush = {
       ...brushItem('b-closed', 'Щётки закрыты', '2026-11-27T08:00:00Z'),
       resortId: 'krasnoe-ozero',
@@ -477,15 +476,14 @@ describe('card-tags merge', () => {
       'krasnoe-ozero',
       [item('krasnoe-closed'), item('krasnoe-weather'), brush],
       new Date('2026-11-27T12:00:00+03:00'),
-      { brushes: true },
     )
     assert.deepEqual(
       tags.map((t) => t.id),
-      ['closure.until_season', 'brushes.closed'],
+      ['closure.until_season'],
     )
   })
 
-  it('keeps at most one restriction and the newest brush state', () => {
+  it('keeps at most one restriction and never emits brushes tags', () => {
     const multi = {
       id: 'multi',
       resortId: 'okhta-park',
@@ -503,14 +501,12 @@ describe('card-tags merge', () => {
 
     const brush = brushItem('b-closed', 'Щётки закрыты', '2026-12-02T06:00:00Z')
     const dropMulti = { ...multi, id: 'multi-drop', resortId: 'drop-park' }
-    const both = buildResortTags('drop-park', [dropMulti, brush], new Date('2026-12-02T09:00:00Z'), {
-      brushes: true,
-    })
+    const both = buildResortTags('drop-park', [dropMulti, brush], new Date('2026-12-02T09:00:00Z'))
     assert.ok(both.length <= CARD_TAGS_MAX_PER_RESORT)
     assert.equal(CARD_TAGS_MAX_PER_RESORT, 3)
     assert.deepEqual(
       both.map((t) => t.id),
-      ['brushes.closed', 'restriction.partial'],
+      ['restriction.partial'],
     )
   })
 })
@@ -532,19 +528,19 @@ function brushItem(id, title, publishedAt) {
   }
 }
 
-describe('card-tags brushes', () => {
-  it('classifies brush open and closed news', () => {
+describe('card-tags brushes removed', () => {
+  it('never classifies brush open/closed news into card tags', () => {
     assert.deepEqual(
       classifyItem(brushItem('b1', 'Щётки открыты', '2026-12-02T08:00:00Z'), 'drop-park'),
-      ['brushes.open'],
+      [],
     )
     assert.deepEqual(
       classifyItem(brushItem('b2', 'Джиб-палас не работает', '2026-12-02T08:00:00Z'), 'drop-park'),
-      ['brushes.closed'],
+      [],
     )
     assert.deepEqual(
       classifyItem(brushItem('b3', 'Щётки закрыты на ремонт', '2026-12-02T08:00:00Z'), 'drop-park'),
-      ['brushes.closed'],
+      [],
     )
     assert.deepEqual(
       classifyItem(
@@ -559,7 +555,7 @@ describe('card-tags brushes', () => {
         },
         'progression-spot',
       ),
-      ['brushes.open'],
+      [],
     )
     assert.deepEqual(
       classifyItem(
@@ -574,50 +570,18 @@ describe('card-tags brushes', () => {
         },
         'progression-spot',
       ),
-      ['brushes.closed'],
+      [],
     )
   })
 
-  it('emits brush tags only for resorts with brush features, newest state only', () => {
+  it('never builds brushes.* tags even for brush resorts', () => {
     const now = new Date('2026-12-02T12:00:00Z')
     const items = [
       brushItem('b-open', 'Щётки открыты', '2026-12-02T08:00:00Z'),
       brushItem('b-closed', 'Щётки закрыты', '2026-12-02T09:00:00Z'),
     ]
     assert.deepEqual(buildResortTags('drop-park', items, now), [])
-
-    const tags = buildResortTags('drop-park', items, now, { brushes: true })
-    assert.deepEqual(
-      tags.map((t) => t.id),
-      ['brushes.closed'],
-    )
-    assert.equal(tags[0].kind, 'status')
-    assert.deepEqual(tags[0].sourceItemIds, ['b-closed'])
-    assert.equal(tags[0].expiresAt, '2026-12-02T20:59:59.999Z')
-  })
-
-  it('a later «склоны открыты» post does not clear brush state', () => {
-    const tags = buildResortTags(
-      'drop-park',
-      [
-        brushItem('b-closed', 'Щётки закрыты', '2026-12-02T08:00:00Z'),
-        {
-          id: 'open-post',
-          resortId: 'drop-park',
-          title: 'Склоны открыты',
-          body: 'Работаем.',
-          severity: 'info',
-          updatedAt: '2026-12-02T09:00:00Z',
-          publishedAt: '2026-12-02T09:00:00Z',
-        },
-      ],
-      new Date('2026-12-02T12:00:00Z'),
-      { brushes: true },
-    )
-    assert.deepEqual(
-      tags.map((t) => t.id),
-      ['brushes.closed'],
-    )
+    assert.deepEqual(buildResortTags('jib-palace', items.map((i) => ({ ...i, resortId: 'jib-palace' })), now), [])
   })
 })
 
@@ -661,10 +625,10 @@ describe('card-tags safety', () => {
     )
   })
 
-  it('reads brush features from resorts.json as the server gate', () => {
+  it('brush-only important items produce no card-tags for active resorts', () => {
     const important = [brushItem('b-closed', 'Щётки закрыты', '2026-12-02T08:00:00Z')]
     const now = new Date('2026-12-02T12:00:00Z')
-    const withBrushes = buildCardTagsDocument({
+    const doc = buildCardTagsDocument({
       important,
       resorts: [
         {
@@ -672,19 +636,12 @@ describe('card-tags safety', () => {
           status: 'active',
           features: [{ id: 'brushes', title: 'Щётки и джиб-палас', summary: '' }],
         },
+        { id: 'jib-palace', status: 'active', name: 'Джиб Палас', notes: 'щётки' },
       ],
       now,
     })
-    assert.deepEqual(
-      withBrushes.resorts['drop-park'].map((t) => t.id),
-      ['brushes.closed'],
-    )
-    const plain = buildCardTagsDocument({
-      important,
-      resorts: [{ id: 'drop-park', status: 'active' }],
-      now,
-    })
-    assert.equal(plain.resorts['drop-park'], undefined)
+    assert.equal(doc.resorts['drop-park'], undefined)
+    assert.equal(doc.resorts['jib-palace'], undefined)
   })
 
   it('is idempotent when the visible tags do not change', () => {

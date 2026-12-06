@@ -7,14 +7,14 @@
  * Design:
  * - Closed taxonomy: an id exists only if it is in CARD_TAG_CATALOG.
  * - No season tags: season start/open is not a card badge.
+ * - No brushes tags: щётки open/closed are not card badges.
  * - Expiry follows the source date, not a rolling TTL:
  *     restriction.partial → end of the event day (MSK) from the text, else publication day
- *     closure / brushes   → end of the publication day (MSK)
+ *     closure             → end of the publication day (MSK)
  *   An item without publishedAt contributes only dated restrictions; an undated
  *   item is skipped (the scrape stamp is not a publication date).
  * - A dated opening post supersedes earlier closure / undated restriction
- *   signals. Brush state is independent of opening posts.
- * - Brush tags exist only for resorts with brush features (one newest state).
+ *   signals.
  */
 
 /**
@@ -29,20 +29,6 @@ export const CARD_TAG_CATALOG = Object.freeze({
     severity: 'warn',
     priority: 10,
   },
-  'brushes.open': {
-    id: 'brushes.open',
-    kind: 'status',
-    label: 'Щётки открыты',
-    severity: 'info',
-    priority: 20,
-  },
-  'brushes.closed': {
-    id: 'brushes.closed',
-    kind: 'status',
-    label: 'Щётки закрыты',
-    severity: 'warn',
-    priority: 21,
-  },
   'restriction.partial': {
     id: 'restriction.partial',
     kind: 'warning',
@@ -54,8 +40,8 @@ export const CARD_TAG_CATALOG = Object.freeze({
 })
 
 /**
- * Card news tags per resort. Closure is exclusive, brushes are one newest
- * state and restriction is one merged id, the server cap is 3 tags per resort.
+ * Card news tags per resort. Closure is exclusive; restriction is one merged
+ * id. The server cap stays at 3 as a failsafe (catalog currently yields ≤2).
  */
 export const CARD_TAGS_MAX_PER_RESORT = 3
 
@@ -129,11 +115,6 @@ const NO_TAG_RE = /приглашаем\s+в\s+команду|ваканси|р�
 
 const UNTIL_SEASON_RE =
   /закрыт[а-я]*.{0,40}до\s+сезон|до\s+сезон[а-я]*.{0,20}закрыт|сезон\s+закрыт|склон[а-я]*.{0,30}закрыт[а-я]*\s+до\s+сезон/
-const BRUSH_RE = /щетк|джиб[\s-]*палас|jib\s*palace|подушк|airbag/
-const BRUSH_CLOSED_RE =
-  /(?:джиб[\s-]*палас|jib\s*palace|щетк\w*|подушк\w*|airbag)[^.!?\n]{0,40}(?:не\s+работа|закрыт)|не\s+работа[^.!?\n]{0,40}(?:джиб[\s-]*палас|jib\s*palace|щетк|подушк|airbag)/
-const BRUSH_OPEN_RE =
-  /(?:открыл\w*|открыт\w*)[^.!?\n]{0,40}(?:джиб|щетк|подушк|airbag)|(?:джиб|щетк|подушк|airbag)\w*[^.!?\n]{0,40}(?:работа|открыт|открыл)/
 const LIFT_CLOSED_RE =
   /подъемник[а-я]*(?:\s*№?\s*\d+)?\s*(?:закрыт|не\s+работа)|(?:кресел|ленточн|бугельн)[а-я]*\s+подъемник[а-я]*\s*(?:закрыт|не\s+работа)/
 const WEATHER_RE =
@@ -414,32 +395,7 @@ export function classifyItem(item, resortId) {
   }
   if (restricted) ids.push('restriction.partial')
 
-  if (BRUSH_RE.test(t)) {
-    if (BRUSH_CLOSED_RE.test(t)) ids.push('brushes.closed')
-    else if (BRUSH_OPEN_RE.test(t)) ids.push('brushes.open')
-  }
-
   return [...new Set(ids)].filter(isKnownCardTagId)
-}
-
-/**
- * Resort has щётки / Jib Palace features (same rule as the client helper).
- * @param {{ features?: { id?: string, title?: string, summary?: string }[] } | null | undefined} resort
- * @returns {boolean}
- */
-// «джиб спот» (snow jib) ≠ щётки / Jib Palace — require палас / щётки / cushion.
-const BRUSH_FEATURE_RE =
-  /щ[её]тк|джиб[\s-]*палас|jib\s*palace|brushes|подушк|cushion/i
-
-export function resortHasBrushes(resort) {
-  if (
-    (resort?.features ?? []).some((f) =>
-      BRUSH_FEATURE_RE.test(`${f?.id ?? ''} ${f?.title ?? ''} ${f?.summary ?? ''}`),
-    )
-  ) {
-    return true
-  }
-  return BRUSH_FEATURE_RE.test(`${resort?.id ?? ''} ${resort?.name ?? ''} ${resort?.notes ?? ''}`)
 }
 
 /**
@@ -447,10 +403,9 @@ export function resortHasBrushes(resort) {
  * @param {string} resortId
  * @param {object[]} items important.json items
  * @param {Date} [now]
- * @param {{ brushes?: boolean }} [options] brushes: resort has щётки features
  * @returns {object[]}
  */
-export function buildResortTags(resortId, items, now = new Date(), options = {}) {
+export function buildResortTags(resortId, items, now = new Date()) {
   if (!resortId || !Array.isArray(items)) return []
   const nowMs = now.getTime()
   const relevant = items.filter((item) => item && item.resortId === resortId)
@@ -483,7 +438,6 @@ export function buildResortTags(resortId, items, now = new Date(), options = {})
 
     for (const id of ids) {
       const meta = CARD_TAG_CATALOG[id]
-      if (meta.kind === 'status' && !options.brushes) continue
       const dated = Boolean(meta.eventDated && eventYmd)
       const baseYmd = dated ? eventYmd : publishedYmd
       if (!baseYmd) continue
@@ -492,7 +446,7 @@ export function buildResortTags(resortId, items, now = new Date(), options = {})
       if (!expiresAt || Date.parse(expiresAt) <= nowMs) continue
 
       // A dated event notice keeps its own date; warnings and closures are
-      // superseded by a later opening post. Brush state is independent.
+      // superseded by a later opening post.
       const supersedable = meta.kind === 'closure' || (meta.kind === 'warning' && !dated)
       if (supersedable && openedAt > sourceTs) continue
 
@@ -519,17 +473,10 @@ export function buildResortTags(resortId, items, now = new Date(), options = {})
     if (!prev || candidate.sourceTs >= prev.sourceTs) newest.set(candidate.tag.id, candidate)
   }
 
-  // One brush state per resort: the most recent of open / closed wins.
-  const brushWinner = [...newest.values()]
-    .filter((c) => c.tag.kind === 'status')
-    .sort((a, b) => b.sourceTs - a.sourceTs)[0]
-
-  let tags = [...newest.values()]
-    .filter((c) => c.tag.kind !== 'status' || c === brushWinner)
-    .map((c) => c.tag)
-  // «Закрыто до сезона» is the dominant state — it drops the partial warning, but brush state stays.
+  let tags = [...newest.values()].map((c) => c.tag)
+  // «Закрыто до сезона» is the dominant state — it drops the partial warning.
   if (tags.some((tag) => tag.id === 'closure.until_season')) {
-    tags = tags.filter((tag) => tag.id === 'closure.until_season' || tag.kind === 'status')
+    tags = tags.filter((tag) => tag.id === 'closure.until_season')
   }
 
   tags.sort(
@@ -561,7 +508,7 @@ export function buildCardTagsDocument(input = {}) {
   /** @type {Record<string, object[]>} */
   const resorts = {}
   for (const resort of activeResorts) {
-    const tags = buildResortTags(resort.id, items, now, { brushes: resortHasBrushes(resort) })
+    const tags = buildResortTags(resort.id, items, now)
     if (tags.length) resorts[resort.id] = tags
   }
 
