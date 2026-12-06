@@ -262,8 +262,8 @@ function applySeedFixes(resorts) {
     },
     'severny-sklon': {
       website: 'https://severnysklon.ru/',
-      prices_format: 'none',
-      prices_url: null,
+      prices_format: 'image_ocr',
+      prices_url: 'https://severnysklon.ru/',
       webcam_url: null,
       phone: '+7 (911) 924-81-81',
       email: 'sevsklon_toxovo@mail.ru',

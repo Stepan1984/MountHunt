@@ -325,13 +325,14 @@ describe('closed-season card honesty signals', () => {
     assert.match(kras, /slopesOpen:\s*slopeStatus\.slopesOpen/)
   })
 
-  it('committed data keeps Severny unavailable / Snezhny partial hours', () => {
+  it('committed data keeps Severny OCR ski-pass groups / Snezhny partial hours', () => {
     const prices = JSON.parse(readFileSync(join(root, 'public/data/prices.json'), 'utf8'))
     const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
     const sev = prices.find((p) => p.resortId === 'severny-sklon')
     const sne = hours.find((h) => h.resortId === 'snezhny')
-    assert.equal(sev?.status, 'unavailable')
-    assert.equal((sev?.items || []).length, 0)
+    assert.ok(sev?.groups?.some((g) => /^Ски-пасс$/i.test(g.category)))
+    assert.ok((sev?.items || []).length > 0)
+    assert.ok(sev?.status === 'ok' || sev?.status === 'partial')
     assert.equal(sne?.status, 'partial')
   })
 
@@ -394,7 +395,7 @@ describe('closed-season card honesty signals', () => {
     const sev = resorts.find((r) => r.id === 'severny-sklon')
     assert.ok(sevPrice?.note)
     assert.doesNotMatch(sevPrice.note, /Контакты|924-81-81|@mail\.ru|Офицерская/i)
-    assert.match(sevPrice.note, /не опубликованы/i)
+    assert.match(sevPrice.note, /скан|прейскурант|не опубликованы/i)
     assert.match(sev?.phone || '', /924/)
     assert.match(sev?.email || '', /@mail\.ru/i)
   })
@@ -426,7 +427,8 @@ describe('resort page block semantics', () => {
     const src = readFileSync(join(root, 'scripts/scrape/resorts/severny-sklon.mjs'), 'utf8')
     assert.match(src, /contacts:\s*\{/)
     assert.doesNotMatch(src, /Контакты: \$\{contacts\}/)
-    assert.match(src, /не опубликованы/)
+    assert.match(src, /ocrSevernyPriceImage|parseSevernySkipassGroups/)
+    assert.match(src, /не опубликованы|со скана прейскуранта/)
   })
 
   it('ResortPage keeps shared order and address only under Локация', () => {
@@ -827,6 +829,105 @@ describe('skipass groups', () => {
     assert.ok(!groups[0].rows.some((r) => /прокат|аренд/i.test(r.name)))
   })
 
+  it('Severny popup HTML yields ski-pass / ski / snowboard tariff image URLs', async () => {
+    const {
+      extractSevernyPriceImageUrls,
+    } = await import('../resorts/severny-sklon.mjs')
+    const html = readFileSync(
+      join(root, 'scripts/scrape/test/fixtures/severny-prices-popups.html'),
+      'utf8',
+    )
+    const urls = extractSevernyPriceImageUrls(html, 'https://severnysklon.ru/')
+    assert.match(urls.skipass || '', /IMG_5281\.jpg$/i)
+    assert.match(urls.skiRental || '', /IMG_5280\.jpg$/i)
+    assert.match(urls.snowboardRental || '', /IMG_5279\.jpg$/i)
+    assert.ok(!/Group_59/i.test(JSON.stringify(urls)))
+  })
+
+  it('Severny ski-pass OCR fixture parses weekday/weekend lift table + card fee', async () => {
+    const { parseSevernySkipassGroups } = await import('../resorts/severny-sklon.mjs')
+    const ocr = readFileSync(
+      join(root, 'scripts/scrape/test/fixtures/severny-skipass-ocr.txt'),
+      'utf8',
+    )
+    const groups = parseSevernySkipassGroups(ocr)
+    const skipass = groups.find((g) => /^Ски-пасс$/i.test(g.category))
+    assert.ok(skipass, 'expected ski-pass group')
+    assert.ok(Array.isArray(skipass.columnGroups) && skipass.columnGroups.length === 2)
+    assert.match(skipass.columnGroups[0].label, /Будни/i)
+    assert.match(skipass.columnGroups[1].label, /Выходн/i)
+    assert.deepEqual(skipass.columns, [
+      'Взрослый',
+      'Детский (5–12 лет)',
+      'Взрослый',
+      'Детский (5–12 лет)',
+    ])
+    const byName = Object.fromEntries(
+      (skipass.rows || []).map((r) => [r.name, (r.prices || []).map((p) => p.price)]),
+    )
+    assert.deepEqual(byName['1 подъём'], [300, 200, 400, 250])
+    assert.deepEqual(byName['5 подъёмов'], [1000, 700, 1500, 900])
+    assert.deepEqual(byName['10 подъёмов'], [1500, 1000, 2000, 1500])
+    assert.deepEqual(byName['20 подъёмов'], [2000, 1500, 2500, 2000])
+    assert.deepEqual(byName['50 подъёмов'], [4000, 3000, 5000, 4000])
+
+    const card = groups.find((g) => /магнитн/i.test(g.category))
+    assert.ok(card)
+    assert.equal(card.rows?.[0]?.prices?.[0]?.price, 200)
+    assert.match(card.note || skipass.note || '', /обмену|возврату/i)
+  })
+
+  it('Severny ski/snowboard rental OCR fixtures parse hour × weekday/weekend tables', async () => {
+    const {
+      parseSevernySkiRentalGroups,
+      parseSevernySnowboardRentalGroups,
+    } = await import('../resorts/severny-sklon.mjs')
+    const skiOcr = readFileSync(
+      join(root, 'scripts/scrape/test/fixtures/severny-ski-rental-ocr.txt'),
+      'utf8',
+    )
+    const boardOcr = readFileSync(
+      join(root, 'scripts/scrape/test/fixtures/severny-snowboard-rental-ocr.txt'),
+      'utf8',
+    )
+    const ski = parseSevernySkiRentalGroups(skiOcr)
+    const skiGroup = ski.find((g) => /прокат.*горн/i.test(g.category))
+    assert.ok(skiGroup)
+    assert.deepEqual(skiGroup.columns, ['Будни', 'Выходные и праздничные дни'])
+    const kit = skiGroup.rows.find((r) => /Горнолыжный комплект/i.test(r.name || ''))
+    assert.ok(kit)
+    assert.equal(kit.duration, 'Первый час')
+    assert.deepEqual(
+      kit.prices.map((p) => p.price),
+      [1500, 2000],
+    )
+    const kitNext = skiGroup.rows.find(
+      (r) => /Горнолыжный комплект/i.test(r.name || '') && /следующ/i.test(r.duration || ''),
+    )
+    assert.deepEqual(
+      kitNext?.prices?.map((p) => p.price),
+      [500, 700],
+    )
+    assert.ok(skiGroup.rows.some((r) => /^Горные лыжи$/i.test(r.name || '')))
+    assert.ok(skiGroup.rows.some((r) => /ботинки/i.test(r.name || '')))
+    assert.ok(skiGroup.rows.some((r) => /палки/i.test(r.name || '')))
+
+    const board = parseSevernySnowboardRentalGroups(boardOcr)
+    const boardGroup = board.find((g) => /прокат.*сноуборд/i.test(g.category))
+    assert.ok(boardGroup)
+    assert.deepEqual(boardGroup.columns, ['Будни', 'Выходные и праздничные дни'])
+    const set = boardGroup.rows.find((r) => /Сноуборд-комплект/i.test(r.name || ''))
+    assert.deepEqual(
+      set?.prices?.map((p) => p.price),
+      [1500, 2000],
+    )
+    const helm = boardGroup.rows.find((r) => /^Шлем$/i.test(r.name || ''))
+    assert.deepEqual(
+      helm?.prices?.map((p) => p.price),
+      [500, 700],
+    )
+  })
+
   it('committed prices keep groups for split resorts including drop-park', () => {
     const prices = JSON.parse(readFileSync(join(root, 'public/data/prices.json'), 'utf8'))
     const needGroups = [
@@ -838,6 +939,7 @@ describe('skipass groups', () => {
       'okhta-park',
       'igora',
       'drop-park',
+      'severny-sklon',
     ]
     for (const id of needGroups) {
       const snap = prices.find((p) => p.resortId === id)

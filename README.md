@@ -99,7 +99,7 @@ IGORA_HTML_DIR=data/snapshots/igora npm run scrape -- --only=igora   # offline s
 
 **Волна 1 (P1):** `tuutari-park`, `zolotaya-dolina`, `lazurnye-ozera`, `puhtolova-gora`, `yukki` (PDF → `pdftotext` / OCR tesseract).  
 **Волна 2 (P2):** `krasnoe-ozero` (CSV цен + CSV графика), `snezhny` (часы `partial` без Playwright), `drop-park`, `okhta-park`.  
-**Волна 3 (P3):** `igora` (Playwright → cheerio; bundled snapshot только через `IGORA_HTML_DIR` / `IGORA_ALLOW_SNAPSHOT`), `severny-sklon` (ski-pass `unavailable`, без цен с агрегаторов).
+**Волна 3 (P3):** `igora` (Playwright → cheerio; bundled snapshot только через `IGORA_HTML_DIR` / `IGORA_ALLOW_SNAPSHOT`), `severny-sklon` (Tilda popup image → tesseract OCR → ski-pass/прокат tables; без цен с агрегаторов).
 
 Для Юкки локально желательны:
 
