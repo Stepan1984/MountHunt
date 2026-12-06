@@ -339,6 +339,25 @@ describe('card-tags expiry', () => {
     assert.equal(tags[0].expiresAt, '2026-12-05T20:59:59.999Z')
   })
 
+  it('Severny TG season-closed phrasing emits until_season', () => {
+    const closed = {
+      id: 'severny-tg-2000',
+      resortId: 'severny-sklon',
+      title: 'Северный склон: Горнолыжный сезон на «Северном склоне» пока закрыт',
+      body: 'Как только дата открытия будет подтверждена, мы сразу сообщим вам об этом. Следите за нашими новостями — будем держать в курсе.',
+      severity: 'warn',
+      publishedAt: '2026-11-26T10:29:35Z',
+      sourceUrl: 'https://t.me/Sev_sklon/2000',
+    }
+    assert.deepEqual(classifyItem(closed, 'severny-sklon'), ['closure.until_season'])
+    const tags = buildResortTags('severny-sklon', [closed], new Date('2026-11-26T15:00:00+03:00'))
+    assert.deepEqual(
+      tags.map((t) => t.id),
+      ['closure.until_season'],
+    )
+    assert.equal(tags[0].expiresAt, '2026-11-26T20:59:59.999Z')
+  })
+
   it('Lazurnye season-closed with publishedAt emits until_season and drops April partial', () => {
     const closed = {
       id: 'lazurnye-season-closed',

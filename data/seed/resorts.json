@@ -57,8 +57,7 @@
       "https://igora.ru/price/",
       "https://igora.ru/working-hours/",
       "https://igora.ru/slopes/",
-      "https://igora.ru/news/",
-      "https://igora.ru/en/working-hours/"
+      "https://igora.ru/news/"
     ],
     "prices_url": "https://igora.ru/price/",
     "webcam_embeds": [],
@@ -227,8 +226,8 @@
     ],
     "prices_url": null,
     "community_links": [
+      "https://t.me/Sev_sklon",
       "https://vk.com/ssklon",
-      "https://t.me/sev_sklon",
       "https://max.ru/join/vvFZpjgzC9kPllpcOfsQiEZzEEz00AmbiHT9OJoKQTw"
     ]
   },

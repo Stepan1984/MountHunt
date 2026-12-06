@@ -23,6 +23,7 @@ import { parseVkCommunityHtml } from '../lib/vk.mjs'
 const root = dirname(fileURLToPath(import.meta.url))
 const tgFixture = join(root, 'fixtures/ohtapark-tg.html')
 const dropTgFixture = join(root, 'fixtures/dropsnowpark-tg.html')
+const sevSklonTgFixture = join(root, 'fixtures/sev_sklon-tg.html')
 const vkFixture = join(root, 'fixtures/ohtapark-vk.html')
 
 describe('channel-news', () => {
@@ -40,14 +41,19 @@ describe('channel-news', () => {
     assert.equal(byId['progression-spot']?.vk, 'progression_spot')
     assert.equal(byId['jib-palace']?.telegram, 'jibpalas')
     assert.equal(byId['jib-palace']?.vk, null)
+    assert.equal(byId['severny-sklon']?.telegram, 'Sev_sklon')
+    assert.equal(byId['severny-sklon']?.vk, 'ssklon')
+    assert.equal(byId['severny-sklon']?.skipTelegram, undefined)
     assert.equal(RESORT_CHANNEL_SOURCES.length, 15)
     assert.deepEqual(MANAGED_IMPORTANT_PREFIXES['progression-spot'], ['progression-vk-'])
     assert.deepEqual(MANAGED_IMPORTANT_PREFIXES.krestovsky, ['krestovsky-tg-'])
     assert.deepEqual(MANAGED_IMPORTANT_PREFIXES['jib-palace'], ['jib-tg-'])
+    assert.deepEqual(MANAGED_IMPORTANT_PREFIXES['severny-sklon'], ['severny-tg-', 'severny-vk-'])
     const importantSrc = readFileSync(join(root, '../../scrape-important.mjs'), 'utf8')
     assert.match(importantSrc, /id:\s*'progression-spot'/)
     assert.match(importantSrc, /id:\s*'krestovsky'/)
     assert.match(importantSrc, /id:\s*'jib-palace'/)
+    assert.match(importantSrc, /id:\s*'severny-sklon'/)
   })
 
   it('filters relevant resort channel posts', () => {
@@ -83,6 +89,35 @@ describe('channel-news', () => {
       false,
       'rider brand promo stays out',
     )
+    assert.equal(
+      resortChannelPostRelevant(
+        'Дорогие гости! Горнолыжный сезон на «Северном склоне» пока закрыт. Как только дата открытия будет подтверждена, мы сразу сообщим вам об этом.',
+      ),
+      true,
+      'Severny season-closed phrasing must count as news',
+    )
+    assert.equal(
+      resortChannelPostRelevant('Спешим поздравить всех мам с праздником!'),
+      false,
+      'holiday greetings stay out',
+    )
+  })
+
+  it('parses Severny TG: keeps season-closed, skips fluff', () => {
+    const html = readFileSync(sevSklonTgFixture, 'utf8')
+    const items = detectChannelNewsFromTelegram(html, {
+      resortId: 'severny-sklon',
+      resortName: 'Северный склон',
+      idPrefix: 'severny',
+    })
+    const ids = items.map((i) => i.id)
+    assert.ok(ids.includes('severny-tg-2000'), `season-closed missing: ${ids}`)
+    assert.ok(!ids.includes('severny-tg-1995'), 'bath promo must not become news')
+    assert.ok(!ids.includes('severny-tg-2002'), 'Mother’s Day greeting must not become news')
+    const closed = items.find((i) => i.id === 'severny-tg-2000')
+    assert.equal(closed?.severity, 'warn')
+    assert.match(closed?.sourceUrl || '', /t\.me\/Sev_sklon\/2000/i)
+    assert.match(`${closed?.title || ''} ${closed?.body || ''}`, /сезон|закрыт/i)
   })
 
   it('parses Drop Park TG: keeps Jib ops, skips video notes and pins', () => {

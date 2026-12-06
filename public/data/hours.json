@@ -102,7 +102,7 @@
   },
   {
     "resortId": "progression-spot",
-    "scrapedAt": null,
+    "scrapedAt": "2026-12-05T23:59:38Z",
     "sourceUrl": "https://taplink.cc/progression_spot",
     "summary": "пн–вт: выходной\nср–вс: 10:45–20:45",
     "periods": [
@@ -117,7 +117,16 @@
         "close": "20:45"
       }
     ],
-    "status": "ok"
+    "status": "ok",
+    "newsPeriods": [
+      {
+        "days": "пн, вт",
+        "open": "11:00",
+        "close": "21:00"
+      }
+    ],
+    "newsSummary": "пн, вт: 11:00–21:00",
+    "newsSourceUrl": "https://vk.com/wall-218828447_197"
   },
   {
     "resortId": "zolotaya-dolina",
