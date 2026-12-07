@@ -1,20 +1,7 @@
 {
-  "updatedAt": "2026-12-07T01:49:12.955Z",
+  "updatedAt": "2026-12-07T11:10:18.824Z",
   "mode": "rules",
   "resorts": {
-    "okhta-park": [
-      {
-        "id": "restriction.partial",
-        "kind": "warning",
-        "label": "Частичное ограничение",
-        "severity": "warn",
-        "sourceItemIds": [
-          "okhta-slopes-partial"
-        ],
-        "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
-        "expiresAt": "2026-12-07T20:59:59.999Z"
-      }
-    ],
     "tuutari-park": [
       {
         "id": "restriction.partial",
