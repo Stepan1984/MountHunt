@@ -1,7 +1,7 @@
 {
   "updatedAt": "2026-12-07T00:55:43Z",
   "source": "scrape-wave1+wave2+wave3",
-  "note": "Волны 1–3: tuutari-park, zolotaya-dolina, lazurnye-ozera, puhtolova-gora, yukki, krasnoe-ozero, snezhny, drop-park, okhta-park, severny-sklon, putilovo-park, krestovsky; failed: igora",
+  "note": "Волны 1–3: tuutari-park, zolotaya-dolina, lazurnye-ozera, puhtolova-gora, yukki, krasnoe-ozero, snezhny, drop-park, okhta-park, severny-sklon, putilovo-park, krestovsky; failed: igora · Важное 2026-12-07T01:49:12Z",
   "resortsScraped": [
     {
       "id": "tuutari-park",
@@ -133,5 +133,8 @@
       "importantInconclusive": false,
       "clearImportantPrefixes": true
     }
-  ]
+  ],
+  "importantScrapedAt": "2026-12-07T01:49:12Z",
+  "importantNote": "Важное: ok 14, fail 1",
+  "cardTagsUpdatedAt": "2026-12-07T01:49:12.955Z"
 }
