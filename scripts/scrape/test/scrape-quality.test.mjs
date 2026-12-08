@@ -222,22 +222,25 @@ describe('yukki hours policy (source-level)', () => {
   })
 })
 
-describe('snezhny hours stay partial (no Playwright)', () => {
-  it('hours status stays partial without Playwright', () => {
+describe('snezhny hours from homepage table (no Playwright)', () => {
+  it('parses home schedule without Playwright', () => {
     const src = readFileSync(join(root, 'scripts/scrape/resorts/snezhny.mjs'), 'utf8')
-    assert.match(src, /hoursStatus\s*=\s*'partial'|status:\s*hoursStatus|status:\s*'partial'/)
+    assert.match(src, /parseSnezhnySlopeHours/)
+    assert.match(src, /box_slope_timing|Режим работы склонов/)
+    assert.match(src, /status:\s*periods\.length \? 'ok' : 'partial'|status:\s*'partial'/)
     assert.doesNotMatch(src, /playwright|fetchRenderedHtml/i)
   })
 
-  it('hours summary is plain Russian without JS/виджет jargon', () => {
+  it('hours summary is plain Russian schedule without JS/виджет jargon', () => {
     const src = readFileSync(join(root, 'scripts/scrape/resorts/snezhny.mjs'), 'utf8')
     const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
     const sne = hours.find((h) => h.resortId === 'snezhny')
-    assert.match(src, /Нет данных о режиме склонов|Режим склонов/)
+    assert.match(src, /Нет данных о режиме склонов/)
     assert.doesNotMatch(src, /виджет|без JS|уточняйте/i)
     assert.ok(sne?.summary)
     assert.doesNotMatch(sne.summary, /виджет|без JS|playwright|уточняйте/i)
-    assert.match(sne.summary, /Режим склонов|Нет данных|Важное|новост/i)
+    assert.match(sne.summary, /пт:|сб:|вс:|Нет данных|Важное|новост/i)
+    assert.ok(Array.isArray(sne.periods))
   })
 })
 
@@ -325,7 +328,7 @@ describe('closed-season card honesty signals', () => {
     assert.match(kras, /slopesOpen:\s*slopeStatus\.slopesOpen/)
   })
 
-  it('committed data keeps Severny OCR ski-pass groups / Snezhny partial hours', () => {
+  it('committed data keeps Severny OCR ski-pass groups / Snezhny home schedule', () => {
     const prices = JSON.parse(readFileSync(join(root, 'public/data/prices.json'), 'utf8'))
     const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
     const sev = prices.find((p) => p.resortId === 'severny-sklon')
@@ -333,7 +336,8 @@ describe('closed-season card honesty signals', () => {
     assert.ok(sev?.groups?.some((g) => /^Ски-пасс$/i.test(g.category)))
     assert.ok((sev?.items || []).length > 0)
     assert.ok(sev?.status === 'ok' || sev?.status === 'partial')
-    assert.equal(sne?.status, 'partial')
+    assert.ok(sne?.status === 'ok' || sne?.status === 'partial')
+    assert.ok((sne?.periods || []).some((p) => /пт|сб|вс/i.test(p.days)))
   })
 
   it('Puhtolova snapshot yields named tables with full nested tariffs', () => {
