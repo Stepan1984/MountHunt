@@ -1,7 +1,20 @@
 {
-  "updatedAt": "2026-12-08T01:32:58.357Z",
+  "updatedAt": "2026-12-08T12:57:44.170Z",
   "mode": "rules",
   "resorts": {
+    "igora": [
+      {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "igora-tg-5107"
+        ],
+        "sourceUrl": "https://t.me/igora_kurort/5107",
+        "expiresAt": "9999-12-31T20:59:59.999Z"
+      }
+    ],
     "tuutari-park": [
       {
         "id": "restriction.partial",
@@ -12,7 +25,7 @@
           "tuutari-lifts-partial"
         ],
         "sourceUrl": "https://www.2-park.ru/prices/lift/",
-        "expiresAt": "2026-12-08T20:59:59.999Z"
+        "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
     "zolotaya-dolina": [
