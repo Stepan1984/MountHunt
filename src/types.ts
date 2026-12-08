@@ -195,7 +195,7 @@ export type CardTag = {
   sourceUrl?: string
   /** Event calendar day (YYYY-MM-DD, MSK) when parsed from the news text. */
   eventDate?: string
-  /** ISO expiry (end of the source day, MSK). Missing/invalid values are hidden. */
+  /** ISO expiry (end of source/event day MSK, or sticky sentinel 9999-12-31). Missing/invalid → hidden. */
   expiresAt: string
   updatedAt?: string
 }

@@ -162,13 +162,13 @@ describe('card-tags expiry', () => {
     assert.deepEqual(gone, [])
   })
 
-  it('expires an undated restriction at the end of its publication day in Moscow time', () => {
-    // No relative/calendar day in the text → expiry is publication day only.
+  it('expires an undated weather restriction at the end of its publication day in Moscow time', () => {
+    // Pure weather (no slope open/closed regime) → publication-day expiry, not sticky.
     const weather = {
       id: 'weather-undated',
       resortId: 'krasnoe-ozero',
       title: 'Красное озеро: UPD',
-      body: 'Погодные условия вносят коррективы: основному склону нужно чуть больше времени.',
+      body: 'Снегопад и метель. Погодные условия вносят коррективы.',
       severity: 'warn',
       updatedAt: '2026-11-27T18:44:28Z',
       publishedAt: '2026-11-27T18:44:28Z',
@@ -234,7 +234,7 @@ describe('card-tags expiry', () => {
     assert.deepEqual(classifyItem(notice, 'okhta-park'), ['restriction.partial'])
   })
 
-  it('open-ended Okhta partial uses publishedAt day, not «с 28 ноября» as eventDate', () => {
+  it('open-ended Okhta partial is sticky (no «с 28 ноября» eventDate; survives past publishedAt day)', () => {
     const notice = {
       id: 'okhta-slopes-partial',
       resortId: 'okhta-park',
@@ -249,10 +249,37 @@ describe('card-tags expiry', () => {
     const tag = live.find((t) => t.id === 'restriction.partial')
     assert.ok(tag)
     assert.equal(tag.eventDate, undefined)
-    assert.equal(tag.expiresAt, '2026-12-04T20:59:59.999Z')
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
     assert.deepEqual(tag.sourceItemIds, ['okhta-slopes-partial'])
-    const gone = buildResortTags('okhta-park', [notice], new Date('2026-12-05T00:00:00+03:00'))
-    assert.deepEqual(gone, [])
+    // Regime still applies days later — keep until superseded / item drops from important.
+    const later = buildResortTags('okhta-park', [notice], new Date('2026-12-20T12:00:00+03:00'))
+    assert.ok(later.find((t) => t.id === 'restriction.partial'))
+  })
+
+  it('sticky slope partial is cleared by a later full opening post', () => {
+    const partial = {
+      id: 'okhta-slopes-partial',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: частичная работа склонов',
+      body: 'С 28 ноября будут работать первый и второй склоны',
+      severity: 'warn',
+      publishedAt: '2026-12-04T08:00:00Z',
+    }
+    const open = {
+      id: 'okhta-full-open',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: все склоны открыты',
+      body: 'Сегодня склоны открыты. Сезон открыт — ждем гостей на всех трассах.',
+      severity: 'info',
+      publishedAt: '2026-12-10T08:00:00Z',
+    }
+    // now must be ≥ opening publishedAt (future openings do not clear live warnings).
+    const tags = buildResortTags('okhta-park', [partial, open], new Date('2026-12-10T15:00:00+03:00'))
+    assert.equal(
+      tags.find((t) => t.id === 'restriction.partial'),
+      undefined,
+      'later opening must supersede sticky undated partial',
+    )
   })
 
   it('classifies Tuutari open-ended «по мере наполняемости» lifts as partial', () => {
@@ -270,7 +297,7 @@ describe('card-tags expiry', () => {
     assert.deepEqual(classifyItem(notice, 'tuutari-park'), ['restriction.partial'])
   })
 
-  it('open-ended Tuutari lifts partial uses publishedAt day, not eventDate', () => {
+  it('open-ended Tuutari lifts partial is sticky past publishedAt day', () => {
     const notice = {
       id: 'tuutari-lifts-partial',
       resortId: 'tuutari-park',
@@ -286,10 +313,10 @@ describe('card-tags expiry', () => {
     const tag = live.find((t) => t.id === 'restriction.partial')
     assert.ok(tag)
     assert.equal(tag.eventDate, undefined)
-    assert.equal(tag.expiresAt, '2026-12-05T20:59:59.999Z')
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
     assert.deepEqual(tag.sourceItemIds, ['tuutari-lifts-partial'])
-    const gone = buildResortTags('tuutari-park', [notice], new Date('2026-12-06T00:00:00+03:00'))
-    assert.deepEqual(gone, [])
+    const later = buildResortTags('tuutari-park', [notice], new Date('2026-12-18T00:00:00+03:00'))
+    assert.ok(later.find((t) => t.id === 'restriction.partial'))
   })
 
   it('classifies Igora «открываем склоны №4 и инструкторский» as partial', () => {
@@ -306,7 +333,7 @@ describe('card-tags expiry', () => {
     assert.deepEqual(classifyItem(notice, 'igora'), ['restriction.partial'])
   })
 
-  it('open-ended Igora numbered-slope open uses publishedAt day, not «4 декабря» as eventDate', () => {
+  it('open-ended Igora numbered-slope open is sticky (not end of «4 декабря» / publishedAt)', () => {
     const notice = {
       id: 'igora-slopes-partial',
       resortId: 'igora',
@@ -321,9 +348,83 @@ describe('card-tags expiry', () => {
     const tag = live.find((t) => t.id === 'restriction.partial')
     assert.ok(tag)
     assert.equal(tag.eventDate, undefined)
-    assert.equal(tag.expiresAt, '2026-12-06T20:59:59.999Z')
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
     assert.deepEqual(tag.sourceItemIds, ['igora-slopes-partial'])
-    const gone = buildResortTags('igora', [notice], new Date('2026-12-07T00:00:00+03:00'))
+    // MH-439: badge must not vanish overnight while the regime still applies.
+    const nextWeek = buildResortTags('igora', [notice], new Date('2026-12-14T12:00:00+03:00'))
+    assert.ok(nextWeek.find((t) => t.id === 'restriction.partial'))
+  })
+
+  it('Igora TG opening partial stays sticky after publishedAt day (MH-439)', () => {
+    const notice = {
+      id: 'igora-tg-5107',
+      resortId: 'igora',
+      title: 'Игора: Ура! Открываем сезон 2026/2027!',
+      body:
+        'Сегодня первый день зимы, а уже в эту пятницу ее можно будет встретить на лыжах и сноуборде. 4го декабря в 18:00 открываем склоны №4 и инструкторский.',
+      severity: 'info',
+      updatedAt: '2026-12-01T16:00:00Z',
+      publishedAt: '2026-12-01T15:57:51Z',
+    }
+    const onPubDay = buildResortTags('igora', [notice], new Date('2026-12-01T20:00:00+03:00'))
+    assert.ok(onPubDay.find((t) => t.id === 'restriction.partial'))
+    const daysLater = buildResortTags('igora', [notice], new Date('2026-12-08T12:00:00+03:00'))
+    const tag = daysLater.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag, 'slope open/closed partial must remain until superseded')
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
+  })
+
+  it('undated lift closure is sticky until newer news', () => {
+    const lift = item('okhta-lift')
+    const later = buildResortTags('okhta-park', [lift], new Date('2026-12-10T12:00:00+03:00'))
+    const tag = later.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
+  })
+
+  it('does not emit sticky slope/lift partial without publishedAt (AGENTS undated skip)', () => {
+    // Sticky sentinel must not bypass: news without publishedAt only allow
+    // restriction.partial with an explicit event date.
+    const slope = {
+      id: 'okhta-slopes-partial-no-pub',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: частичная работа склонов',
+      body: 'С 28 ноября будут работать первый и второй склоны',
+      severity: 'warn',
+      updatedAt: '2026-12-04T08:00:00Z',
+    }
+    const lift = {
+      id: 'okhta-lift-no-pub',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: ограничения',
+      body: 'Кресельный подъёмник №1 закрыт на техническое обслуживание.',
+      severity: 'warn',
+      updatedAt: '2026-12-02T09:00:00Z',
+    }
+    assert.deepEqual(
+      buildResortTags('okhta-park', [slope], new Date('2026-12-04T12:00:00+03:00')),
+      [],
+    )
+    assert.deepEqual(
+      buildResortTags('okhta-park', [lift], new Date('2026-12-02T12:00:00+03:00')),
+      [],
+    )
+  })
+
+  it('past-dated weather / one-day partial expires at end of event day (MH-440)', () => {
+    const weather = item('krasnoe-weather')
+    // published 27 Nov → «завтра» = 28 Nov; gone on 29 Nov.
+    const live = buildResortTags(
+      'krasnoe-ozero',
+      [weather],
+      new Date('2026-11-28T12:00:00+03:00'),
+    )
+    assert.ok(live.find((t) => t.id === 'restriction.partial'))
+    const gone = buildResortTags(
+      'krasnoe-ozero',
+      [weather],
+      new Date('2026-11-29T00:00:00+03:00'),
+    )
     assert.deepEqual(gone, [])
   })
 
@@ -764,6 +865,6 @@ describe('card-tags document', () => {
 
     const lift = doc.resorts['okhta-park'].find((t) => t.id === 'restriction.partial')
     assert.equal(lift.eventDate, undefined)
-    assert.equal(lift.expiresAt, '2026-12-02T20:59:59.999Z')
+    assert.equal(lift.expiresAt, endOfMskDay('9999-12-31'))
   })
 })

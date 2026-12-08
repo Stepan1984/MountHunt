@@ -122,6 +122,29 @@ describe('news → hours extractors', () => {
     )
   })
 
+  it('labels «с 7 по 13 декабря» as 07.12–13.12 (not пн–пт) and drops after the range', () => {
+    const item = {
+      id: 'igora-tg-5124',
+      resortId: 'igora',
+      title: 'Режим работы курорта «Игора» с 7 по 13 декабря',
+      body:
+        'СКЛОНЫ И ПОДЪЁМНИКИ Инструкторский склон, склон № 4 и 4-кресельный подъёмник Пн–Пт: 11:00–22:00 Сб: 10:00–23:00 Вс: 10:00–21:00',
+      publishedAt: '2026-12-07T17:04:19Z',
+      sourceUrl: 'https://t.me/igoraski/5124',
+    }
+    const text = `${item.title}\n${item.body}`
+    assert.equal(extractNewsHoursDaysLabel(text, item.publishedAt), '07.12–13.12')
+    const live = parseHoursFromImportantItem(item, {
+      nowMs: Date.parse('2026-12-08T12:00:00+03:00'),
+    })
+    assert.ok(live)
+    assert.equal(live.periods[0].days, '07.12–13.12')
+    const past = parseHoursFromImportantItem(item, {
+      nowMs: Date.parse('2026-12-14T00:00:00+03:00'),
+    })
+    assert.equal(past, null)
+  })
+
   it('ignores impossible calendar days instead of rolling them over', () => {
     // Date.UTC would silently turn 31.02 into 03.03 and mark it past.
     assert.equal(

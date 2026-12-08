@@ -8,18 +8,29 @@
  * - Closed taxonomy: an id exists only if it is in CARD_TAG_CATALOG.
  * - No season tags: season start/open is not a card badge.
  * - No brushes tags: щётки open/closed are not card badges.
- * - Expiry follows the source date, not a rolling TTL:
- *     restriction.partial → end of the event day (MSK) from the text, else publication day
- *     closure             → end of the publication day (MSK)
+ * - Expiry:
+ *     restriction.partial with a finite event day (festival, weather «завтра», …)
+ *       → end of that event day (MSK)
+ *     restriction.partial about which slopes/lifts are open or closed
+ *       (open-ended regime / undated partial / undated lift closure)
+ *       → sticky until newer news supersedes or the item leaves important.json
+ *       (still requires publishedAt; scrape stamp alone is not enough)
+ *     other restriction.partial without event day → end of publication day (MSK)
+ *     closure → end of the publication day (MSK)
  *   An item without publishedAt contributes only dated restrictions; an undated
- *   item is skipped (the scrape stamp is not a publication date).
+ *   item is skipped (the scrape stamp is not a publication date) — including
+ *   sticky slope/lift regimes.
  * - A dated opening post supersedes earlier closure / undated restriction
  *   signals.
  */
 
+/** Sentinel expiresAt for sticky slope/lift partials (client still needs a parseable ISO). */
+export const STICKY_PARTIAL_EXPIRES_YMD = '9999-12-31'
+
 /**
  * Fixed badge copy. `id` is stable; `label` is the only Ru UI copy.
- * `eventDated`: the tag expires at the event date from the text, else at publication day.
+ * `eventDated`: prefer event-day expiry when a finite day is parsed; open-ended
+ * slope/lift regimes are sticky instead (see `isStickySlopeRestriction`).
  */
 export const CARD_TAG_CATALOG = Object.freeze({
   'closure.until_season': {
@@ -399,6 +410,18 @@ export function classifyItem(item, resortId) {
 }
 
 /**
+ * Slope/lift operating regime stays until superseded (MH-439 / MH-440).
+ * Finite event-day notices (weather «завтра», festival, competition) stay calendar-dated.
+ * @param {string} text already normalized
+ * @param {string | null} eventYmd after open-ended clearing
+ */
+export function isStickySlopeRestriction(text, eventYmd) {
+  if (OPEN_ENDED_SLOPE_REGIME_RE.test(text)) return true
+  if (eventYmd) return false
+  return PARTIAL_RE.test(text) || LIFT_CLOSED_RE.test(text)
+}
+
+/**
  * Build live tags for one resort.
  * @param {string} resortId
  * @param {object[]} items important.json items
@@ -431,7 +454,7 @@ export function buildResortTags(resortId, items, now = new Date()) {
 
     const text = itemText(item)
     const publishedYmd = mskYmdFromIso(item.publishedAt)
-    // Open-ended «с N … будут работать» keeps publishedAt expiry (not eventDated).
+    // Open-ended «с N … будут работать» is a regime start, not an event end day.
     let eventYmd = parseEventYmd(text, item.publishedAt || item.updatedAt)
     if (eventYmd && OPEN_ENDED_SLOPE_REGIME_RE.test(text)) eventYmd = null
     const sourceTs = Date.parse(item.publishedAt || item.updatedAt || '') || 0
@@ -439,15 +462,26 @@ export function buildResortTags(resortId, items, now = new Date()) {
     for (const id of ids) {
       const meta = CARD_TAG_CATALOG[id]
       const dated = Boolean(meta.eventDated && eventYmd)
-      const baseYmd = dated ? eventYmd : publishedYmd
+      const sticky =
+        id === 'restriction.partial' && isStickySlopeRestriction(text, eventYmd)
+      // Sticky still needs publishedAt (AGENTS: undated warnings are skipped;
+      // only dated restriction.partial may emit without a publication day).
+      if (sticky && !publishedYmd) continue
+      const baseYmd = sticky
+        ? STICKY_PARTIAL_EXPIRES_YMD
+        : dated
+          ? eventYmd
+          : publishedYmd
       if (!baseYmd) continue
 
       const expiresAt = endOfMskDay(baseYmd)
       if (!expiresAt || Date.parse(expiresAt) <= nowMs) continue
 
       // A dated event notice keeps its own date; warnings and closures are
-      // superseded by a later opening post.
-      const supersedable = meta.kind === 'closure' || (meta.kind === 'warning' && !dated)
+      // superseded by a later opening post. Sticky slope partials are undated
+      // for supersede purposes (cleared by a later opening).
+      const supersedable =
+        meta.kind === 'closure' || (meta.kind === 'warning' && !dated)
       if (supersedable && openedAt > sourceTs) continue
 
       candidates.push({

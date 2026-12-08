@@ -248,6 +248,17 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
     if (from && to) return `${from}–${to}`
   }
 
+  // Same month: «с 7 по 13 декабря» → 07.12–13.12 (prefer over weekday bullets inside).
+  const sameMonthRange = t.match(
+    new RegExp(`с\\s+(\\d{1,2})\\s+по\\s+(\\d{1,2})\\s+${RU_MONTH_RE}`, 'i'),
+  )
+  if (sameMonthRange) {
+    const month = RU_MONTHS[sameMonthRange[3].toLowerCase()]
+    const from = ddmm(sameMonthRange[1], month)
+    const to = ddmm(sameMonthRange[2], month)
+    if (from && to) return `${from}–${to}`
+  }
+
   const bareDateLabel = firstDateLabel(t)
   // Prefer an explicit calendar day near the top (opening posts).
   if (/завтра|сегодня|открыва/i.test(t) && bareDateLabel) {
