@@ -1,4 +1,9 @@
 import { fetchUrl, sleep } from '../lib/http.mjs'
+import {
+  formatCardHoursFromPeriods,
+  groupHoursPeriods,
+  normalizeCardTime,
+} from '../lib/card-hours-format.mjs'
 import { detectSnezhnyImportant } from '../lib/important.mjs'
 import {
   cleanText,
@@ -13,7 +18,8 @@ import { detectSnezhnySlopeStatus } from '../lib/slope-status.mjs'
 
 const PRICES_URL = 'https://snegny.ru/%d1%81%d0%ba%d0%b8-%d0%bf%d0%b0%d1%81%d1%81%d1%8b/'
 const TWOCAM_URL = 'https://snegny.ru/wp-content/themes/snegny/twocam.php'
-const HOME_URL = 'https://snegny.ru/'
+export const SNEZHNY_HOME_URL = 'https://snegny.ru/'
+const HOME_URL = SNEZHNY_HOME_URL
 export const SNEZHNY_NEWS_URL = 'https://snegny.ru/category/news/'
 export const SNEZHNY_HOURS_URL = 'https://snegny.ru/режим-работы/'
 const NEWS_URL = SNEZHNY_NEWS_URL
@@ -25,6 +31,64 @@ const DAY_COLUMNS = [
   'Выходные, льготный',
   'Выходные, взрослый',
 ]
+
+const DAY_ABBR = {
+  пн: 'пн',
+  вт: 'вт',
+  ср: 'ср',
+  чт: 'чт',
+  пт: 'пт',
+  сб: 'сб',
+  вс: 'вс',
+  понедельник: 'пн',
+  вторник: 'вт',
+  среда: 'ср',
+  четверг: 'чт',
+  пятница: 'пт',
+  суббота: 'сб',
+  воскресенье: 'вс',
+}
+
+/**
+ * Weekly slope hours from homepage «Режим работы склонов» table.
+ * `/режим-работы/` is notices only — schedule lives on the home page.
+ * @param {string} homeHtml
+ * @returns {{ summary: string, periods: { days: string, open: string, close: string }[] }}
+ */
+export function parseSnezhnySlopeHours(homeHtml) {
+  const $ = loadHtml(homeHtml || '<body></body>')
+  /** @type {{ days: string, open: string, close: string }[]} */
+  const rawPeriods = []
+  const seen = new Set()
+
+  const $box = $('.box_slope_timing').filter((_, el) =>
+    /режим\s+работы\s+склон/i.test($(el).find('h3').first().text()),
+  )
+  const $table = ($box.length ? $box : $.root()).find('table').first()
+  for (const row of tableRows($, $table)) {
+    if (row.length < 2) continue
+    const dayRaw = cleanText(row[0]).toLowerCase().replace(/\./g, '')
+    const days = DAY_ABBR[dayRaw]
+    if (!days || seen.has(days)) continue
+    const openClose = cleanText(row[1]).match(
+      /(\d{1,2}[:.]\d{2})\s*(?:[-–—]|до)\s*(\d{1,2}[:.]\d{2})/,
+    )
+    if (!openClose) continue
+    seen.add(days)
+    rawPeriods.push({
+      days,
+      open: normalizeCardTime(openClose[1].replace('.', ':')),
+      close: normalizeCardTime(openClose[2].replace('.', ':')),
+    })
+  }
+
+  if (!rawPeriods.length) {
+    return { summary: 'Нет данных о режиме склонов', periods: [] }
+  }
+  const periods = groupHoursPeriods(rawPeriods) || rawPeriods
+  const summary = formatCardHoursFromPeriods(periods) || 'Нет данных о режиме склонов'
+  return { summary, periods }
+}
 
 /**
  * @param {import('cheerio').CheerioAPI} $
@@ -94,6 +158,13 @@ function parseNamePriceGroup($, table, category) {
 export async function scrapeSnezhny() {
   const resortId = 'snezhny'
   try {
+    let homeHtml = ''
+    try {
+      homeHtml = await fetchUrl(HOME_URL)
+    } catch {
+      homeHtml = ''
+    }
+    await sleep()
     const pricesHtml = await fetchUrl(PRICES_URL)
     await sleep()
     let newsHtml = ''
@@ -157,15 +228,8 @@ export async function scrapeSnezhny() {
       : []
     const important = importantFromNews.length ? importantFromNews : importantFromHours
 
-    let hoursSummary = 'Нет данных о режиме склонов'
-    let hoursSource = HOME_URL
-    let hoursStatus = 'partial'
-    if (important.length) {
-      hoursSummary =
-        'Есть актуальное сообщение о режиме склонов — см. «Важное» и новости на сайте курорта'
-      hoursSource = important[0].sourceUrl || NEWS_URL
-      hoursStatus = 'partial'
-    }
+    // Main schedule from home table; news/important stay additive overlays.
+    const { summary, periods } = parseSnezhnySlopeHours(homeHtml)
     // News listing is a multi-year archive — ignore for slopesOpen (Tuutari-class false open).
     const slopeStatus = detectSnezhnySlopeStatus({
       newsHtml,
@@ -185,10 +249,10 @@ export async function scrapeSnezhny() {
       }),
       hours: hoursSnapshot({
         resortId,
-        sourceUrl: hoursSource,
-        summary: hoursSummary,
-        periods: [],
-        status: hoursStatus,
+        sourceUrl: HOME_URL,
+        summary,
+        periods,
+        status: periods.length ? 'ok' : 'partial',
         slopesOpen: slopeStatus.slopesOpen,
       }),
       webcamUrl: HOME_URL,

@@ -45,12 +45,12 @@
     "slopesOpen": false,
     "newsPeriods": [
       {
-        "days": "пн–пт",
+        "days": "07.12–13.12",
         "open": "11:00",
         "close": "22:00"
       }
     ],
-    "newsSummary": "пн–пт: 11:00–22:00",
+    "newsSummary": "07.12–13.12: 11:00–22:00",
     "newsSourceUrl": "https://t.me/igora_kurort/5124"
   },
   {
@@ -134,11 +134,27 @@
   },
   {
     "resortId": "snezhny",
-    "scrapedAt": "2026-12-08T06:21:38Z",
+    "scrapedAt": "2026-12-08T11:55:10Z",
     "sourceUrl": "https://snegny.ru/",
-    "summary": "Нет данных о режиме склонов",
-    "periods": [],
-    "status": "partial",
+    "summary": "пт: 12:00–22:00\nсб: 9:00–23:00\nвс: 9:00–21:00",
+    "periods": [
+      {
+        "days": "пт",
+        "open": "12:00",
+        "close": "22:00"
+      },
+      {
+        "days": "сб",
+        "open": "9:00",
+        "close": "23:00"
+      },
+      {
+        "days": "вс",
+        "open": "9:00",
+        "close": "21:00"
+      }
+    ],
+    "status": "ok",
     "slopesOpen": false
   },
   {
