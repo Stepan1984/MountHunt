@@ -14,10 +14,12 @@
  *     restriction.partial about which slopes/lifts are open or closed
  *       (open-ended regime / undated partial / undated lift closure)
  *       → sticky until newer news supersedes or the item leaves important.json
+ *       (still requires publishedAt; scrape stamp alone is not enough)
  *     other restriction.partial without event day → end of publication day (MSK)
  *     closure → end of the publication day (MSK)
  *   An item without publishedAt contributes only dated restrictions; an undated
- *   item is skipped (the scrape stamp is not a publication date).
+ *   item is skipped (the scrape stamp is not a publication date) — including
+ *   sticky slope/lift regimes.
  * - A dated opening post supersedes earlier closure / undated restriction
  *   signals.
  */
@@ -462,6 +464,9 @@ export function buildResortTags(resortId, items, now = new Date()) {
       const dated = Boolean(meta.eventDated && eventYmd)
       const sticky =
         id === 'restriction.partial' && isStickySlopeRestriction(text, eventYmd)
+      // Sticky still needs publishedAt (AGENTS: undated warnings are skipped;
+      // only dated restriction.partial may emit without a publication day).
+      if (sticky && !publishedYmd) continue
       const baseYmd = sticky
         ? STICKY_PARTIAL_EXPIRES_YMD
         : dated

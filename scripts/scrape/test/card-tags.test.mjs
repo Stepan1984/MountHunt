@@ -382,6 +382,35 @@ describe('card-tags expiry', () => {
     assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
   })
 
+  it('does not emit sticky slope/lift partial without publishedAt (AGENTS undated skip)', () => {
+    // Sticky sentinel must not bypass: news without publishedAt only allow
+    // restriction.partial with an explicit event date.
+    const slope = {
+      id: 'okhta-slopes-partial-no-pub',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: частичная работа склонов',
+      body: 'С 28 ноября будут работать первый и второй склоны',
+      severity: 'warn',
+      updatedAt: '2026-12-04T08:00:00Z',
+    }
+    const lift = {
+      id: 'okhta-lift-no-pub',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: ограничения',
+      body: 'Кресельный подъёмник №1 закрыт на техническое обслуживание.',
+      severity: 'warn',
+      updatedAt: '2026-12-02T09:00:00Z',
+    }
+    assert.deepEqual(
+      buildResortTags('okhta-park', [slope], new Date('2026-12-04T12:00:00+03:00')),
+      [],
+    )
+    assert.deepEqual(
+      buildResortTags('okhta-park', [lift], new Date('2026-12-02T12:00:00+03:00')),
+      [],
+    )
+  })
+
   it('past-dated weather / one-day partial expires at end of event day (MH-440)', () => {
     const weather = item('krasnoe-weather')
     // published 27 Nov → «завтра» = 28 Nov; gone on 29 Nov.
