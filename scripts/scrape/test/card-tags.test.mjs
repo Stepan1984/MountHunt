@@ -335,10 +335,13 @@ describe('card-tags expiry', () => {
   })
 
   it('partialRestrictionDetail keeps the slope/lift sentence from the source (no invention)', () => {
+    const beforeOpen = new Date('2026-12-03T12:00:00+03:00')
     assert.equal(
       partialRestrictionDetail(
         'Игора: открытие склонов',
         'Сегодня первый день зимы. 4 декабря в 18:00 открываем склоны №4 и инструкторский. Кажется, планы ясны.',
+        beforeOpen,
+        '2026-12-01T15:57:51Z',
       ),
       '4 декабря в 18:00 открываем склоны №4 и инструкторский.',
     )
@@ -346,16 +349,44 @@ describe('card-tags expiry', () => {
       partialRestrictionDetail(
         'Туутари-парк: частичная работа подъёмников',
         'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон. Подъёмники №3 и №4 будут включаться по мере наполняемости.',
+        beforeOpen,
       ),
       'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон.',
     )
     assert.equal(
-      partialRestrictionDetail('Охта-Парк: ограничения', 'Кресельный подъёмник №1 закрыт на обслуживание.'),
+      partialRestrictionDetail(
+        'Охта-Парк: ограничения',
+        'Кресельный подъёмник №1 закрыт на обслуживание.',
+        beforeOpen,
+      ),
       'Кресельный подъёмник №1 закрыт на обслуживание.',
     )
     // No slope/lift/restriction hint → null (do not invent or echo the generic badge).
-    assert.equal(partialRestrictionDetail('Частичное ограничение', 'Приветствуем вас всех.'), null)
-    assert.equal(partialRestrictionDetail('', ''), null)
+    assert.equal(partialRestrictionDetail('Частичное ограничение', 'Приветствуем вас всех.', beforeOpen), null)
+    assert.equal(partialRestrictionDetail('', '', beforeOpen), null)
+  })
+
+  it('partialRestrictionDetail drops a past opening date and states the live regime (Igora)', () => {
+    // «4 декабря» already passed (MSK) → no date, present-tense «работают только…».
+    assert.equal(
+      partialRestrictionDetail(
+        'Игора: Ура! Открываем сезон 2026/2027!',
+        'Сегодня первый день зимы. 4го декабря в 18:00 открываем склоны №4 и инструкторский. Кажется, планы ясны.',
+        new Date('2026-12-08T12:00:00+03:00'),
+        '2026-12-01T15:57:51Z',
+      ),
+      'работают только склон №4 и инструкторский',
+    )
+    // Same source, but «сейчас» still before the opening day → keep the dated announce.
+    assert.equal(
+      partialRestrictionDetail(
+        'Игора: открытие склонов',
+        '4 декабря в 18:00 открываем склоны №4 и инструкторский.',
+        new Date('2026-12-03T12:00:00+03:00'),
+        '2026-12-01T15:57:51Z',
+      ),
+      '4 декабря в 18:00 открываем склоны №4 и инструкторский.',
+    )
   })
 
   it('emits restriction.partial.detail from the source sentence for the resort page', () => {
@@ -369,10 +400,11 @@ describe('card-tags expiry', () => {
       publishedAt: '2026-12-06T08:00:00Z',
       sourceUrl: 'https://igora.ru/slopes/',
     }
+    // Opening day (4 Dec) is already past on 6 Dec → present-tense detail without the date.
     const live = buildResortTags('igora', [notice], new Date('2026-12-06T12:00:00+03:00'))
     const tag = live.find((t) => t.id === 'restriction.partial')
     assert.ok(tag)
-    assert.equal(tag.detail, '4 декабря в 18:00 открываем склоны №4 и инструкторский.')
+    assert.equal(tag.detail, 'работают только склон №4 и инструкторский')
     assert.equal(tag.label, 'Частичное ограничение')
   })
 
