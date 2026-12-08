@@ -626,7 +626,8 @@ export function detectOkhtaImportant(htmlOrPages, sourceUrl, opts = {}) {
  */
 export function detectKrasnoeImportantFromFlags(pack, sourceUrl) {
   if (pack.hasWorkingAlpine) return []
-  if (!(pack.closedUntilSeason || (pack.allClosed && pack.slopesCount))) return []
+  // Day-cell «Закрыто» / allClosed alone is not until_season (staff week feed).
+  if (!pack.closedUntilSeason) return []
   const publishedAt = ruDateLabelToIso(pack.dateCol)
   return [
     importantItem({

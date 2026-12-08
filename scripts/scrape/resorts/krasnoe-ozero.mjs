@@ -19,8 +19,9 @@ const PAGE_URL = 'https://krasnoeozero.ru/winter/skipass-and-lifts'
 const CSV_URL =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vSuTEvLg230S45pOu7aSVs--gOtknAPG2vYD6HwVEMcwTHhAd33FlU6aGrWAmQB68F4uDWeYkgzuWbj/pub?gid=1912036084&single=true&output=csv'
 export const KRASNOE_HOURS_PAGE_URL = 'https://krasnoeozero.ru/grafik/'
+/** Same CSV the grafik/ Tilda widget loads (Google pub sheet went stale). */
 export const KRASNOE_HOURS_CSV_URL =
-  'https://docs.google.com/spreadsheets/d/e/2PACX-1vSuTEvLg230S45pOu7aSVs--gOtknAPG2vYD6HwVEMcwTHhAd33FlU6aGrWAmQB68F4uDWeYkgzuWbj/pub?gid=1367114585&single=true&output=csv'
+  'https://staff.krasnoeozero.ru/public.php?format=csv'
 /** Public TG preview (no Bot API). Channel @redlakeclub. */
 export const KRASNOE_TG_URL = 'https://t.me/s/redlakeclub'
 export const KRASNOE_NEWS_PAGE_URL = 'https://krasnoeozero.ru/events/news/'
@@ -59,6 +60,12 @@ function isDateHeader(h) {
   return /^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(cleanText(h))
 }
 
+/** Site widget «отображение» / «показывать» yes-values. */
+function isDisplayYes(value) {
+  const t = cleanText(value || '').toLowerCase()
+  return t === 'да' || t === 'yes' || t === 'y' || t === 'true' || t === '1' || t === '+'
+}
+
 /** @param {string} h */
 function parseDateHeader(h) {
   const m = cleanText(h).match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/)
@@ -71,16 +78,26 @@ function parseDateHeader(h) {
 }
 
 /**
+ * Moscow calendar Y/M/D for schedule column pick (resort is MSK, not UTC).
+ * @param {Date} [now]
+ */
+function mskYmd(now = new Date()) {
+  const msk = new Date(now.getTime() + 3 * 3600_000)
+  return {
+    y: msk.getUTCFullYear(),
+    m: msk.getUTCMonth(),
+    d: msk.getUTCDate(),
+  }
+}
+
+/**
  * Pick today's date column, else the latest past/equal date, else last date col.
  * @param {string[]} header
  */
 function pickScheduleDateColumn(header) {
   const dateCols = header.filter(isDateHeader)
   if (!dateCols.length) return null
-  const today = new Date()
-  const y = today.getUTCFullYear()
-  const m = today.getUTCMonth()
-  const d = today.getUTCDate()
+  const { y, m, d } = mskYmd()
   const todayUtc = Date.UTC(y, m, d)
   const todayLabel = `${String(d).padStart(2, '0')}.${String(m + 1).padStart(2, '0')}.${y}`
   if (dateCols.includes(todayLabel)) return todayLabel
@@ -119,7 +136,7 @@ export function parseHoursFromCsv(csv) {
     }
   }
 
-  const skiRows = rows.filter((r) => {
+  const allSkiRows = rows.filter((r) => {
     const name = cleanText(r['Наименование'] || '')
     const cat = cleanText(r['Категория'] || '')
     return (
@@ -127,6 +144,9 @@ export function parseHoursFromCsv(csv) {
       (/инфраструктура/i.test(cat) && /трасс/i.test(name))
     )
   })
+  // grafik/ widget hides non-«да» rows when no service-id filter — prefer those.
+  const visibleSkiRows = allSkiRows.filter((r) => isDisplayYes(r['отображение']))
+  const skiRows = visibleSkiRows.length ? visibleSkiRows : allSkiRows
 
   const lifts = []
   const slopes = []
