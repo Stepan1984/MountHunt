@@ -6,7 +6,11 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { restrictionExcerpt, restrictionNoteRows } from '../../../src/lib/restriction-notes.ts'
+import {
+  restrictionExcerpt,
+  restrictionNoteRows,
+  restrictionNoteText,
+} from '../../../src/lib/restriction-notes.ts'
 
 const tag = (id, sourceItemIds, extra = {}) => ({
   id,
@@ -123,6 +127,17 @@ describe('restriction note rows', () => {
     assert.deepEqual(restrictionNoteRows([tag('restriction.partial', undefined)], important, 'okhta-park'), [])
   })
 
+  it('keeps a partial with scrape detail when the source item is gone', () => {
+    const rows = restrictionNoteRows(
+      [tag('restriction.partial', ['gone'], { detail: 'Открыты только склоны №4 и инструкторский.' })],
+      important,
+      'okhta-park',
+    )
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0].tag.detail, 'Открыты только склоны №4 и инструкторский.')
+    assert.equal(rows[0].item, null)
+  })
+
   it('ignores tags that are neither a closure nor a partial restriction', () => {
     assert.deepEqual(
       restrictionNoteRows(
@@ -132,5 +147,51 @@ describe('restriction note rows', () => {
       ),
       [],
     )
+  })
+})
+
+describe('restriction note text', () => {
+  it('prefers durable tag.detail over a live important excerpt', () => {
+    const item = {
+      id: 'lift',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: ограничения',
+      body: 'Подъёмник закрыт.',
+      severity: 'warn',
+      updatedAt: '2026-12-02T09:00:00Z',
+    }
+    assert.equal(
+      restrictionNoteText(
+        tag('restriction.partial', ['lift'], { detail: 'Работают только склоны №1 и №4.' }),
+        item,
+      ),
+      'Работают только склоны №1 и №4.',
+    )
+  })
+
+  it('falls back to the important excerpt when detail is absent', () => {
+    const item = {
+      id: 'lift',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: ограничения',
+      body: 'Кресельный подъёмник №1 закрыт на обслуживание.',
+      severity: 'warn',
+      updatedAt: '2026-12-02T09:00:00Z',
+    }
+    assert.equal(
+      restrictionNoteText(tag('restriction.partial', ['lift']), item),
+      'Кресельный подъёмник №1 закрыт на обслуживание.',
+    )
+  })
+
+  it('uses tag.detail alone when the source item is missing', () => {
+    assert.equal(
+      restrictionNoteText(
+        tag('restriction.partial', ['gone'], { detail: 'Открыты центральные склоны.' }),
+        null,
+      ),
+      'Открыты центральные склоны.',
+    )
+    assert.equal(restrictionNoteText(tag('restriction.partial', ['gone']), null), null)
   })
 })

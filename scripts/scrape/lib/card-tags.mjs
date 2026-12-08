@@ -162,6 +162,43 @@ export function itemText(item) {
   return normalizeText(`${item?.title || ''} ${item?.body || ''}`)
 }
 
+/** Sentence that names which slopes/lifts/restrictions apply (resort-page detail). */
+const PARTIAL_DETAIL_HINT_RE =
+  /огранич|подъ[её]мник|закрыт|открыт|склон|трасс|учебн|инструкторск|соревнован|чемпионат|фестивал|праздник|погод|\b№\s*\d/i
+
+/** Cap for durable `detail` on restriction.partial (characters). */
+const PARTIAL_DETAIL_MAX = 140
+
+/**
+ * Short essence of a partial restriction from the source title/body.
+ * Deterministic, no invention: first sentence with a slope/lift/restriction hint.
+ * @param {string} title
+ * @param {string | null | undefined} body
+ * @returns {string | null}
+ */
+export function partialRestrictionDetail(title, body) {
+  const sentences = `${body ?? ''}`
+    .replace(/<[^>]*>?/g, ' ')
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const titleText = String(title || '').trim()
+  const picked = sentences.find((s) => PARTIAL_DETAIL_HINT_RE.test(s))
+  const raw = picked || (PARTIAL_DETAIL_HINT_RE.test(titleText) ? titleText : '')
+  const text = raw
+    .replace(/https?:\/\/\S+|www\.\S+/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!text) return null
+  // Never store the generic card badge as «detail».
+  if (/^частичное\s+ограничение\.?$/i.test(text)) return null
+  if (text.length <= PARTIAL_DETAIL_MAX) return text
+  const cut = text.slice(0, PARTIAL_DETAIL_MAX)
+  const at = cut.lastIndexOf(' ')
+  const head = (at > 0 ? cut.slice(0, at) : cut).replace(/[\s,;:–—-]+$/, '')
+  return `${head}…`
+}
+
 /**
  * @param {string} tagId
  * @returns {boolean}
@@ -484,6 +521,10 @@ export function buildResortTags(resortId, items, now = new Date()) {
         meta.kind === 'closure' || (meta.kind === 'warning' && !dated)
       if (supersedable && openedAt > sourceTs) continue
 
+      const detail =
+        id === 'restriction.partial'
+          ? partialRestrictionDetail(item.title || '', item.body)
+          : null
       candidates.push({
         sourceTs,
         tag: {
@@ -494,6 +535,7 @@ export function buildResortTags(resortId, items, now = new Date()) {
           sourceItemIds: item.id ? [item.id] : [],
           ...(item.sourceUrl ? { sourceUrl: item.sourceUrl } : {}),
           ...(dated ? { eventDate: eventYmd } : {}),
+          ...(detail ? { detail } : {}),
           expiresAt,
         },
       })

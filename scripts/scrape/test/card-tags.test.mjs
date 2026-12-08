@@ -14,6 +14,7 @@ import {
   classifyItem,
   endOfMskDay,
   parseEventYmd,
+  partialRestrictionDetail,
 } from '../lib/card-tags.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -331,6 +332,48 @@ describe('card-tags expiry', () => {
       sourceUrl: 'https://igora.ru/slopes/',
     }
     assert.deepEqual(classifyItem(notice, 'igora'), ['restriction.partial'])
+  })
+
+  it('partialRestrictionDetail keeps the slope/lift sentence from the source (no invention)', () => {
+    assert.equal(
+      partialRestrictionDetail(
+        'Игора: открытие склонов',
+        'Сегодня первый день зимы. 4 декабря в 18:00 открываем склоны №4 и инструкторский. Кажется, планы ясны.',
+      ),
+      '4 декабря в 18:00 открываем склоны №4 и инструкторский.',
+    )
+    assert.equal(
+      partialRestrictionDetail(
+        'Туутари-парк: частичная работа подъёмников',
+        'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон. Подъёмники №3 и №4 будут включаться по мере наполняемости.',
+      ),
+      'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон.',
+    )
+    assert.equal(
+      partialRestrictionDetail('Охта-Парк: ограничения', 'Кресельный подъёмник №1 закрыт на обслуживание.'),
+      'Кресельный подъёмник №1 закрыт на обслуживание.',
+    )
+    // No slope/lift/restriction hint → null (do not invent or echo the generic badge).
+    assert.equal(partialRestrictionDetail('Частичное ограничение', 'Приветствуем вас всех.'), null)
+    assert.equal(partialRestrictionDetail('', ''), null)
+  })
+
+  it('emits restriction.partial.detail from the source sentence for the resort page', () => {
+    const notice = {
+      id: 'igora-slopes-partial',
+      resortId: 'igora',
+      title: 'Игора: открытие склонов',
+      body: '4 декабря в 18:00 открываем склоны №4 и инструкторский.',
+      severity: 'warn',
+      updatedAt: '2026-12-06T08:00:00Z',
+      publishedAt: '2026-12-06T08:00:00Z',
+      sourceUrl: 'https://igora.ru/slopes/',
+    }
+    const live = buildResortTags('igora', [notice], new Date('2026-12-06T12:00:00+03:00'))
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.detail, '4 декабря в 18:00 открываем склоны №4 и инструкторский.')
+    assert.equal(tag.label, 'Частичное ограничение')
   })
 
   it('open-ended Igora numbered-slope open is sticky (not end of «4 декабря» / publishedAt)', () => {

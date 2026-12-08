@@ -32,7 +32,7 @@ import {
   resortExternalLinks,
   sameExternalUrl,
 } from '../lib/links'
-import { restrictionExcerpt, restrictionNoteRows } from '../lib/restriction-notes'
+import { restrictionNoteRows, restrictionNoteText } from '../lib/restriction-notes'
 import { resolveWebcamPlayers, webcamExternalLink } from '../lib/webcam'
 import { useCardTagClock } from '../lib/use-card-tag-clock'
 import type { SiteData } from '../types'
@@ -215,10 +215,16 @@ export function ResortPage({ data }: { data: SiteData }) {
               {restrictionNotes.map(({ tag, item }) => {
                 const sourceUrl = (item?.sourceUrl || tag.sourceUrl || '').trim()
                 const sourceKind = sourceUrl ? newsSourceLabel(sourceUrl) : ''
+                const noteText = restrictionNoteText(
+                  tag,
+                  item
+                    ? { ...item, body: publicImportantBody(item.body) ?? item.body ?? '' }
+                    : null,
+                )
                 return (
-                  <li key={`${tag.id}-${item?.id ?? ''}`} className="resort-restrictions__item">
+                  <li key={`${tag.id}-${item?.id ?? tag.detail ?? ''}`} className="resort-restrictions__item">
                     <span className="badge badge--warn">{tag.label}</span>
-                    {item ? <p>{restrictionExcerpt(item.title, publicImportantBody(item.body))}</p> : null}
+                    {noteText ? <p>{noteText}</p> : null}
                     {sourceUrl ? (
                       <ExternalLink className="resort-restrictions__source" href={sourceUrl}>
                         {sourceKind === 'Источник' ? 'Источник' : `Источник · ${sourceKind}`}

@@ -190,6 +190,11 @@ export type CardTag = {
   kind: CardTagKind
   /** Fixed Ru label from the server catalog — never free-form model text. */
   label: string
+  /**
+   * Short essence for the resort «Ограничения» block (which slopes/lifts).
+   * Written by scrape card-tags from the source news; never invented.
+   */
+  detail?: string
   severity: 'info' | 'warn'
   sourceItemIds?: string[]
   sourceUrl?: string
