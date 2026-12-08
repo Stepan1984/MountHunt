@@ -43,7 +43,15 @@
     ],
     "status": "failed",
     "slopesOpen": false,
-    "note": "Сбор данных не удался — показаны прежние данные"
+    "newsPeriods": [
+      {
+        "days": "пн–пт",
+        "open": "11:00",
+        "close": "22:00"
+      }
+    ],
+    "newsSummary": "пн–пт: 11:00–22:00",
+    "newsSourceUrl": "https://t.me/igora_kurort/5124"
   },
   {
     "resortId": "tuutari-park",
@@ -133,7 +141,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "12.12",
+        "open": "12:00",
+        "close": "14:00"
+      }
+    ],
+    "newsSummary": "12.12: 12:00–14:00",
+    "newsSourceUrl": "https://t.me/zoldoll/935"
   },
   {
     "resortId": "snezhny",
@@ -142,7 +159,16 @@
     "summary": "Нет данных о режиме склонов",
     "periods": [],
     "status": "partial",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "пн–чт",
+        "open": "12:00",
+        "close": "22:00"
+      }
+    ],
+    "newsSummary": "пн–чт: 12:00–22:00",
+    "newsSourceUrl": "https://t.me/kurort_snegny/2477"
   },
   {
     "resortId": "severny-sklon",
