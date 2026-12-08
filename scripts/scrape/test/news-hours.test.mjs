@@ -546,8 +546,14 @@ describe('news-hours wiring', () => {
       assert.ok(Array.isArray(okhta.periods))
       assert.ok(okhta.newsSummary)
     }
-    assert.ok(kras?.newsPeriods?.length)
+    // Krasnoe: primary stays the grafik CSV; TG day-schedules expire and often
+    // leave no live news overlay (same as Okhta) — do not require newsPeriods.
+    assert.ok(kras)
     assert.match(kras.sourceUrl || '', /krasnoeozero\.ru/i)
     assert.match(kras.summary || '', /подъемник|подъёмник/i)
+    if (kras.newsPeriods?.length) {
+      assert.ok(Array.isArray(kras.periods))
+      assert.ok(kras.newsSummary)
+    }
   })
 })
