@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T23:59:16.766Z",
+  "updatedAt": "2026-12-09T11:01:00.719Z",
   "mode": "rules",
   "resorts": {
     "igora": [
@@ -9,9 +9,9 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "igora-tg-5107"
+          "igora-vk-53396"
         ],
-        "sourceUrl": "https://t.me/igora_kurort/5107",
+        "sourceUrl": "https://vk.com/wall-237187_53396",
         "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
