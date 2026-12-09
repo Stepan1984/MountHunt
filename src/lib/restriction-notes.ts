@@ -11,7 +11,7 @@ const RESTRICTION_HINT_RE =
  * Rows of the resort page «Ограничения»: live «Закрыто до сезона» first, then live
  * partial restrictions, each paired with its source item of the same resort.
  * A closure without a found source stays (label and link only); a partial
- * without one is skipped (fail-soft).
+ * without one is skipped unless scrape stored a durable `detail` (fail-soft).
  */
 export function restrictionNoteRows(
   tags: CardTag[],
@@ -24,11 +24,26 @@ export function restrictionNoteRows(
       if (tag.id !== id) continue
       const sourceId = tag.sourceItemIds?.[0]
       const item = important.find((i) => i.id === sourceId && i.resortId === resortId) ?? null
-      if (!item && id === 'restriction.partial') continue
+      if (!item && id === 'restriction.partial' && !tag.detail?.trim()) continue
       rows.push({ tag, item })
     }
   }
   return rows
+}
+
+/**
+ * Visible essence under the partial / closure badge: prefer durable scrape
+ * `detail`, else a deterministic excerpt from the linked important item.
+ */
+export function restrictionNoteText(
+  tag: CardTag,
+  item: ImportantItem | null | undefined,
+): string | null {
+  const detail = tag.detail?.trim()
+  if (detail) return detail
+  if (!item) return null
+  const excerpt = restrictionExcerpt(item.title, item.body)
+  return excerpt.trim() || null
 }
 
 /**

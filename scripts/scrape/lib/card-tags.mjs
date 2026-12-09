@@ -162,6 +162,85 @@ export function itemText(item) {
   return normalizeText(`${item?.title || ''} ${item?.body || ''}`)
 }
 
+/** Sentence that names which slopes/lifts/restrictions apply (resort-page detail). */
+const PARTIAL_DETAIL_HINT_RE =
+  /огранич|подъ[её]мник|закрыт|открыт|склон|трасс|учебн|инструкторск|соревнован|чемпионат|фестивал|праздник|погод|\b№\s*\d/i
+
+/** Cap for durable `detail` on restriction.partial (characters). */
+const PARTIAL_DETAIL_MAX = 140
+
+/**
+ * When a dated «открываем …» announce is already past (MSK calendar day),
+ * rephrase to the live regime without the date (MH-442 user feedback).
+ * @param {string} text cleaned sentence
+ * @param {Date} now
+ * @param {string | null | undefined} refIso year anchor for parseEventYmd
+ * @returns {string}
+ */
+function rewritePastOpeningDetail(text, now, refIso) {
+  const eventYmd = parseEventYmd(text, refIso)
+  const todayYmd = mskYmdFromIso(now.toISOString())
+  if (!eventYmd || !todayYmd || eventYmd >= todayYmd) return text
+
+  // «4го декабря в 18:00 открываем склоны №4 и инструкторский» → present tense.
+  const openSlopes = text.match(
+    /открываем\s+склон[а-я]*\s*(№\s*\d+)(\s+и\s+инструкторск[а-я]*)?\.?$/i,
+  )
+  if (openSlopes) {
+    const num = openSlopes[1].replace(/\s+/g, '')
+    const instructor = openSlopes[2] ? ' и инструкторский' : ''
+    return `работают только склон ${num}${instructor}`
+  }
+
+  // Generic past dated open: strip leading date/time, keep the rest if useful.
+  const stripped = text
+    .replace(
+      new RegExp(
+        `^\\d{1,2}${ORDINAL_DAY_SUFFIX}\\s+${RU_MONTH_RE}(?:\\s+\\d{4})?(?:\\s+в\\s+\\d{1,2}[:.]\\d{2})?\\s*`,
+        'i',
+      ),
+      '',
+    )
+    .replace(/^\d{1,2}\.\d{1,2}(?:\.\d{2,4})?(?:\s+в\s+\d{1,2}[:.]\d{2})?\s*/i, '')
+    .trim()
+  return stripped || text
+}
+
+/**
+ * Short essence of a partial restriction from the source title/body.
+ * Deterministic, no invention: first sentence with a slope/lift/restriction hint.
+ * A past opening date (MSK) is dropped and rephrased to the live regime.
+ * @param {string} title
+ * @param {string | null | undefined} body
+ * @param {Date} [now]
+ * @param {string | null | undefined} [refIso] publication stamp for year inference
+ * @returns {string | null}
+ */
+export function partialRestrictionDetail(title, body, now = new Date(), refIso) {
+  const sentences = `${body ?? ''}`
+    .replace(/<[^>]*>?/g, ' ')
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const titleText = String(title || '').trim()
+  const picked = sentences.find((s) => PARTIAL_DETAIL_HINT_RE.test(s))
+  const raw = picked || (PARTIAL_DETAIL_HINT_RE.test(titleText) ? titleText : '')
+  let text = raw
+    .replace(/https?:\/\/\S+|www\.\S+/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!text) return null
+  // Never store the generic card badge as «detail».
+  if (/^частичное\s+ограничение\.?$/i.test(text)) return null
+  const clock = now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date()
+  text = rewritePastOpeningDetail(text, clock, refIso)
+  if (text.length <= PARTIAL_DETAIL_MAX) return text
+  const cut = text.slice(0, PARTIAL_DETAIL_MAX)
+  const at = cut.lastIndexOf(' ')
+  const head = (at > 0 ? cut.slice(0, at) : cut).replace(/[\s,;:–—-]+$/, '')
+  return `${head}…`
+}
+
 /**
  * @param {string} tagId
  * @returns {boolean}
@@ -484,6 +563,15 @@ export function buildResortTags(resortId, items, now = new Date()) {
         meta.kind === 'closure' || (meta.kind === 'warning' && !dated)
       if (supersedable && openedAt > sourceTs) continue
 
+      const detail =
+        id === 'restriction.partial'
+          ? partialRestrictionDetail(
+              item.title || '',
+              item.body,
+              now,
+              item.publishedAt || item.updatedAt,
+            )
+          : null
       candidates.push({
         sourceTs,
         tag: {
@@ -494,6 +582,7 @@ export function buildResortTags(resortId, items, now = new Date()) {
           sourceItemIds: item.id ? [item.id] : [],
           ...(item.sourceUrl ? { sourceUrl: item.sourceUrl } : {}),
           ...(dated ? { eventDate: eventYmd } : {}),
+          ...(detail ? { detail } : {}),
           expiresAt,
         },
       })
