@@ -1,6 +1,8 @@
-import { existsSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
 import { fetchUrl, sleep } from '../lib/http.mjs'
 import { fetchRenderedHtml, readSnapshotHtml } from '../lib/browser.mjs'
 import { formatCardHoursFromPeriods } from '../lib/card-hours-format.mjs'
@@ -17,12 +19,21 @@ import {
 import { detectIgoraImportant } from '../lib/important.mjs'
 import { detectIgoraSlopeStatus } from '../lib/slope-status.mjs'
 
+/** @deprecated Legacy single /price/ page (404 after 2026 redesign). Kept for HTML snapshot tests. */
 const PRICE_URL = 'https://igora.ru/price/'
-/** RU /working-hours/ returns 404; EN mirror has the slope schedule table. */
-const HOURS_URL = 'https://igora.ru/en/working-hours/'
+/** Ski-pass / lift tariffs PDF (visitor link from /slopes/). */
+export const SKIPASS_PDF_URL =
+  'https://igora.ru/storage/%D0%94%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D1%8B/%D0%90%D0%B1%D0%BE%D0%BD%D0%B5%D0%BC%D0%B5%D0%BD%D1%82%D1%8B%20%D0%BD%D0%B0%20%D0%BF%D0%BE%D0%B4%D1%8A%D0%B5%D0%BC%D0%BD%D0%B8%D0%BA%20%E2%80%93%20%D1%86%D0%B5%D0%BD%D1%8B%20%E2%80%93%20%D0%BA%D1%83%D1%80%D0%BE%D1%80%D1%82%20%D0%98%D0%B3%D0%BE%D1%80%D0%B0%20%E2%80%93%20%D0%B4%D0%BE%2030.12.2026.pdf'
+export const INSTRUCTOR_URL = 'https://igora.ru/slopes/ceny-na-zanyatiya-s-instructorom/'
+export const RENT_URL = 'https://igora.ru/slopes/ceny-na-prokat/'
+export const REPAIR_URL = 'https://igora.ru/slopes/ceny-na-remont/'
+/** Slope / venue hours (RU). Legacy EN /en/working-hours/ is 404. */
+export const HOURS_URL = 'https://igora.ru/work/'
 const CAM_URL = 'https://igora.ru/cam/'
-/** Season / opening announcements for alpine slopes. */
+/** Season / opening announcements for alpine slopes; also the visitor prices hub. */
 export const SLOPES_URL = 'https://igora.ru/slopes/'
+/** Visitor-facing source for merged price snapshot (hub page). */
+const PRICE_HUB_URL = SLOPES_URL
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DEFAULT_SNAPSHOT_DIR = join(root, 'data', 'snapshots', 'igora')
@@ -1293,6 +1304,537 @@ export function parseIgoraPrices(html) {
   return parseIgoraPriceTables(html).items
 }
 
+function whichBin(bin) {
+  const r = spawnSync('which', [bin], { encoding: 'utf8' })
+  return r.status === 0 ? r.stdout.trim() : null
+}
+
+/**
+ * Extract text from a ski-pass PDF via pdftotext (optional).
+ * @param {Buffer} pdfBuf
+ * @returns {string}
+ */
+export function extractIgoraPdfText(pdfBuf) {
+  const pdftotext = whichBin('pdftotext')
+  if (!pdftotext || !pdfBuf?.length) return ''
+  const dir = mkdtempSync(join(tmpdir(), 'igora-pdf-'))
+  try {
+    const pdfPath = join(dir, 'skipass.pdf')
+    const txtPath = join(dir, 'skipass.txt')
+    writeFileSync(pdfPath, pdfBuf)
+    const r = spawnSync(pdftotext, ['-layout', pdfPath, txtPath], { encoding: 'utf8' })
+    if (r.status !== 0) return ''
+    return readFileSync(txtPath, 'utf8')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/**
+ * OCR a scanned Igora PDF page (pdftoppm + tesseract), optional.
+ * @param {Buffer} pdfBuf
+ * @returns {string}
+ */
+export function ocrIgoraPdf(pdfBuf) {
+  const pdftoppm = whichBin('pdftoppm')
+  const tesseract = whichBin('tesseract')
+  if (!pdftoppm || !tesseract || !pdfBuf?.length) return ''
+  const dir = mkdtempSync(join(tmpdir(), 'igora-pdf-ocr-'))
+  try {
+    const pdfPath = join(dir, 'skipass.pdf')
+    writeFileSync(pdfPath, pdfBuf)
+    const prefix = join(dir, 'page')
+    const conv = spawnSync(pdftoppm, ['-png', '-r', '200', '-f', '1', '-l', '1', pdfPath, prefix], {
+      encoding: 'utf8',
+    })
+    if (conv.status !== 0) return ''
+    const img = `${prefix}-1.png`
+    if (!existsSync(img)) return ''
+    const ocr = spawnSync(tesseract, [img, 'stdout', '-l', 'rus+eng', '--psm', '6'], {
+      encoding: 'utf8',
+      maxBuffer: 10 * 1024 * 1024,
+    })
+    return ocr.status === 0 && ocr.stdout ? ocr.stdout : ''
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/**
+ * OCR an Igora tariff poster (webp/png/jpeg). Optional tesseract.
+ * @param {Buffer} imgBuf
+ * @returns {string}
+ */
+export function ocrIgoraPriceImage(imgBuf) {
+  const tesseract = whichBin('tesseract')
+  if (!tesseract || !imgBuf?.length) return ''
+  const dir = mkdtempSync(join(tmpdir(), 'igora-img-ocr-'))
+  try {
+    const imgPath = join(dir, 'tariff.png')
+    writeFileSync(imgPath, imgBuf)
+    const ocr = spawnSync(
+      tesseract,
+      [imgPath, 'stdout', '-l', 'rus+eng', '--psm', '6'],
+      { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 },
+    )
+    return ocr.status === 0 && ocr.stdout ? ocr.stdout : ''
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/**
+ * Poster image URL from a /slopes/ceny-* stacked-images page.
+ * @param {string} html
+ * @param {string} [baseUrl]
+ * @returns {string | null}
+ */
+export function extractIgoraStackedImageUrl(html, baseUrl = SLOPES_URL) {
+  const $ = loadHtml(html)
+  /** @type {string | null} */
+  let found = null
+  $('.stacked-images img[src], .stacked-images__image img[src]').each((_, el) => {
+    if (found) return
+    const raw = $(el).attr('src') || ''
+    if (!/\.(jpe?g|png|webp)(?:$|\?)/i.test(raw)) return
+    try {
+      found = new URL(raw, baseUrl).href
+    } catch {
+      /* ignore */
+    }
+  })
+  if (found) return found
+  // Fallback: first non-decorative storage media image.
+  $('img[src*="stacked-images-block"]').each((_, el) => {
+    if (found) return
+    const raw = $(el).attr('src') || ''
+    try {
+      found = new URL(raw, baseUrl).href
+    } catch {
+      /* ignore */
+    }
+  })
+  return found
+}
+
+/**
+ * Money tokens ≥100 from PDF/OCR text (spaced thousands OK).
+ * @param {string} text
+ * @returns {number[]}
+ */
+function igoraMoneyTokens(text) {
+  /** @type {number[]} */
+  const out = []
+  const re = /(\d{1,3}(?:[ \u00a0]\d{3})+|\d{3,5})/g
+  let m
+  while ((m = re.exec(String(text || '')))) {
+    const n = parsePrice(m[1])
+    if (n != null && n >= 100 && n <= 100_000) out.push(n)
+  }
+  return out
+}
+
+/**
+ * Prefer ONLINE cell; annotate cash desk when different.
+ * @param {number | null | undefined} cash
+ * @param {number | null | undefined} online
+ */
+function preferOnlineCell(cash, online) {
+  if (online != null) {
+    return {
+      price: online,
+      note: cash != null && cash !== online ? `в кассе ${cash} ₽` : undefined,
+      rawText: String(online),
+    }
+  }
+  if (cash == null) return { price: null }
+  return { price: cash, note: 'только в кассе', rawText: String(cash) }
+}
+
+/**
+ * Ski-pass PDF layout (pdftotext -layout): hourly → passes → specials → kids → lockers.
+ * @param {string} text
+ */
+export function parseIgoraSkipassPdfText(text) {
+  const nums = igoraMoneyTokens(text)
+  /** @type {object[]} */
+  const groups = []
+  if (nums.length < 22) {
+    return { items: [], groups }
+  }
+
+  // [0]=BSK 250; [1..6]=hourly base cash/online ×3; [7..9]=hourly lgot; …
+  const hourlyCols = ['1 час', '2 часа', '3 часа']
+  const baseHourly = hourlyCols.map((_, i) => preferOnlineCell(nums[1 + i * 2], nums[2 + i * 2]))
+  const lgotHourly = hourlyCols.map((_, i) => preferOnlineCell(nums[7 + i], null))
+  groups.push({
+    category: 'Почасовые абонементы',
+    columns: hourlyCols,
+    rows: [
+      { name: 'Базовый', prices: baseHourly },
+      { name: 'Льготный*', prices: lgotHourly },
+    ],
+    note: nums[0] === 250 ? 'БСК обязательна (250 ₽), возврату не подлежит' : undefined,
+    priority: 1,
+  })
+
+  const passCols = ['1 проход', '8 проходов', '16 проходов', '24 прохода']
+  const basePass = passCols.map((_, i) => preferOnlineCell(nums[10 + i * 2], nums[11 + i * 2]))
+  const lgotPass = passCols.map((_, i) => preferOnlineCell(nums[18 + i], null))
+  groups.push({
+    category: 'Абонементы на количество проходов на все склоны',
+    columns: passCols,
+    rows: [
+      { name: 'Базовый', prices: basePass },
+      { name: 'Льготный*', prices: lgotPass },
+    ],
+    priority: 2,
+  })
+
+  if (nums.length >= 26) {
+    groups.push({
+      category: 'Специальные предложения (2 часа)',
+      columns: ['Вечер буднего дня', 'Утро выходного дня'],
+      rows: [
+        {
+          name: 'Базовый',
+          prices: [
+            { price: nums[22], rawText: String(nums[22]) },
+            { price: nums[23], rawText: String(nums[23]) },
+          ],
+        },
+        {
+          name: 'Льготный*',
+          prices: [
+            { price: nums[24], rawText: String(nums[24]) },
+            { price: nums[25], rawText: String(nums[25]) },
+          ],
+        },
+      ],
+      priority: 2,
+    })
+  }
+
+  if (nums.length >= 27) {
+    groups.push({
+      category: 'Детская комната',
+      columns: ['Цена'],
+      rows: [{ name: 'Целый день', prices: [{ price: nums[26], rawText: String(nums[26]) }] }],
+      priority: 9,
+    })
+  }
+
+  if (nums.length >= 37) {
+    const lockerCols = ['1 день', 'Каждый след. день', '1 месяц', 'Зимний сезон', 'Летний сезон']
+    groups.push({
+      category: 'Ячейки для хранения',
+      columns: lockerCols,
+      rows: [
+        {
+          name: 'Для одежды, сумок',
+          prices: lockerCols.map((_, i) => ({ price: nums[27 + i], rawText: String(nums[27 + i]) })),
+        },
+        {
+          name: 'Для лыж и сноубордов',
+          prices: lockerCols.map((_, i) => ({ price: nums[32 + i], rawText: String(nums[32 + i]) })),
+        },
+      ],
+      priority: 9,
+    })
+  }
+
+  return { items: itemsFromIgoraGroups(groups), groups }
+}
+
+/**
+ * Normalize OCR money on a line (spaced/`4.700` thousands).
+ * Only join «5 500» / «14 400» (1–2 digits + 3) — never «650 950» (two prices).
+ * @param {string} line
+ * @returns {number[]}
+ */
+function igoraOcrLineMoney(line) {
+  let s = String(line || '')
+    .replace(/\|/g, ' ')
+    .replace(/\b(\d{1,3})\.(\d{3})\b/g, '$1$2')
+    .replace(/\b(\d{1,2})[ \u00a0](\d{3})\b/g, '$1$2')
+  /** @type {number[]} */
+  const out = []
+  const re = /\d{3,5}/g
+  let m
+  while ((m = re.exec(s))) {
+    const n = Number(m[0])
+    if (Number.isFinite(n) && n >= 100 && n <= 100_000) out.push(n)
+  }
+  return out
+}
+
+/**
+ * Fix OCR dropped trailing zero in a 6-price instructor row (590 → 5900).
+ * @param {number[]} nums
+ * @returns {number[] | null}
+ */
+function fixInstructorSextuple(nums) {
+  if (!nums || nums.length < 6) return null
+  const six = nums.slice(0, 6)
+  const large = six.filter((n) => n >= 1000).length
+  return six.map((n) => (large >= 4 && n >= 500 && n < 1000 ? n * 10 : n))
+}
+
+/**
+ * Instructor poster OCR → lesson matrix + pack + mini-group.
+ * @param {string} text
+ */
+export function parseIgoraInstructorOcrText(text) {
+  const raw = String(text || '')
+    .replace(/синструктором/gi, 'с инструктором')
+    .replace(/1человек/gi, '1 человек')
+  const lines = raw.split(/\r?\n/).map((l) => cleanText(l)).filter(Boolean)
+
+  /** @type {Map<string, number[]>} */
+  const matrix = new Map()
+  /** @type {number[] | null} */
+  let pending = null
+  /** @type {string | null} */
+  let lastPerson = null
+
+  for (const line of lines) {
+    const trainer = /с\s+инструктором\s+профи|с\s+профи|с\s+тренером/i.test(line)
+    const personOnly = line.match(/^(\d)\s*человек(?:а)?(\s+и\s+более)?$/i)
+    const money = igoraOcrLineMoney(line)
+
+    if (personOnly && !trainer) {
+      const n = personOnly[1]
+      const label =
+        n === '1' ? '1 человек' : n === '2' ? '2 человека' : '3 человека и более'
+      lastPerson = label
+      const six = fixInstructorSextuple(pending || money)
+      if (six) matrix.set(label, six)
+      pending = null
+      continue
+    }
+
+    if (trainer) {
+      const six = fixInstructorSextuple(money)
+      const base = lastPerson || '1 человек'
+      if (six) matrix.set(clarifyInstructorLabel(`${base} с профи`), six)
+      pending = null
+      continue
+    }
+
+    const six = fixInstructorSextuple(money)
+    if (six && money.length >= 6) pending = six
+  }
+
+  /** @type {object[]} */
+  const groups = []
+  if (matrix.size) {
+    const columns = ['1 час', '1,5 часа', '2 часа', '1 час', '1,5 часа', '2 часа']
+    const order = [
+      '1 человек',
+      '1 человек с тренером',
+      '2 человека',
+      '2 человека с тренером',
+      '3 человека и более',
+      '3 человека и более с тренером',
+    ]
+    /** @type {object[]} */
+    const rows = []
+    for (const name of order) {
+      const prices = matrix.get(name)
+      if (!prices) continue
+      rows.push({
+        name,
+        prices: prices.map((p) => ({ price: p, rawText: String(p) })),
+      })
+    }
+    if (rows.length) {
+      groups.push({
+        kind: 'instructor',
+        category: 'Занятия с инструктором',
+        columns,
+        columnGroups: [
+          { label: 'Будние дни', span: 3 },
+          { label: 'Выходные/Праздничные дни', span: 3 },
+        ],
+        rows,
+        priority: 3,
+      })
+    }
+  }
+
+  const packMatch = raw.match(/абонемент[^\n]{0,80}?(\d)\s*час[^\d]{0,20}(\d{1,3}(?:[ \u00a0]\d{3})|\d{4,5})/i)
+    || raw.match(/(\d)\s*часов?\s+(\d{1,3}(?:[ \u00a0]\d{3})|\d{4,5})/i)
+  if (packMatch) {
+    const price = parsePrice(packMatch[2])
+    if (price != null) {
+      groups.push({
+        kind: 'instructor',
+        category: 'Абонемент на занятия с инструктором',
+        columns: ['Цена'],
+        rows: [
+          {
+            name: '1 человек (будни)',
+            duration: `${packMatch[1]} часов`,
+            prices: [{ price, rawText: String(price) }],
+          },
+        ],
+        priority: 4,
+      })
+    }
+  }
+
+  if (/мини\s*групп/i.test(raw)) {
+    const mini = raw.match(/мини\s*групп[\s\S]{0,120}?1\s*человек[^\d]{0,20}(\d{3,5})/i)
+      || raw.match(/1\s*человек[^\d]{0,10}(\d{3,5})/i)
+    // Prefer the price near mini-group heading when possible.
+    const miniSection = raw.split(/занятия\s+в\s+мини/i)[1] || ''
+    const miniPrice =
+      parsePrice((miniSection.match(/1\s*человек[^\d]{0,15}(\d{3,5})/i) || [])[1] || '') ||
+      (mini ? parsePrice(mini[1]) : null)
+    if (miniPrice != null && miniPrice >= 1000) {
+      groups.push({
+        kind: 'instructor',
+        category: 'Занятия в мини группах',
+        columns: ['Цена'],
+        rows: [
+          {
+            name: '1 человек',
+            duration: '2 часа',
+            prices: [{ price: miniPrice, rawText: String(miniPrice) }],
+          },
+        ],
+        priority: 4,
+      })
+    }
+  }
+
+  const clarified = clarifyIgoraParsed({ groups, items: itemsFromIgoraGroups(groups) })
+  return clarified
+}
+
+/**
+ * Rental poster OCR (10 prices = 5 duration bands × weekday/weekend).
+ * @param {string} text
+ */
+export function parseIgoraRentOcrText(text) {
+  const raw = String(text || '')
+  const durations = [
+    '1 час',
+    'После 1 часа каждые 30 минут',
+    '4 часа',
+    'После 4 часов каждые 30 минут',
+    '24 часа',
+  ]
+  const columnGroups = durations.map((label) => ({ label, span: 2 }))
+  /** @type {string[]} */
+  const columns = []
+  for (let i = 0; i < durations.length; i++) columns.push('Пн–Пт', 'Сб-Вс, Праздники')
+
+  /** @type {object[]} */
+  const rentalRows = []
+  /** @type {object[]} */
+  const tubingRows = []
+
+  for (const line of raw.split(/\r?\n/)) {
+    const cleaned = cleanText(line)
+    if (!cleaned || /наименован|цена\/руб|после 1 часа|будни/i.test(cleaned)) continue
+    const money = igoraOcrLineMoney(cleaned)
+    if (money.length < 10) continue
+    const namePart = cleaned.replace(/(\d{1,3}(?:[ \u00a0.]\d{3})+|\d{3,5})(?:\s+|$)/g, ' ').replace(/\s+/g, ' ').trim()
+    // Fallback: strip trailing money tokens greedily from the end.
+    let name = namePart
+    if (!name || name.length < 3) {
+      const m = cleaned.match(
+        /^(.+?)\s+(\d{3,5}(?:\s+\d{3,5}){9,})\s*$/,
+      )
+      name = m ? cleanText(m[1]) : ''
+    }
+    name = name.replace(/\*+\s*$/g, '').trim()
+    if (!name || /бск|залог/i.test(name)) continue
+    const prices = money.slice(0, 10).map((p) => ({ price: p, rawText: String(p) }))
+    const row = { name: softenCategoryTitle(name) || name, prices }
+    if (/ватрушк|тюбинг/i.test(name)) tubingRows.push(row)
+    else rentalRows.push(row)
+  }
+
+  /** @type {object[]} */
+  const groups = []
+  if (rentalRows.length) {
+    groups.push({
+      kind: 'rental',
+      category: 'Прокат снаряжения',
+      columns,
+      columnGroups,
+      rows: rentalRows,
+      priority: 5,
+    })
+  }
+  if (tubingRows.length) {
+    groups.push({
+      kind: 'tubing',
+      category: 'Тюбинг',
+      columns,
+      columnGroups,
+      rows: tubingRows,
+      priority: 7,
+    })
+  }
+  return { items: itemsFromIgoraGroups(groups), groups }
+}
+
+/**
+ * Repair / ski-service poster OCR → name→price list.
+ * @param {string} text
+ */
+export function parseIgoraRepairOcrText(text) {
+  const raw = String(text || '')
+  /** @type {object[]} */
+  const rows = []
+  for (const line of raw.split(/\r?\n/)) {
+    let cleaned = cleanText(line)
+    if (!cleaned) continue
+    if (/прейскурант|наименован|цена\/руб|^№$/i.test(cleaned)) continue
+    // Drop leading row index "12 |" / "|2".
+    cleaned = cleaned.replace(/^\|?\s*\d{1,2}\s*\|?\s*/, '')
+    if (!/(ремонт|установк|консерв|расконсерв|заточк|шлифов|заливк|обработк|регулиров|замен|стреп|клипс|парафин)/i.test(cleaned)) {
+      continue
+    }
+    const slash = cleaned.match(
+      /(.+?)\s+(\d{3,5})\s*\/\s*(\d{3,5})\s*$/,
+    )
+    if (slash) {
+      const cell = parseSlashPriceCell(`${slash[2]} / ${slash[3]}`)
+      if (!cell) continue
+      rows.push({
+        name: softenCategoryTitle(slash[1].replace(/\*+\s*$/g, '').trim()) || slash[1],
+        prices: [{ price: cell.price, note: cell.note, rawText: cell.rawText }],
+      })
+      continue
+    }
+    const single = cleaned.match(/(.+?)\s+(\d{3,5})\s*$/)
+    if (!single) continue
+    const price = parsePrice(single[2])
+    if (price == null) continue
+    rows.push({
+      name: softenCategoryTitle(single[1].replace(/\*+\s*$/g, '').trim()) || single[1],
+      prices: [{ price, rawText: single[2] }],
+    })
+  }
+
+  /** @type {object[]} */
+  const groups = []
+  if (rows.length) {
+    groups.push({
+      kind: 'service',
+      category: 'Ски-сервис, ремонт оборудования',
+      columns: ['Цена'],
+      rows,
+      priority: 8,
+    })
+  }
+  return { items: itemsFromIgoraGroups(groups), groups }
+}
+
 /**
  * EN working-hours page uses Mon/Tue… — visitor copy must stay Russian.
  * @param {string} raw
@@ -1322,51 +1864,88 @@ export function localizeIgoraDayLabel(raw) {
 }
 
 /**
+ * Parse one «Пн-Пт 11:00–22:00» style line into a period.
+ * @param {string} line
+ * @returns {{ days: string, open: string, close: string } | null}
+ */
+function parseIgoraHoursLine(line) {
+  const m = cleanText(line).match(
+    /((?:пн|вт|ср|чт|пт|сб|вс|mon|tue|wed|thu|fri|sat|sun)[^\d]{0,40}?)(\d{1,2}:\d{2})\s*[–\-—]\s*(\d{1,2}:\d{2})/i,
+  )
+  if (!m) return null
+  return { days: localizeIgoraDayLabel(m[1].replace(/[,:]\s*$/g, '').trim()), open: m[2], close: m[3] }
+}
+
+/**
  * @param {string} html
  */
 export function parseIgoraHours(html) {
   const $ = loadHtml(html)
-  const text = cleanText($('body').text())
+  /** @type {{ days: string, open: string, close: string }[]} */
   const periods = []
   let summary = 'Нет данных о часах склонов'
 
-  // Prefer explicit slope / working-hours wording (avoid false hits like "Montserrat").
-  const slopeBlock = text.match(
-    /(?:slopes?|ski\s*lifts?|горнолыжн|склон(?:ы|ов)?|working hours)[^\d]{0,60}?(\d{1,2}:\d{2})\s*[–\-—]\s*(\d{1,2}:\d{2})/i,
-  )
-
-  const dayRe =
-    /\b((?:Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?)(?:\s*[–\-—]\s*(?:Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?))?|пн(?:\s*[–\-—]\s*(?:пт|вс))?|сб(?:\s*[–\-—]\s*вс)?|ежедневно)\b[^\d]{0,24}(\d{1,2}:\d{2})\s*[–\-—]\s*(\d{1,2}:\d{2})/gi
-  const generic = [...text.matchAll(dayRe)]
-
-  if (generic.length) {
-    const seenExact = new Set()
+  // New /work/ page: prefer the first alpine slope card (Склон №… / Инструкторский).
+  const cards = $('.ui-worktime-card').toArray()
+  for (const card of cards) {
+    const title = cleanText($(card).find('.ui-worktime-card__title').first().text())
+    if (!/склон/i.test(title)) continue
     const seenDay = new Set()
-    for (const m of generic) {
-      const days = localizeIgoraDayLabel(m[1])
-      const exact = `${days}|${m[2]}|${m[3]}`
-      if (seenExact.has(exact)) continue
-      seenExact.add(exact)
-      // Prefer the first schedule block (usually slopes) over later
-      // instructor/rental duplicates with the same day label.
-      if (seenDay.has(days)) continue
-      seenDay.add(days)
-      periods.push({ days, open: m[2], close: m[3] })
-      // Classic slopes block: weekday + sat + sun — stop before other venues.
-      if (
-        periods.length >= 3 &&
-        /пн/i.test(periods[0].days) &&
-        /сб/i.test(periods[1].days) &&
-        /вс/i.test(periods[2].days)
-      ) {
-        break
+    $(card)
+      .find('.ui-worktime-card__info li, li')
+      .each((_, li) => {
+        const p = parseIgoraHoursLine($(li).text())
+        if (!p || seenDay.has(p.days)) return
+        seenDay.add(p.days)
+        periods.push(p)
+      })
+    if (periods.length) break
+  }
+
+  if (!periods.length) {
+    const text = cleanText($('body').text())
+    // Prefer explicit slope / working-hours wording (avoid false hits like "Montserrat").
+    const slopeBlock = text.match(
+      /(?:slopes?|ski\s*lifts?|горнолыжн|склон(?:ы|ов)?|working hours)[^\d]{0,60}?(\d{1,2}:\d{2})\s*[–\-—]\s*(\d{1,2}:\d{2})/i,
+    )
+
+    const dayRe =
+      /\b((?:Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?)(?:\s*[–\-—]\s*(?:Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?))?|пн(?:\s*[–\-—]\s*(?:пт|вс))?|сб(?:\s*[–\-—]\s*вс)?|ежедневно)\b[^\d]{0,24}(\d{1,2}:\d{2})\s*[–\-—]\s*(\d{1,2}:\d{2})/gi
+    // RU days: no \b (JS word boundaries are ASCII-only).
+    const ruDayRe =
+      /((?:пн|вт|ср|чт|пт|сб|вс)(?:\s*[–\-—,]\s*(?:пн|вт|ср|чт|пт|сб|вс|праздничн[^\d]*))?)\s*(\d{1,2}:\d{2})\s*[–\-—]\s*(\d{1,2}:\d{2})/gi
+    const generic = [...text.matchAll(dayRe), ...text.matchAll(ruDayRe)]
+
+    if (generic.length) {
+      const seenExact = new Set()
+      const seenDay = new Set()
+      for (const m of generic) {
+        const days = localizeIgoraDayLabel(m[1])
+        const exact = `${days}|${m[2]}|${m[3]}`
+        if (seenExact.has(exact)) continue
+        seenExact.add(exact)
+        if (seenDay.has(days)) continue
+        seenDay.add(days)
+        periods.push({ days, open: m[2], close: m[3] })
+        if (
+          periods.length >= 3 &&
+          /пн/i.test(periods[0].days) &&
+          /сб/i.test(periods[1].days) &&
+          /вс/i.test(periods[2].days)
+        ) {
+          break
+        }
+        if (periods.length >= 6) break
       }
-      if (periods.length >= 6) break
+    } else if (slopeBlock) {
+      periods.push({ days: 'склоны', open: slopeBlock[1], close: slopeBlock[2] })
     }
-    summary = formatCardHoursFromPeriods(periods) || periods.map((p) => `${p.days}: ${p.open}–${p.close}`).join('\n')
-  } else if (slopeBlock) {
-    periods.push({ days: 'склоны', open: slopeBlock[1], close: slopeBlock[2] })
-    summary = `склоны: ${slopeBlock[1]}–${slopeBlock[2]}`
+  }
+
+  if (periods.length) {
+    summary =
+      formatCardHoursFromPeriods(periods) ||
+      periods.map((p) => `${p.days}: ${p.open}–${p.close}`).join('\n')
   }
 
   return {
@@ -1392,35 +1971,130 @@ function parseCameras(html, baseUrl) {
 }
 
 /**
+ * Fetch a ceny-* poster page, OCR its stacked image, parse with `parse`.
+ * Fail-soft: returns empty groups on any error.
+ * @param {string} pageUrl
+ * @param {(text: string) => { groups: object[], items: object[] }} parse
+ */
+async function scrapeIgoraPosterGroups(pageUrl, parse) {
+  try {
+    let html = ''
+    try {
+      const loaded = await loadPageHtml(pageUrl, {
+        waitForSelector: '.stacked-images img, img[src*="stacked-images-block"]',
+        allowBundledSnapshot: false,
+      })
+      html = loaded.html
+    } catch {
+      html = await fetchUrl(pageUrl, { retries: 1 })
+    }
+    const imgUrl = extractIgoraStackedImageUrl(html, pageUrl)
+    if (!imgUrl) return { groups: [], items: [], ok: false }
+    const imgBuf = await fetchUrl(imgUrl, { as: 'buffer', retries: 1 })
+    const ocrText = ocrIgoraPriceImage(imgBuf)
+    if (!cleanText(ocrText)) return { groups: [], items: [], ok: false }
+    const parsed = parse(ocrText)
+    return { ...parsed, ok: (parsed.groups || []).length > 0 }
+  } catch {
+    return { groups: [], items: [], ok: false }
+  }
+}
+
+/**
  * @returns {Promise<object>}
  */
 export async function scrapeIgora() {
   const resortId = 'igora'
   const notes = []
   try {
-    const priceLoad = await loadPageHtml(PRICE_URL, { waitForSelector: '.common-price__table' })
-    // priceLoad.note is scrape/debug English — never copy into visitor price.note.
+    /** @type {object[]} */
+    let groups = []
+    let skipassOk = false
+    let instructorOk = false
+    let rentOk = false
+    let repairOk = false
 
-    await sleep(500)
+    // 1) Ski-pass PDF
+    try {
+      const pdfBuf = await fetchUrl(SKIPASS_PDF_URL, { as: 'buffer', retries: 1 })
+      let pdfText = extractIgoraPdfText(pdfBuf)
+      if (igoraMoneyTokens(pdfText).length < 20) {
+        const ocrText = ocrIgoraPdf(pdfBuf)
+        if (igoraMoneyTokens(ocrText).length > igoraMoneyTokens(pdfText).length) {
+          pdfText = ocrText
+        }
+      }
+      const skipass = parseIgoraSkipassPdfText(pdfText)
+      if (skipass.groups.length) {
+        groups.push(...skipass.groups)
+        skipassOk = true
+      }
+    } catch {
+      /* fail-soft */
+    }
+
+    await sleep(400)
+
+    // 2) Instructor / rent / repair posters
+    const instructor = await scrapeIgoraPosterGroups(INSTRUCTOR_URL, parseIgoraInstructorOcrText)
+    if (instructor.ok) {
+      groups.push(...instructor.groups)
+      instructorOk = true
+    }
+    await sleep(400)
+    const rent = await scrapeIgoraPosterGroups(RENT_URL, parseIgoraRentOcrText)
+    if (rent.ok) {
+      groups.push(...rent.groups)
+      rentOk = true
+    } else {
+      notes.push('Прокат: таблица на картинке прочитана частично или недоступна')
+    }
+    await sleep(400)
+    const repair = await scrapeIgoraPosterGroups(REPAIR_URL, parseIgoraRepairOcrText)
+    if (repair.ok) {
+      groups.push(...repair.groups)
+      repairOk = true
+    }
+
+    // Legacy HTML snapshot fill only when PDF ski-pass failed (local opt-in).
+    if (!skipassOk) {
+      const supplemented = supplementIgoraSkiPassFromSnapshot({ items: [], groups })
+      if (supplemented.filledSkiPass) {
+        groups = supplemented.groups
+        skipassOk = (groups || []).some((g) => {
+          const k = igoraGroupKind(g.category)
+          return k === 'hourly' || k === 'passes'
+        })
+        notes.push('Часть тарифов может быть неполной')
+      }
+    }
+
+    const clarified = clarifyIgoraParsed({ groups, items: itemsFromIgoraGroups(groups) })
+    const items = clarified.items.slice(0, 120)
+    groups = clarified.groups
+
+    await sleep(400)
 
     let hoursHtml = ''
-    // Skip fragile live hours when running against HTML snapshots only.
     if (!process.env.IGORA_HTML_DIR && !process.env.SCRAPE_HTML_DIR) {
       try {
         const hoursLoad = await loadPageHtml(HOURS_URL, {
-          waitForSelector: 'table',
+          waitForSelector: '.ui-worktime-card, table',
           allowBundledSnapshot: false,
         })
         hoursHtml = hoursLoad.html
       } catch {
-        hoursHtml = ''
+        try {
+          hoursHtml = await fetchUrl(HOURS_URL, { retries: 1 })
+        } catch {
+          hoursHtml = ''
+        }
       }
     }
 
     await sleep(400)
 
     let slopesHtml = ''
-    // Fail-soft: slopes opening page must not take down prices/hours scrape.
     if (!process.env.IGORA_HTML_DIR && !process.env.SCRAPE_HTML_DIR) {
       try {
         const slopesLoad = await loadPageHtml(SLOPES_URL, {
@@ -1444,7 +2118,6 @@ export async function scrapeIgora() {
       })
       camHtml = camLoad.html
     } catch {
-      // bundled cam snapshot if explicitly allowed (never in CI)
       if (allowCamSnap) {
         try {
           const camLoad = await loadPageHtml(CAM_URL, {
@@ -1458,12 +2131,6 @@ export async function scrapeIgora() {
       }
     }
 
-    const liveParsed = parseIgoraPriceTables(priceLoad.html)
-    // Live often returns instructor-only (truncated /price/ body). Fill ski-pass
-    // categories from the committed HTML snapshot — fail-soft, never silent ok.
-    const merged = supplementIgoraSkiPassFromSnapshot(liveParsed)
-    const items = merged.items.slice(0, 80)
-    const groups = merged.groups
     const hours = hoursHtml
       ? parseIgoraHours(hoursHtml)
       : {
@@ -1472,8 +2139,6 @@ export async function scrapeIgora() {
           status: 'partial',
         }
     const embeds = camHtml ? parseCameras(camHtml, CAM_URL) : []
-    const fromSnapshot = /snapshot/i.test(priceLoad.via)
-    const incompleteLive = merged.filledSkiPass
     const important = slopesHtml
       ? detectIgoraImportant(slopesHtml, SLOPES_URL, { scrapedAt: nowIso() })
       : []
@@ -1482,25 +2147,20 @@ export async function scrapeIgora() {
       important,
     )
 
-    // Visitor-facing notes only — scrape/CI debug stays in meta/logs, not price.note.
     if (!items.length) {
       notes.push('Таблицы цен не удалось прочитать — смотрите сайт курорта')
-    }
-    if (fromSnapshot || incompleteLive) {
+    } else if (!skipassOk || !instructorOk) {
       notes.push('Часть тарифов может быть неполной')
     }
 
-    const priceStatus = !items.length
-      ? 'partial'
-      : fromSnapshot || incompleteLive
-        ? 'partial'
-        : 'ok'
+    const incomplete = !skipassOk || !instructorOk || !rentOk || !repairOk
+    const priceStatus = !items.length ? 'partial' : incomplete ? 'partial' : 'ok'
 
     return {
       resortId,
       prices: priceSnapshot({
         resortId,
-        sourceUrl: PRICE_URL,
+        sourceUrl: PRICE_HUB_URL,
         items,
         groups,
         status: priceStatus,
@@ -1508,12 +2168,10 @@ export async function scrapeIgora() {
       }),
       hours: hoursSnapshot({
         resortId,
-        // Always point visitors at the hours page (not /price/), even on fallback.
         sourceUrl: HOURS_URL,
         summary: hours.summary,
         periods: hours.periods,
         status: hours.status,
-        // Prefer /slopes/ opening copy; hours page alone is a weak fallback.
         slopesOpen: slopeStatus.slopesOpen,
       }),
       webcamUrl: CAM_URL,
@@ -1527,7 +2185,7 @@ export async function scrapeIgora() {
       error: String(err?.message || err),
       prices: priceSnapshot({
         resortId,
-        sourceUrl: PRICE_URL,
+        sourceUrl: PRICE_HUB_URL,
         items: [],
         status: 'failed',
         note: String(err?.message || err),

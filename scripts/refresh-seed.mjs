@@ -30,7 +30,15 @@ function applySeedFixes(resorts) {
     if (r.id === 'igora') {
       return {
         ...r,
-        sources: [...new Set((r.sources || []).map((s) => s.replace('/en/working-hours/', '/working-hours/')))],
+        sources: [
+          ...new Set(
+            (r.sources || []).map((s) =>
+              s
+                .replace(/https?:\/\/igora\.ru\/(?:en\/)?working-hours\/?/gi, 'https://igora.ru/work/')
+                .replace(/https?:\/\/igora\.ru\/price\/?/gi, 'https://igora.ru/slopes/'),
+            ),
+          ),
+        ],
       }
     }
     if (r.id !== 'krasnoe-ozero') return r
@@ -139,9 +147,10 @@ function ensureHours() {
       // Keep scrape data; scrub raw URLs / EN paths from visitor-facing summary.
       if (typeof summary === 'string') {
         summary = summary
-          .replaceAll('https://igora.ru/en/working-hours/', 'https://igora.ru/working-hours/')
+          .replaceAll('https://igora.ru/en/working-hours/', 'https://igora.ru/work/')
+          .replaceAll('https://igora.ru/working-hours/', 'https://igora.ru/work/')
           .replace(
-            /Часы склонов уточняйте на https?:\/\/igora\.ru\/(?:en\/)?working-hours\/?/gi,
+            /Часы склонов уточняйте на https?:\/\/igora\.ru\/(?:en\/)?(?:working-hours|work)\/?/gi,
             'Нет данных о часах склонов',
           )
           .replace(
@@ -156,7 +165,9 @@ function ensureHours() {
         if (!summary) summary = 'Нет данных о часах'
       }
       if (typeof sourceUrl === 'string') {
-        sourceUrl = sourceUrl.replace('/en/working-hours/', '/working-hours/')
+        sourceUrl = sourceUrl
+          .replace(/\/(?:en\/)?working-hours\/?/i, '/work/')
+          .replace(/https?:\/\/igora\.ru\/price\/?/i, 'https://igora.ru/slopes/')
       }
       if (
         summary !== nextPrev.summary ||
