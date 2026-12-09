@@ -424,7 +424,8 @@ async function main() {
       itemCount: result.prices?.items?.length ?? 0,
       summary: result.hours?.summary || null,
       importantInconclusive: Boolean(result.importantInconclusive),
-      clearImportantPrefixes: result.clearImportantPrefixes !== false,
+      // Opt-in: only clear *-tg-/*-vk- when the resort scrape re-fetched channels.
+      clearImportantPrefixes: result.clearImportantPrefixes === true,
     })
 
     if (i < targets.length - 1) await sleep()
