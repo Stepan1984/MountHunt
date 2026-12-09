@@ -21,5 +21,9 @@ so a misconfigured secret cannot ship stale tariffs. Live Playwright is the only
 production refresh path; snapshot-sourced prices stay `status: partial` with an
 explicit note when used locally.
 
-Refresh these HTML files periodically (manual) when the live `/price/` / `/cam/`
-DOM structure changes — they are not auto-updated by the scrape job.
+Live scrape (post-2026 redesign) reads ski-pass from a PDF and instructor/rent/repair
+from `/slopes/ceny-*` poster images; hours come from `/work/`. The bundled `price.html`
+is a legacy HTML fallback for local ski-pass fill only.
+
+Refresh snapshot files periodically (manual) when the live DOM changes — they are not
+auto-updated by the scrape job.

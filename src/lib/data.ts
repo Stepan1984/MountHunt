@@ -936,8 +936,8 @@ export function publicPriceNote(note: string | null | undefined): string | null 
 export function localizePublicText(text: string): string {
   return stripUtochnyayteDisclaimers(
     text
-      .replace(/https?:\/\/igora\.ru\/en\/working-hours\/?/gi, 'https://igora.ru/working-hours/')
-      .replace(/\/en\/working-hours/gi, '/working-hours')
+      .replace(/https?:\/\/igora\.ru\/(?:en\/)?working-hours\/?/gi, 'https://igora.ru/work/')
+      .replace(/\/(?:en\/)?working-hours/gi, '/work')
       // Drop scrape/tooling asides that must never reach visitors.
       .replace(/\s*\(виджет[^)]*\)/gi, '')
       .replace(/\s*\(CSV[^)]*\)/gi, '')

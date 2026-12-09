@@ -247,18 +247,22 @@ function applySeedFixes(resorts) {
       ],
     },
     igora: {
-      prices_format: 'html_js',
-      prices_url: 'https://igora.ru/price/',
+      prices_format: 'pdf_ocr',
+      prices_url: 'https://igora.ru/slopes/',
       webcam_url: 'https://igora.ru/cam/',
       sourcesAdd: [
-        'https://igora.ru/price/',
-        'https://igora.ru/en/working-hours/',
-        'https://igora.ru/cam/',
         'https://igora.ru/slopes/',
+        'https://igora.ru/work/',
+        'https://igora.ru/slopes/ceny-na-zanyatiya-s-instructorom/',
+        'https://igora.ru/slopes/ceny-na-prokat/',
+        'https://igora.ru/slopes/ceny-na-remont/',
+        'https://igora.ru/cam/',
         'https://igora.ru/news/',
       ],
+      sourcesDrop: [/igora\.ru\/price\/?$/i, /igora\.ru\/(?:en\/)?working-hours\/?/i],
       community_links: ['https://vk.com/igora_kurort', 'https://t.me/igora_kurort'],
-      notes: 'Всесезонный курорт; ~9–10 трасс до ~1,2 км, перепад до ~118 м. RU /working-hours/ → 404; часы — EN-зеркало / Playwright.',
+      notes:
+        'Всесезонный курорт; ~9–10 трасс до ~1,2 км, перепад до ~118 м. Цены: PDF скипасс + постеры /slopes/ceny-*; часы — /work/.',
     },
     'severny-sklon': {
       website: 'https://severnysklon.ru/',
