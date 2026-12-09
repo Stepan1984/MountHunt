@@ -1851,7 +1851,8 @@ export function mergeImportantFailSoft(prev, results, opts = {}) {
  * Daily full scrape helper: treat every target that returned (even with empty important)
  * as a successful clear for its managed ids when the resort scrape did not hard-fail.
  * `importantInconclusive: true` keeps previous managed ids (e.g. Drop Park TG down).
- * `clearImportantPrefixes: false` keeps previous prefix-managed cards (e.g. Krasnoe TG down).
+ * Channel prefixes (`*-tg-` / `*-vk-`) clear only when `clearImportantPrefixes: true`
+ * (resort re-fetched channels). Omitting the flag keeps hourly channel cards.
  *
  * @param {object[]} prev
  * @param {object[]} importantAdds
@@ -1875,7 +1876,8 @@ export function mergeImportantFromDailyScrape(prev, importantAdds, scrapeResults
       ok: !hardFail && !r.importantInconclusive,
       items: addsByResort.get(r.id) || [],
       error: r.error || undefined,
-      clearPrefixes: r.clearImportantPrefixes !== false,
+      // Opt-in only: daily waves often skip channel-news; default true wiped hourly TG/VK cards.
+      clearPrefixes: r.clearImportantPrefixes === true,
     })
   }
 

@@ -481,6 +481,69 @@ describe('mergeImportantFromDailyScrape', () => {
     ])
     assert.ok(next.find((i) => i.id === 'lazurnye-season-closed'))
   })
+
+  it('keeps hourly channel cards unless clearImportantPrefixes is explicit true', () => {
+    const prev = [
+      {
+        id: 'okhta-tg-10703',
+        resortId: 'okhta-park',
+        title: 'Охта TG',
+        severity: 'info',
+        updatedAt: '2026-12-09T11:00:00Z',
+        publishedAt: '2026-12-09T06:15:13Z',
+        sourceUrl: 'https://t.me/OhtaPark/10703',
+      },
+      {
+        id: 'okhta-season-open',
+        resortId: 'okhta-park',
+        title: 'Охта-Парк: горнолыжный сезон открыт',
+        severity: 'info',
+        updatedAt: '2026-12-09T11:00:00Z',
+        publishedAt: '2026-05-18T00:00:00Z',
+      },
+    ]
+    // Daily waves often refresh site managed ids without re-fetching channel news.
+    const next = mergeImportantFromDailyScrape(
+      prev,
+      [
+        {
+          id: 'okhta-season-open',
+          resortId: 'okhta-park',
+          title: 'Охта-Парк: горнолыжный сезон открыт',
+          severity: 'info',
+          updatedAt: '2026-12-09T22:00:00Z',
+          publishedAt: '2026-05-18T00:00:00Z',
+        },
+      ],
+      [{ id: 'okhta-park', error: null, prices: 'ok', hours: 'ok' }],
+    )
+    assert.ok(next.find((i) => i.id === 'okhta-tg-10703'), 'channel card must survive daily')
+    assert.ok(next.find((i) => i.id === 'okhta-season-open'))
+  })
+
+  it('clears channel prefixes when daily scrape sets clearImportantPrefixes', () => {
+    const prev = [
+      {
+        id: 'krasnoe-tg-1901',
+        resortId: 'krasnoe-ozero',
+        title: 'old tg',
+        severity: 'warn',
+        updatedAt: '2026-12-09T11:00:00Z',
+        publishedAt: '2026-12-09T07:18:55Z',
+        sourceUrl: 'https://t.me/redlakeclub/1901',
+      },
+    ]
+    const next = mergeImportantFromDailyScrape(prev, [], [
+      {
+        id: 'krasnoe-ozero',
+        error: null,
+        prices: 'ok',
+        hours: 'ok',
+        clearImportantPrefixes: true,
+      },
+    ])
+    assert.equal(next.filter((i) => i.id === 'krasnoe-tg-1901').length, 0)
+  })
 })
 
 describe('important workflow wiring', () => {
@@ -494,6 +557,15 @@ describe('important workflow wiring', () => {
     assert.match(wf, /important\.json/)
     assert.match(wf, /hours\.json/)
     assert.doesNotMatch(wf, /playwright|tesseract|IGORA_/i)
+  })
+
+  it('daily scrape does not default-clear channel prefixes', () => {
+    const dailySrc = readFileSync(join(root, 'scripts/scrape.mjs'), 'utf8')
+    assert.match(dailySrc, /clearImportantPrefixes:\s*result\.clearImportantPrefixes\s*===\s*true/)
+    assert.doesNotMatch(
+      dailySrc,
+      /clearImportantPrefixes:\s*result\.clearImportantPrefixes\s*!==\s*false/,
+    )
   })
 })
 
