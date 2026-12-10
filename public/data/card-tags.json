@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10T01:27:28.609Z",
+  "updatedAt": "2026-12-10T16:34:04.061Z",
   "mode": "rules",
   "resorts": {
     "tuutari-park": [
@@ -14,6 +14,21 @@
         "sourceUrl": "https://www.2-park.ru/prices/lift/",
         "detail": "В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон.",
         "expiresAt": "9999-12-31T20:59:59.999Z"
+      }
+    ],
+    "krasnoe-ozero": [
+      {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "krasnoe-vk-35268"
+        ],
+        "sourceUrl": "https://vk.com/wall-37892577_35268",
+        "eventDate": "2026-12-13",
+        "detail": "График работы «Красного Озера» на неделю с 7 по 13 декабря Время работы: 07-08.12 СКЛОНЫ ЗАКРЫТЫ ПО ПОГОДНЫМ УСЛОВИЯМ 09.12 с 11:00 до…",
+        "expiresAt": "2026-12-13T20:59:59.999Z"
       }
     ],
     "zolotaya-dolina": [
