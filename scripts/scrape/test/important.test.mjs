@@ -567,6 +567,20 @@ describe('important workflow wiring', () => {
       /clearImportantPrefixes:\s*result\.clearImportantPrefixes\s*!==\s*false/,
     )
   })
+
+  it('Tuutari important checker fail-softs news URL and still fetches channels', () => {
+    const src = readFileSync(join(root, 'scripts/scrape-important.mjs'), 'utf8')
+    const block = src.slice(src.indexOf("id: 'tuutari-park'"), src.indexOf("id: 'snezhny'"))
+    assert.match(block, /catch\s*\{/)
+    assert.match(block, /withChannelNews\(\s*'tuutari-park'/)
+    // News fetch must not be a bare throwing await before channel news.
+    assert.doesNotMatch(
+      block,
+      /const\s+\{\s*body,\s*lastModified\s*\}\s*=\s*await\s+fetchUrlResult\(TUUTARI_NEWS_URL\)/,
+    )
+    assert.match(block, /fetchUrlResult\(TUUTARI_NEWS_URL\)/)
+    assert.match(block, /preserveManagedIds:\s*\['tuutari-lifts-partial'\]/)
+  })
 })
 
 describe('catalog source detectors', () => {
