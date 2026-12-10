@@ -34,6 +34,8 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
   'severny-sklon': Object.freeze(['severny-off-season']),
   yukki: Object.freeze(['yukki-off-season']),
   igora: Object.freeze(['igora-season-open', 'igora-slopes-partial']),
+  // Clip captions often missing from live VK SSR; sticky until a closed cue.
+  'progression-spot': Object.freeze(['progression-season-open']),
 })
 
 /**
@@ -400,6 +402,8 @@ export function igoraSeasonOpenMatch(text) {
     /горнолыжн(?:ый|ого)?\s+сезон\s+открыт/i.test(t) ||
     /сезон\s+открыт/i.test(t) ||
     /склон(?:ы|ов|а)?\s+открыт/i.test(t) ||
+    // Live /slopes/ after open day: «Открыты склоны №4 и инструкторский».
+    /открыт[аы]?\s+склон/i.test(t) ||
     /стартует\s+сезон/i.test(t)
   )
 }
@@ -445,7 +449,9 @@ export function igoraPartialSlopesMatch(text) {
   if (!t) return false
   return (
     /открываем\s+склон[а-я]*\s*№/i.test(t) ||
-    /открываем\s+склон[а-я]*.{0,60}инструкторск/i.test(t)
+    /открываем\s+склон[а-я]*.{0,60}инструкторск/i.test(t) ||
+    /открыт[аы]?\s+склон[а-я]*\s*№/i.test(t) ||
+    /открыт[аы]?\s+склон[а-я]*.{0,60}инструкторск/i.test(t)
   )
 }
 
@@ -513,6 +519,75 @@ export function detectIgoraImportant(slopesHtml, sourceUrl, opts = {}) {
   if (partial) items.push(partial)
 
   return items
+}
+
+/**
+ * Progression Spot open cue from VK channel cards.
+ * Clip captions («без перерывов») often vanish from live SSR; winter
+ * «режим работы» still proves the spot is operating.
+ * @param {string} text
+ */
+export function progressionSpotOpenMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  if (/работаем\s+без\s+перерыв/i.test(t)) return true
+  if (/щ[её]тк/i.test(t) && /работать\s+постоянн/i.test(t)) return true
+  // Schedule / hours post while the spot is in season.
+  if (/режим\s+работ/i.test(t) || /график\s+работ/i.test(t)) return true
+  return false
+}
+
+/**
+ * Spot closed / off-season (not «не повышаем цены»).
+ * @param {string} text
+ */
+function progressionSpotClosedMatch(text) {
+  const t = cleanText(text)
+  if (!t) return false
+  if (/межсезонь/i.test(t)) return true
+  if (/(?:спот|парк)\s+не\s+работает/i.test(t)) return true
+  if (/не\s+работает\s+(?:спот|парк)/i.test(t)) return true
+  if (/сезон\s+закрыт/i.test(t) || /закрыт[аы]?\s+до\s+сезон/i.test(t)) return true
+  return false
+}
+
+/**
+ * Pack Progression Spot channel cards + sticky managed season-open.
+ * @param {object[]} channelItems
+ * @param {{ scrapedAt?: string }} [opts]
+ * @returns {{ items: object[], clearPrefixes?: boolean, preserveManagedIds?: string[] }}
+ */
+export function detectProgressionSpotImportant(channelItems, opts = {}) {
+  const items = Array.isArray(channelItems) ? channelItems.filter(Boolean) : []
+  const closed = items.some((i) =>
+    progressionSpotClosedMatch(`${i.title || ''} ${i.body || ''}`),
+  )
+  if (closed) {
+    return { items, clearPrefixes: true }
+  }
+
+  const openCue = items.find((i) =>
+    progressionSpotOpenMatch(`${i.title || ''} ${i.body || ''}`),
+  )
+  if (openCue) {
+    const seasonOpen = importantItem({
+      id: 'progression-season-open',
+      resortId: 'progression-spot',
+      title: 'Progression Spot: спот открыт',
+      body: 'Спот работает (режим из официального VK).',
+      severity: 'info',
+      sourceUrl: openCue.sourceUrl || 'https://vk.com/progression_spot',
+      publishedAt: openCue.publishedAt || opts.scrapedAt || nowIso(),
+    })
+    return { items: [...items, seasonOpen], clearPrefixes: true }
+  }
+
+  // No fresh open/schedule cue and no closure → keep prior managed open.
+  return {
+    items,
+    clearPrefixes: true,
+    preserveManagedIds: ['progression-season-open'],
+  }
 }
 
 /**

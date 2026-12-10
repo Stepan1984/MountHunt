@@ -488,6 +488,57 @@ describe('opening day: free-text post → Работает once opened (MSK)', (
     )
   })
 
+  it('Tuutari «открыт учебный склон» (no calendar day) → sticky Работает from publishedAt', () => {
+    // Without status, cardBadgeSlots hides the live restriction.partial badge.
+    const item = {
+      id: 'tuutari-tg-882',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: ЗИМА В ТУУТАРИ НАБИРАЕТ ОБОРОТЫ!',
+      body:
+        'Сейчас в Парке открыт учебный склон и работает инструкторская служба. Для открытия центрального склона требуется чуть больше времени.',
+      severity: 'info',
+      publishedAt: '2026-12-10T09:35:25Z',
+      sourceUrl: 'https://t.me/tuutaripark/882',
+    }
+    assert.equal(parseOpeningDayYmd(item), '2026-12-10')
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals(
+          'tuutari-park',
+          hoursClosed,
+          [item],
+          new Date('2026-12-11T00:30:00+03:00'),
+        ),
+      ),
+      'Работает',
+    )
+  })
+
+  it('Tuutari open-ended lifts partial («открыты центральные склоны») → sticky Работает', () => {
+    const item = {
+      id: 'tuutari-lifts-partial',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: частичная работа подъёмников',
+      body:
+        'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон.',
+      severity: 'warn',
+      publishedAt: '2026-12-09T03:59:15Z',
+      sourceUrl: 'https://www.2-park.ru/prices/lift/',
+    }
+    assert.equal(parseOpeningDayYmd(item), '2026-12-09')
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals(
+          'tuutari-park',
+          hoursClosed,
+          [item],
+          new Date('2026-12-11T00:30:00+03:00'),
+        ),
+      ),
+      'Работает',
+    )
+  })
+
   it('undated Tuutari-like (no publishedAt, only «Сегодня») → no badge, no открытые dd.mm', () => {
     const item = {
       id: 'tuutari-vk-9603',

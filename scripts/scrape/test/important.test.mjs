@@ -363,6 +363,23 @@ describe('important detectors', () => {
     assert.ok(items.some((i) => i.id === 'igora-slopes-partial'))
   })
 
+  it('Igora present-tense hero «Открыты склоны №4 и инструкторский» → season-open + partial', () => {
+    // Live /slopes/ after open day dropped «открываем» for «открыты».
+    const html =
+      '<html><body><div class="resort-cover__copy"><h1>Зимний сезон 2026/27</h1><p>Открыты склоны №4 и инструкторский.</p></div></body></html>'
+    const scrapedAt = '2026-12-11T00:00:00Z'
+    const items = detectIgoraImportant(html, 'https://igora.ru/slopes/', { scrapedAt })
+    assert.deepEqual(
+      items.map((i) => i.id).sort(),
+      ['igora-season-open', 'igora-slopes-partial'],
+    )
+    const partial = items.find((i) => i.id === 'igora-slopes-partial')
+    assert.equal(partial.publishedAt, scrapedAt)
+    assert.match(partial.body, /открыт[аы]?\s+склон/i)
+    assert.match(partial.body, /№\s*4/i)
+    assert.match(partial.body, /инструкторск/i)
+  })
+
   it('sets Krasnoe publishedAt from schedule date column', () => {
     const items = detectKrasnoeImportantFromFlags(
       {

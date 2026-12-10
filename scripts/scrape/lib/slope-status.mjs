@@ -27,6 +27,8 @@ export const SLOPE_OPEN_IMPORTANT_IDS = Object.freeze([
   'zoldol-season-open',
   // Drop winter spot/park — UI «Работает» even when alpine slopesOpen stays false.
   'drop-season-open',
+  // Progression Spot brush/cushion — sticky «Работает» without alpine slopes.
+  'progression-season-open',
 ])
 
 /**
