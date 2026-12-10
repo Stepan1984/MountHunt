@@ -5,6 +5,7 @@ import {
   resortOpeningDayNote as resortOpeningDayNoteFromTags,
   type SlopesLabel,
 } from './card-tags'
+import { filterImportantFeedItems } from './important-feed'
 import type {
   CardTagsDocument,
   HoursSnapshot,
@@ -950,13 +951,12 @@ export function localizePublicText(text: string): string {
   )
 }
 
-const IMPORTANT_CHROME_IDS = new Set(['mvp-data-note', 'map-note'])
-
 export function operationalImportant(items: ImportantItem[]): ImportantItem[] {
   const deduped: ImportantItem[] = []
   const seenResortWarn = new Set<string>()
 
-  const sorted = [...items].sort((a, b) => {
+  // Same exclusions as `/news`: chrome + evergreen off-season status cards.
+  const sorted = filterImportantFeedItems(items).sort((a, b) => {
     if (a.severity !== b.severity) return a.severity === 'warn' ? -1 : 1
     // Prefer real publication dates over scrape stamps when ordering.
     const aPub = a.publishedAt ? new Date(a.publishedAt).getTime() : 0
@@ -966,7 +966,6 @@ export function operationalImportant(items: ImportantItem[]): ImportantItem[] {
   })
 
   for (const item of sorted) {
-    if (IMPORTANT_CHROME_IDS.has(item.id)) continue
     // Prefer a single warn per resort (drops older Lazurnye duplicate).
     if (item.severity === 'warn' && item.resortId) {
       if (seenResortWarn.has(item.resortId)) continue
@@ -1059,21 +1058,20 @@ function feedTextsCollide(a: ImportantItem, b: ImportantItem): boolean {
 }
 
 /**
- * Full news feed for `/news`: all non-chrome Important items, newest first
+ * Full news feed for `/news`: non-chrome Important items, newest first
  * (dated items by publication, undated after them by scrape stamp). Drops
- * URL/text collisions across sources.
+ * evergreen managed off-season status cards (badge-only) and URL/text
+ * collisions across sources.
  */
 export function allImportantNews(items: ImportantItem[]): ImportantItem[] {
-  const sorted = [...items]
-    .filter((item) => !IMPORTANT_CHROME_IDS.has(item.id))
-    .sort((a, b) => {
-      const rank = feedSourceRank(a) - feedSourceRank(b)
-      if (rank !== 0) return rank
-      const aTime = new Date(importantDateIso(a)).getTime()
-      const bTime = new Date(importantDateIso(b)).getTime()
-      if (aTime !== bTime) return bTime - aTime
-      return a.id.localeCompare(b.id)
-    })
+  const sorted = filterImportantFeedItems(items).sort((a, b) => {
+    const rank = feedSourceRank(a) - feedSourceRank(b)
+    if (rank !== 0) return rank
+    const aTime = new Date(importantDateIso(a)).getTime()
+    const bTime = new Date(importantDateIso(b)).getTime()
+    if (aTime !== bTime) return bTime - aTime
+    return a.id.localeCompare(b.id)
+  })
 
   const deduped: ImportantItem[] = []
   for (const item of sorted) {
