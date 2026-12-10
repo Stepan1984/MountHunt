@@ -250,18 +250,32 @@ const CHECKERS = [
   {
     id: 'tuutari-park',
     async run() {
-      const { body, lastModified } = await fetchUrlResult(TUUTARI_NEWS_URL)
+      // 2-park.ru often fails in CI; Telegram tuutaripark is the primary news
+      // source — still fetch channels when the site news page is down.
+      /** @type {string} */
+      let newsBody = ''
+      /** @type {string | null | undefined} */
+      let lastModified
+      let newsOk = false
+      try {
+        const news = await fetchUrlResult(TUUTARI_NEWS_URL)
+        newsBody = news.body
+        lastModified = news.lastModified
+        newsOk = true
+      } catch {
+        newsBody = ''
+      }
       let pricesHtml = ''
       let pricesFetched = false
       try {
-        await sleep()
+        if (newsOk) await sleep()
         pricesHtml = (await fetchUrlResult(TUUTARI_PRICES_URL)).body
         pricesFetched = true
       } catch {
-        // Fail-soft: news/channel cards still update; keep previous lifts-partial.
+        // Fail-soft: channel cards still update; keep previous lifts-partial.
       }
       const site = detectTuutariImportant(
-        { newsHtml: body, pricesHtml },
+        { newsHtml: newsBody, pricesHtml },
         TUUTARI_NEWS_URL,
         {
           lastModified,
@@ -271,6 +285,9 @@ const CHECKERS = [
       )
       const siteTexts = site.map((i) => `${i.title || ''} ${i.body || ''}`)
       const packed = await withChannelNews('tuutari-park', site, siteTexts)
+      if (!newsOk && !pricesFetched && packed.clearPrefixes === false && !packed.items.length) {
+        throw new Error('Tuutari: news, prices and channels unavailable')
+      }
       return {
         ...packed,
         ...(pricesFetched ? {} : { preserveManagedIds: ['tuutari-lifts-partial'] }),

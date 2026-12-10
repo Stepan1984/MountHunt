@@ -129,9 +129,9 @@ const UNTIL_SEASON_RE =
 const LIFT_CLOSED_RE =
   /подъемник[а-я]*(?:\s*№?\s*\d+)?\s*(?:закрыт|не\s+работа)|(?:кресел|ленточн|бугельн)[а-я]*\s+подъемник[а-я]*\s*(?:закрыт|не\s+работа)/
 const WEATHER_RE =
-  /погодн[а-я]*\s+услов|погод[а-я]*.{0,30}корректив|снегопад|метель|сильн[а-я]*\s+ветер|ветер.{0,20}ограничен|нужно\s+чуть\s+больше\s+времени/
+  /погодн[а-я]*\s+услов|погод[а-я]*.{0,30}корректив|снегопад|метель|сильн[а-я]*\s+ветер|ветер.{0,20}ограничен|(?:нужно|требуется)\s+чуть\s+больше\s+времени/
 const PARTIAL_RE =
-  /открывается\s+учебн[а-я]*\s+склон|частичн[а-я]*\s+(?:открыт|работ)|основн[а-я]*\s+склон[а-я]*.{0,40}(?:нужно|готов|корректив)|не\s+все\s+(?:склон|трасс)|будут\s+работать\s+первый(?:\s+и\s+второй)?\s+склон|работа(?:ет|ют)\s+первый(?:\s+и\s+второй)?\s+склон|первый\s+и\s+второй\s+склон|открыты\s+центральн[а-я]*\s+склон|по\s+мере\s+наполняемост|будут\s+включаться|открываем\s+склон[а-я]*\s*№|открываем\s+склон[а-я]*.{0,60}инструкторск/
+  /открывается\s+учебн[а-я]*\s+склон|открыт[аы]?\s+учебн[а-я]*\s+склон|открываем\s+учебн[а-я]*\s+склон|запускаем\s+учебн[а-я]*\s+склон|частичн[а-я]*\s+(?:открыт|работ)|основн[а-я]*\s+склон[а-я]*.{0,40}(?:нужно|готов|корректив)|центральн[а-я]*\s+склон[а-я]*.{0,40}(?:требуется|нужно)|не\s+все\s+(?:склон|трасс)|будут\s+работать\s+первый(?:\s+и\s+второй)?\s+склон|работа(?:ет|ют)\s+первый(?:\s+и\s+второй)?\s+склон|первый\s+и\s+второй\s+склон|открыты\s+центральн[а-я]*\s+склон|по\s+мере\s+наполняемост|будут\s+включаться|открываем\s+склон[а-я]*\s*№|открываем\s+склон[а-я]*.{0,60}инструкторск/
 /** Open-ended regime start («с N … будут работать», «по мере наполняемости», numbered Igora open) — not an event end day. */
 const OPEN_ENDED_SLOPE_REGIME_RE =
   /с\s+\d{1,2}\s+[а-я]+(?:\s+\d{4})?\s+(?:будут\s+работать|работа(?:ет|ют))|по\s+мере\s+наполняемост|будут\s+включаться|открываем\s+склон[а-я]*\s*№|открываем\s+склон[а-я]*.{0,60}инструкторск/
@@ -141,6 +141,9 @@ const FESTIVAL_RE = /фестиваль/
 const HOLIDAY_RE = /праздник|новый\s+год|новогодн|день\s+матери|банкет|маслениц/
 const OPENING_RE =
   /склон[а-я]*\s+открыт|трасс[а-я]*\s+открыт|сезон\s+открыт|открываемс|стартует\s+(?:\S+\s+){0,3}сезон|открытие\s+сезон|открываем\s+(?:склон|трасс|сезон)|запускаем\s+(?:склон|трасс|сезон)/
+/** Training / kids slope alone is a partial regime, not a full-resort opening. */
+const TRAINING_ONLY_OPEN_RE =
+  /(?:открыт[аы]?\s+)?(?:учебн|детск)[а-я]*\s+склон|открываем\s+(?:учебн|детск)|запускаем\s+(?:учебн|детск)/
 
 /**
  * @param {string} text
@@ -518,6 +521,10 @@ export function buildResortTags(resortId, items, now = new Date()) {
     if (!item.publishedAt) continue
     const t = itemText(item)
     if (!OPENING_RE.test(t)) continue
+    // «открыт учебный склон» is partial ops, not «все склоны открыты».
+    if (TRAINING_ONLY_OPEN_RE.test(t) && !/сезон\s+открыт|открытие\s+сезон|открываемс/i.test(t)) {
+      continue
+    }
     if (CONTEST_RE.test(t) && !/стартует|открываемс|открытие\s+сезон/i.test(t)) continue
     openedAt = Math.max(openedAt, Date.parse(item.publishedAt) || 0)
   }
@@ -593,7 +600,26 @@ export function buildResortTags(resortId, items, now = new Date()) {
   const newest = new Map()
   for (const candidate of candidates) {
     const prev = newest.get(candidate.tag.id)
-    if (!prev || candidate.sourceTs >= prev.sourceTs) newest.set(candidate.tag.id, candidate)
+    if (!prev) {
+      newest.set(candidate.tag.id, candidate)
+      continue
+    }
+    // Evergreen site hangers refresh publishedAt on every scrape; dated TG/VK
+    // ops posts are the primary signal when both map to restriction.partial.
+    if (candidate.tag.id === 'restriction.partial') {
+      const prevId = prev.tag.sourceItemIds?.[0] || ''
+      const nextId = candidate.tag.sourceItemIds?.[0] || ''
+      const prevChannel = /-(?:tg|vk)-\d/.test(prevId)
+      const nextChannel = /-(?:tg|vk)-\d/.test(nextId)
+      const prevEvergreen = /(?:lifts|slopes)-partial$/.test(prevId)
+      const nextEvergreen = /(?:lifts|slopes)-partial$/.test(nextId)
+      if (nextChannel && prevEvergreen) {
+        newest.set(candidate.tag.id, candidate)
+        continue
+      }
+      if (nextEvergreen && prevChannel) continue
+    }
+    if (candidate.sourceTs >= prev.sourceTs) newest.set(candidate.tag.id, candidate)
   }
 
   let tags = [...newest.values()].map((c) => c.tag)
