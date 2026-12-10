@@ -152,13 +152,47 @@ export function okhtaSeasonOpenMatch(text) {
   )
 }
 
+const OKHTA_MONTH_RE =
+  'января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря'
+
 /**
- * Prefer lenta <time datetime> near an opening post; else «Открытие N месяца»; else HTTP.
+ * Calendar day only when tied to opening copy («Открытие 22 ноября»,
+ * «С 28 ноября будут работать … склон»). Bare «с 30 декабря» from hotel/NY
+ * booking promos must not become publishedAt.
+ * @param {string} text
+ * @returns {string | null}
+ */
+function extractOkhtaOpeningCalendarPublishedAt(text) {
+  if (!text) return null
+  const patterns = [
+    new RegExp(`открытие\\s+(\\d{1,2})\\s+(${OKHTA_MONTH_RE})`, 'i'),
+    new RegExp(
+      `с\\s+(\\d{1,2})\\s+(${OKHTA_MONTH_RE})(?=[^\\n.]{0,80}?(?:будет\\s+открыт|открыт|открываем|стартует|будут\\s+работать|работа(?:ет|ют)|склон))`,
+      'i',
+    ),
+  ]
+  for (const re of patterns) {
+    const m = text.match(re)
+    if (!m) continue
+    const dd = Number(m[1])
+    const mm = OKHTA_MONTHS[m[2].toLowerCase()]
+    if (mm && dd >= 1 && dd <= 31) {
+      const year = new Date().getUTCFullYear()
+      return `${year}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}T00:00:00Z`
+    }
+  }
+  return null
+}
+
+/**
+ * Prefer lenta <time datetime> near an opening post; else opening-tied
+ * «Открытие N месяца» / «с N месяца … склон». No generic page/HTTP fallback —
+ * opening without a real date stays undated (do not invent from updatedAt).
  * @param {string} lentaHtml
  * @param {string} trailsHtml
- * @param {{ lastModified?: string | null }} [opts]
+ * @param {{ lastModified?: string | null }} [_opts]
  */
-function extractOkhtaOpeningPublishedAt(lentaHtml, trailsHtml, opts = {}) {
+function extractOkhtaOpeningPublishedAt(lentaHtml, trailsHtml, _opts = {}) {
   if (lentaHtml) {
     const $ = loadHtml(lentaHtml)
     /** @type {string | null} */
@@ -166,7 +200,11 @@ function extractOkhtaOpeningPublishedAt(lentaHtml, trailsHtml, opts = {}) {
     $('time[datetime]').each((_, el) => {
       const dt = $(el).attr('datetime')
       if (!dt) return
-      const vicinity = cleanText($(el).parent().text()) || cleanText($(el).closest('div').text())
+      // TG lenta: <time> lives in .tg_foot; opening copy is on the article.
+      const vicinity =
+        cleanText($(el).closest('article').text()) ||
+        cleanText($(el).parent().text()) ||
+        cleanText($(el).closest('div').text())
       if (!okhtaSeasonOpenMatch(vicinity)) return
       const t = Date.parse(dt)
       if (!Number.isFinite(t)) return
@@ -177,24 +215,7 @@ function extractOkhtaOpeningPublishedAt(lentaHtml, trailsHtml, opts = {}) {
   }
 
   const text = cleanText(loadHtml(`${trailsHtml || ''}\n${lentaHtml || ''}`)('body').text())
-  const m = text.match(
-    /(?:открытие|с)\s+(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/i,
-  )
-  if (m) {
-    const dd = Number(m[1])
-    const mm = OKHTA_MONTHS[m[2].toLowerCase()]
-    if (mm && dd >= 1 && dd <= 31) {
-      const year = new Date().getUTCFullYear()
-      return `${year}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}T00:00:00Z`
-    }
-  }
-
-  return (
-    extractPublishedAtFromHtml(lentaHtml) ||
-    extractPublishedAtFromHtml(trailsHtml) ||
-    httpDateToIso(opts.lastModified) ||
-    null
-  )
+  return extractOkhtaOpeningCalendarPublishedAt(text)
 }
 
 /**
@@ -584,17 +605,19 @@ export function detectOkhtaImportant(htmlOrPages, sourceUrl, opts = {}) {
       opts.lentaUrl && okhtaSeasonOpenMatch(lentaText)
         ? opts.lentaUrl
         : opts.trailsUrl || sourceUrl
-    items.push(
-      importantItem({
-        id: 'okhta-season-open',
-        resortId: 'okhta-park',
-        title: 'Охта-Парк: горнолыжный сезон открыт',
-        body: 'На официальных страницах курорта объявлено открытие склонов.',
-        severity: 'info',
-        sourceUrl: openSource,
-        ...(publishedAt ? { publishedAt } : {}),
-      }),
-    )
+    // Always set publishedAt (string|null): explicit null clears a prior bad
+    // calendar date on merge (e.g. NY booking «с 30 декабря»).
+    const openItem = importantItem({
+      id: 'okhta-season-open',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: горнолыжный сезон открыт',
+      body: 'На официальных страницах курорта объявлено открытие склонов.',
+      severity: 'info',
+      sourceUrl: openSource,
+      ...(publishedAt ? { publishedAt } : {}),
+    })
+    openItem.publishedAt = publishedAt
+    items.push(openItem)
   } else if (/предпродаж/i.test(combined)) {
     const publishedAt =
       extractPublishedAtFromHtml(pages.trailsHtml) || httpDateToIso(opts.lastModified) || null
@@ -1831,10 +1854,16 @@ export function mergeImportantFailSoft(prev, results, opts = {}) {
       if (!item?.id) continue
       // Managed ids were just cleared from byId — read prior publishedAt from prev.
       const prior = Array.isArray(prev) ? prev.find((p) => p.id === item.id) : null
-      const publishedAt = item.publishedAt || prior?.publishedAt || null
       const merged = { ...item }
-      if (publishedAt) merged.publishedAt = publishedAt
-      else delete merged.publishedAt
+      // Explicit null/empty clears a stale publishedAt; omitted key preserves prior.
+      if (Object.prototype.hasOwnProperty.call(item, 'publishedAt')) {
+        if (item.publishedAt) merged.publishedAt = item.publishedAt
+        else delete merged.publishedAt
+      } else if (prior?.publishedAt) {
+        merged.publishedAt = prior.publishedAt
+      } else {
+        delete merged.publishedAt
+      }
       byId.set(item.id, merged)
     }
   }
