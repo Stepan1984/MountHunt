@@ -141,7 +141,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "12.12",
+        "open": "12:00",
+        "close": "14:00"
+      }
+    ],
+    "newsSummary": "12.12: 12:00–14:00",
+    "newsSourceUrl": "https://t.me/zoldoll/935"
   },
   {
     "resortId": "snezhny",
@@ -166,7 +175,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "07.12–13.12",
+        "open": "12:00",
+        "close": "22:00"
+      }
+    ],
+    "newsSummary": "07.12–13.12: 12:00–22:00",
+    "newsSourceUrl": "https://t.me/kurort_snegny/2477"
   },
   {
     "resortId": "severny-sklon",
@@ -191,7 +209,16 @@
       }
     ],
     "status": "partial",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "11.12",
+        "open": "15:00",
+        "close": "20:00"
+      }
+    ],
+    "newsSummary": "11.12: 15:00–20:00",
+    "newsSourceUrl": "https://t.me/Sev_sklon/2012"
   },
   {
     "resortId": "puhtolova-gora",

@@ -1,20 +1,7 @@
 {
-  "updatedAt": "2026-12-09T11:01:00.719Z",
+  "updatedAt": "2026-12-10T01:27:28.609Z",
   "mode": "rules",
   "resorts": {
-    "igora": [
-      {
-        "id": "restriction.partial",
-        "kind": "warning",
-        "label": "Частичное ограничение",
-        "severity": "warn",
-        "sourceItemIds": [
-          "igora-vk-53396"
-        ],
-        "sourceUrl": "https://vk.com/wall-237187_53396",
-        "expiresAt": "9999-12-31T20:59:59.999Z"
-      }
-    ],
     "tuutari-park": [
       {
         "id": "restriction.partial",
@@ -25,6 +12,7 @@
           "tuutari-lifts-partial"
         ],
         "sourceUrl": "https://www.2-park.ru/prices/lift/",
+        "detail": "В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон.",
         "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
@@ -39,6 +27,7 @@
         ],
         "sourceUrl": "https://t.me/zoldoll/935",
         "eventDate": "2026-12-12",
+        "detail": "🐕 Собачьи старты 12:00–14:00 • 12:00–12:15 — просмотр трассы • 12:15 — начало старта • 14:00 — награждение ЗАРЕГИСТРИРОВАТЬСЯ НА КОНКУРС…",
         "expiresAt": "2026-12-12T20:59:59.999Z"
       }
     ],
@@ -52,7 +41,7 @@
           "severny-off-season"
         ],
         "sourceUrl": "https://t.me/Sev_sklon/2000",
-        "expiresAt": "2026-12-09T20:59:59.999Z"
+        "expiresAt": "2026-12-10T20:59:59.999Z"
       }
     ],
     "puhtolova-gora": [
@@ -65,7 +54,7 @@
           "puhtolova-off-season"
         ],
         "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
-        "expiresAt": "2026-12-09T20:59:59.999Z"
+        "expiresAt": "2026-12-10T20:59:59.999Z"
       }
     ],
     "yukki": [
@@ -78,7 +67,7 @@
           "yukki-off-season"
         ],
         "sourceUrl": "https://vk.com/skyukki",
-        "expiresAt": "2026-12-09T20:59:59.999Z"
+        "expiresAt": "2026-12-10T20:59:59.999Z"
       }
     ],
     "lazurnye-ozera": [
@@ -91,7 +80,7 @@
           "lazurnye-season-closed"
         ],
         "sourceUrl": "https://lazoorsnow.ru/",
-        "expiresAt": "2026-12-09T20:59:59.999Z"
+        "expiresAt": "2026-12-10T20:59:59.999Z"
       }
     ],
     "jib-palace": [
@@ -104,7 +93,7 @@
           "jib-palace-off-season"
         ],
         "sourceUrl": "https://t.me/jibpalas/113",
-        "expiresAt": "2026-12-09T20:59:59.999Z"
+        "expiresAt": "2026-12-10T20:59:59.999Z"
       }
     ],
     "putilovo-park": [
@@ -117,7 +106,7 @@
           "putilovo-off-season"
         ],
         "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/30",
-        "expiresAt": "2026-12-09T20:59:59.999Z"
+        "expiresAt": "2026-12-10T20:59:59.999Z"
       }
     ],
     "krestovsky": [
@@ -130,7 +119,7 @@
           "krestovsky-off-season"
         ],
         "sourceUrl": "https://t.me/spotkrestovskiy/48",
-        "expiresAt": "2026-12-09T20:59:59.999Z"
+        "expiresAt": "2026-12-10T20:59:59.999Z"
       }
     ]
   }
