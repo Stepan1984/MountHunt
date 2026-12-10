@@ -190,6 +190,54 @@ describe('important detectors', () => {
     // Plain prose without service_widget_push → season-open only (no partial card).
     assert.equal(items.length, 1)
     assert.equal(items[0].id, 'okhta-season-open')
+    assert.equal(items[0].publishedAt, '2026-11-28T00:00:00Z')
+  })
+
+  it('does not take Okhta opening publishedAt from New Year booking «с 30 декабря»', () => {
+    const trails = `<html><body>
+      <p class="service_widget_cost_caption">Горнолыжные трассы</p>
+      <div class="service_widget_status service_widget_status--open"><p>Открыто</p></div>
+      <p>Уважаемые гости, Сегодня открыты 1 и 2 склоны</p>
+    </body></html>`
+    const lenta = `<html><body>
+      <article class="tg_post">
+        <div class="tg_text">Забронируйте проживание в «Охта Парке» на период с 30 декабря 2026 года по 9 января 2027 года</div>
+        <div class="tg_foot"><time class="tg_time" datetime="2026-12-08T17:37:30+03:00">17:37</time></div>
+      </article>
+    </body></html>`
+    const items = detectOkhtaImportant(
+      { trailsHtml: trails, lentaHtml: lenta },
+      'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/',
+      {
+        trailsUrl: 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/',
+        lentaUrl: 'https://www.ohtapark.ru/lenta/',
+      },
+    )
+    assert.equal(items.length, 1)
+    assert.equal(items[0].id, 'okhta-season-open')
+    // Explicit null (not Dec 30): merge clears a prior fake calendar date.
+    assert.equal(items[0].publishedAt, null)
+  })
+
+  it('reads Okhta opening <time> from surrounding article, not only time parent', () => {
+    const trails =
+      '<html><body><p class="service_widget_cost_caption">Горнолыжные трассы</p><div class="service_widget_status service_widget_status--open"><p>Открыто</p></div></body></html>'
+    const lenta = `<html><body>
+      <article class="tg_post">
+        <div class="tg_text">Горнолыжный сезон открыт! Сегодня стартует сезон 2026–2027</div>
+        <div class="tg_foot"><time datetime="2026-11-22T09:05:00+03:00">09:05</time></div>
+      </article>
+    </body></html>`
+    const items = detectOkhtaImportant(
+      { trailsHtml: trails, lentaHtml: lenta },
+      'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/',
+      {
+        trailsUrl: 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/',
+        lentaUrl: 'https://www.ohtapark.ru/lenta/',
+      },
+    )
+    assert.equal(items[0].id, 'okhta-season-open')
+    assert.equal(items[0].publishedAt, '2026-11-22T06:05:00Z')
   })
 
   it('emits Okhta partial restriction from trails guest push (fixture)', () => {
@@ -442,6 +490,36 @@ describe('mergeImportantFailSoft', () => {
     ])
     assert.equal(next.find((i) => i.id === 'okhta-presale')?.publishedAt, '2026-11-19T13:14:57Z')
     assert.equal(next.find((i) => i.id === 'okhta-presale')?.updatedAt, '2026-11-21T18:00:00Z')
+  })
+
+  it('clears publishedAt when re-scrape sets explicit null', () => {
+    const prev = [
+      {
+        id: 'okhta-season-open',
+        resortId: 'okhta-park',
+        title: 'Охта-Парк: горнолыжный сезон открыт',
+        severity: 'info',
+        updatedAt: '2026-12-10T16:32:38Z',
+        publishedAt: '2026-12-30T00:00:00Z',
+      },
+    ]
+    const next = mergeImportantFailSoft(prev, [
+      {
+        resortId: 'okhta-park',
+        ok: true,
+        items: [
+          {
+            id: 'okhta-season-open',
+            resortId: 'okhta-park',
+            title: 'Охта-Парк: горнолыжный сезон открыт',
+            severity: 'info',
+            updatedAt: '2026-12-10T18:00:00Z',
+            publishedAt: null,
+          },
+        ],
+      },
+    ])
+    assert.equal(next.find((i) => i.id === 'okhta-season-open')?.publishedAt, undefined)
   })
 })
 
