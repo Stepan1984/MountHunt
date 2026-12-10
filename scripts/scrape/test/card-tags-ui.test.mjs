@@ -539,6 +539,59 @@ describe('opening day: free-text post → Работает once opened (MSK)', (
     )
   })
 
+  it('Igora weekly schedule (instructor + склон №4) → sticky Работает so partial badge shows', () => {
+    // Prod important often has only igora-tg-5124 until /slopes/ managed ids land.
+    // #184 classified the weekly as restriction.partial, but without status
+    // cardBadgeSlots still returned [] (same gate as Tuutari).
+    const weekly = {
+      id: 'igora-tg-5124',
+      resortId: 'igora',
+      title: 'Режим работы курорта «Игора» с 7 по 13 декабря',
+      body:
+        'СКЛОНЫ И ПОДЪЁМНИКИ Инструкторский склон, склон № 4 и 4-кресельный подъёмник Пн–Пт: 11:00–22:00 Сб: 10:00–23:00 Вс: 10:00–21:00',
+      severity: 'info',
+      publishedAt: '2026-12-07T17:04:19Z',
+      sourceUrl: 'https://t.me/igora_kurort/5124',
+    }
+    const now = new Date('2026-12-11T02:00:00+03:00')
+    assert.equal(parseOpeningDayYmd(weekly), '2026-12-07')
+    assert.equal(
+      resolveSlopesStatus(collectSlopeSignals('igora', hoursClosed, [weekly], now)),
+      'Работает',
+    )
+    assert.deepEqual(
+      cardBadgeSlots({
+        status: { label: 'Работает', className: 'badge badge--open' },
+        partialLabel: 'Частичное ограничение',
+        untilSeason: false,
+      }).map((s) => s.label),
+      ['Работает', 'Частичное ограничение'],
+    )
+  })
+
+  it('Progression Spot winter «режим работы» VK card → sticky Работает without managed season-open', () => {
+    // #184 seeds progression-season-open at scrape time, but until hourly writes
+    // it the live VK schedule card alone must still drive «Работает».
+    const schedule = {
+      id: 'progression-vk-201',
+      resortId: 'progression-spot',
+      title: 'Progression Spot: Наш режим работы и цены Крутая новость: мы не повышаем цены на зиму',
+      body:
+        'Наш режим работы и цены Крутая новость: мы не повышаем цены на зиму Если приезжаете катать',
+      severity: 'info',
+      publishedAt: '2026-12-07T00:00:00Z',
+      sourceUrl: 'https://vk.com/wall-218828447_201',
+    }
+    const now = new Date('2026-12-11T02:00:00+03:00')
+    assert.equal(parseOpeningDayYmd(schedule), '2026-12-07')
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals('progression-spot', hoursClosed, [schedule], now),
+      ),
+      'Работает',
+    )
+  })
+
   it('undated Tuutari-like (no publishedAt, only «Сегодня») → no badge, no открытые dd.mm', () => {
     const item = {
       id: 'tuutari-vk-9603',

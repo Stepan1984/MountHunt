@@ -173,6 +173,10 @@ function isOpeningAnnouncement(text: string): boolean {
       t,
     ) ||
     /\d{1,2}\.\d{1,2}(?:\.\d{2,4})?\s+стартует/i.test(t) ||
+    // Igora weekly / partial regime: «инструкторский склон, склон №4».
+    (/инструкторск/i.test(t) && /склон\s*№\s*\d+/i.test(t)) ||
+    // Progression Spot winter schedule card (not generic «график работы» promos).
+    /наш\s+режим\s+работ/i.test(t) ||
     // Brush / cushion spots (Progression Spot): «Работаем без перерывов».
     /работаем\s+без\s+перерыв/i.test(t) ||
     (/щ[её]тк/i.test(t) && /работать\s+постоянн/i.test(t))
@@ -361,6 +365,14 @@ export function parseOpeningDayYmd(item: OpeningItem | null | undefined): string
     /открыт[аы]?\s+(?:учебн[а-я]*\s+|центральн[а-я]*\s+|детск[а-я]*\s+)?склон/i.test(t) ||
     /открыты\s+центральн/i.test(t)
   ) {
+    return publishedYmd
+  }
+  // Igora-style numbered + instructor listing without «открываем/открыты».
+  if (/инструкторск/i.test(t) && /склон\s*№\s*\d+/i.test(t)) {
+    return publishedYmd
+  }
+  // Progression Spot winter «Наш режим работы и цены» (not generic site promos).
+  if (/наш\s+режим\s+работ/i.test(t)) {
     return publishedYmd
   }
   return null
