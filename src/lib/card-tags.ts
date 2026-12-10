@@ -61,6 +61,8 @@ const SLOPES_OPEN_IMPORTANT_IDS = new Set([
   'zoldol-season-open',
   // Drop: winter spot/park open (даже при alpine slopesOpen false).
   'drop-season-open',
+  // Progression Spot: sticky when VK clip captions drop off the wall.
+  'progression-season-open',
 ])
 
 /** News «склоны закрыты» / «временно не работает» (warn «Важное»); newest signal wins. */
@@ -155,6 +157,8 @@ function isOpeningAnnouncement(text: string): boolean {
   return (
     /склон[а-я]*\s+открыт/i.test(t) ||
     /трасс[а-я]*\s+открыт/i.test(t) ||
+    // Present tense: «открыт учебный склон», «открыты центральные склоны».
+    /открыт[аы]?\s+(?:учебн[а-я]*\s+|центральн[а-я]*\s+|детск[а-я]*\s+)?склон/i.test(t) ||
     /сезон\s+открыт/i.test(t) ||
     /открываемс/i.test(t) ||
     /стартует\s+(?:\S+\s+){0,3}сезон/i.test(t) ||
@@ -347,9 +351,16 @@ export function parseOpeningDayYmd(item: OpeningItem | null | undefined): string
   if (!publishedYmd) return null
   const relative = parseRelativeOpeningYmd(normalizeOpeningText(raw), publishedYmd)
   if (relative) return relative
-  // Brush/cushion spots (Progression Spot): no calendar day in copy → sticky from publishedAt.
+  // No calendar day in copy → sticky from publishedAt for brush/cushion opens
+  // and open-ended partial regimes («открыт учебный склон», «открыты центральные…»).
   const t = normalizeOpeningText(raw)
   if (/работаем\s+без\s+перерыв/i.test(t) || (/щ[её]тк/i.test(t) && /работать\s+постоянн/i.test(t))) {
+    return publishedYmd
+  }
+  if (
+    /открыт[аы]?\s+(?:учебн[а-я]*\s+|центральн[а-я]*\s+|детск[а-я]*\s+)?склон/i.test(t) ||
+    /открыты\s+центральн/i.test(t)
+  ) {
     return publishedYmd
   }
   return null

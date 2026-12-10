@@ -12,6 +12,7 @@ import {
   resortChannelPostRelevant,
 } from '../lib/channel-news.mjs'
 import { buildResortTags, classifyItem } from '../lib/card-tags.mjs'
+import { detectProgressionSpotImportant } from '../lib/important.mjs'
 import { enrichHoursFromImportant } from '../lib/news-hours.mjs'
 import {
   listVkWallPostRefs,
@@ -98,5 +99,76 @@ describe('Progression Spot open (MH-422)', () => {
     )
     const spot = hours.find((h) => h.resortId === 'progression-spot')
     assert.equal(Object.hasOwn(spot ?? {}, 'brushesOpen'), false)
+  })
+
+  it('progression-season-open managed id → sticky Работает when clip caption drops off VK wall', () => {
+    // Live VK clip pages no longer SSR the «без перерывов» caption; keep a
+    // managed open id (like drop-season-open) so the card status survives.
+    const important = [
+      {
+        id: 'progression-season-open',
+        resortId: 'progression-spot',
+        title: 'Progression Spot: спот открыт',
+        body: 'Спот работает (режим из официального VK).',
+        severity: 'info',
+        updatedAt: '2026-12-11T00:00:00Z',
+        publishedAt: '2026-12-03T00:00:00Z',
+        sourceUrl: 'https://vk.com/wall-218828447_200',
+      },
+      {
+        id: 'progression-vk-201',
+        resortId: 'progression-spot',
+        title: 'Progression Spot: Наш режим работы и цены',
+        body: 'Крутая новость: мы не повышаем цены на зиму',
+        severity: 'info',
+        publishedAt: '2026-12-07T00:00:00Z',
+      },
+    ]
+    assert.equal(parseOpeningDayYmd(important[0]), null)
+    assert.equal(
+      resolveSlopesStatus(
+        collectSlopeSignals(
+          'progression-spot',
+          { slopesOpen: false },
+          important,
+          new Date('2026-12-20T12:00:00+03:00'),
+        ),
+      ),
+      'Работает',
+    )
+  })
+
+  it('winter «режим работы» VK card seeds progression-season-open', () => {
+    const packed = detectProgressionSpotImportant([
+      {
+        id: 'progression-vk-201',
+        resortId: 'progression-spot',
+        title: 'Progression Spot: Наш режим работы и цены',
+        body: 'Крутая новость: мы не повышаем цены на зиму. Если приезжаете катать…',
+        severity: 'info',
+        publishedAt: '2026-12-07T00:00:00Z',
+        sourceUrl: 'https://vk.com/wall-218828447_201',
+      },
+    ])
+    assert.ok(packed.items.some((i) => i.id === 'progression-season-open'))
+    assert.deepEqual(packed.preserveManagedIds || [], [])
+  })
+
+  it('without open/schedule cue and without closure → preserve progression-season-open', () => {
+    const packed = detectProgressionSpotImportant([
+      {
+        id: 'progression-vk-197',
+        resortId: 'progression-spot',
+        title: 'Progression Spot: Как мы прыгаем в подушку?',
+        body: 'Сделали подробный гайд, из чего состоит цикл прыжка в подушку.',
+        severity: 'info',
+        publishedAt: '2026-10-27T00:00:00Z',
+      },
+    ])
+    assert.equal(
+      packed.items.some((i) => i.id === 'progression-season-open'),
+      false,
+    )
+    assert.deepEqual(packed.preserveManagedIds, ['progression-season-open'])
   })
 })

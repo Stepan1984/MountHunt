@@ -596,6 +596,44 @@ describe('card-tags expiry', () => {
     assert.deepEqual(classifyItem(notice, 'igora'), ['restriction.partial'])
   })
 
+  it('Igora present-tense «Открыты склоны №4 и инструкторский» is sticky partial with live detail', () => {
+    const notice = {
+      id: 'igora-slopes-partial',
+      resortId: 'igora',
+      title: 'Игора: частичная работа склонов',
+      body: 'Открыты склоны №4 и инструкторский.',
+      severity: 'warn',
+      publishedAt: '2026-12-11T00:00:00Z',
+      sourceUrl: 'https://igora.ru/slopes/',
+    }
+    assert.deepEqual(classifyItem(notice, 'igora'), ['restriction.partial'])
+    const live = buildResortTags('igora', [notice], new Date('2026-12-11T12:00:00+03:00'))
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
+    assert.equal(tag.detail, 'работают только склон №4 и инструкторский')
+  })
+
+  it('Igora weekly schedule naming instructor + склон №4 is sticky partial', () => {
+    const weekly = {
+      id: 'igora-tg-5124',
+      resortId: 'igora',
+      title: 'Режим работы курорта «Игора» с 7 по 13 декабря',
+      body:
+        'СКЛОНЫ И ПОДЪЁМНИКИ Инструкторский склон, склон № 4 и 4-кресельный подъёмник Пн–Пт: 11:00–22:00 Сб: 10:00–23:00 Вс: 10:00–21:00',
+      severity: 'info',
+      publishedAt: '2026-12-07T17:04:19Z',
+      sourceUrl: 'https://t.me/igora_kurort/5124',
+    }
+    assert.deepEqual(classifyItem(weekly, 'igora'), ['restriction.partial'])
+    const live = buildResortTags('igora', [weekly], new Date('2026-12-11T00:30:00+03:00'))
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
+    // Prefs: essence without the weekly hours table / past opening date.
+    assert.equal(tag.detail, 'работают только склон №4 и инструкторский')
+  })
+
   it('skips undated warnings (scrape stamp is not a publication date)', () => {
     assert.deepEqual(
       buildResortTags(

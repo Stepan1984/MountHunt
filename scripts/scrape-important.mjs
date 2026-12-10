@@ -28,6 +28,7 @@ import {
   detectJibPalaceTelegramImportant,
   detectLazurnyeImportantFromPages,
   detectOkhtaImportant,
+  detectProgressionSpotImportant,
   detectPuhtolovaImportant,
   detectSevernyTelegramImportant,
   detectSnezhnyImportant,
@@ -478,7 +479,11 @@ const CHECKERS = [
       const src = channelSource('progression-spot')
       if (!src) return []
       const ch = await fetchResortChannelNews(src)
-      return { items: ch.items, clearPrefixes: ch.clearPrefixes }
+      if (ch.clearPrefixes === false) {
+        // VK soft-fail: keep previous managed open + channel cards.
+        return { items: ch.items, clearPrefixes: false }
+      }
+      return detectProgressionSpotImportant(ch.items, { scrapedAt: nowIso() })
     },
   },
   {

@@ -131,10 +131,10 @@ const LIFT_CLOSED_RE =
 const WEATHER_RE =
   /погодн[а-я]*\s+услов|погод[а-я]*.{0,30}корректив|снегопад|метель|сильн[а-я]*\s+ветер|ветер.{0,20}ограничен|(?:нужно|требуется)\s+чуть\s+больше\s+времени/
 const PARTIAL_RE =
-  /открывается\s+учебн[а-я]*\s+склон|открыт[аы]?\s+учебн[а-я]*\s+склон|открываем\s+учебн[а-я]*\s+склон|запускаем\s+учебн[а-я]*\s+склон|частичн[а-я]*\s+(?:открыт|работ)|основн[а-я]*\s+склон[а-я]*.{0,40}(?:нужно|готов|корректив)|центральн[а-я]*\s+склон[а-я]*.{0,40}(?:требуется|нужно)|не\s+все\s+(?:склон|трасс)|будут\s+работать\s+первый(?:\s+и\s+второй)?\s+склон|работа(?:ет|ют)\s+первый(?:\s+и\s+второй)?\s+склон|первый\s+и\s+второй\s+склон|открыты\s+центральн[а-я]*\s+склон|по\s+мере\s+наполняемост|будут\s+включаться|открываем\s+склон[а-я]*\s*№|открываем\s+склон[а-я]*.{0,60}инструкторск/
+  /открывается\s+учебн[а-я]*\s+склон|открыт[аы]?\s+учебн[а-я]*\s+склон|открываем\s+учебн[а-я]*\s+склон|запускаем\s+учебн[а-я]*\s+склон|частичн[а-я]*\s+(?:открыт|работ)|основн[а-я]*\s+склон[а-я]*.{0,40}(?:нужно|готов|корректив)|центральн[а-я]*\s+склон[а-я]*.{0,40}(?:требуется|нужно)|не\s+все\s+(?:склон|трасс)|будут\s+работать\s+первый(?:\s+и\s+второй)?\s+склон|работа(?:ет|ют)\s+первый(?:\s+и\s+второй)?\s+склон|первый\s+и\s+второй\s+склон|открыты\s+центральн[а-я]*\s+склон|по\s+мере\s+наполняемост|будут\s+включаться|открываем\s+склон[а-я]*\s*№|открываем\s+склон[а-я]*.{0,60}инструкторск|открыт[аы]?\s+склон[а-я]*\s*№|открыт[аы]?\s+склон[а-я]*.{0,60}инструкторск|инструкторск[а-я]*\s+склон[а-я]*.{0,60}склон\s*№\s*\d|склон\s*№\s*\d.{0,60}инструкторск/
 /** Open-ended regime start («с N … будут работать», «по мере наполняемости», numbered Igora open) — not an event end day. */
 const OPEN_ENDED_SLOPE_REGIME_RE =
-  /с\s+\d{1,2}\s+[а-я]+(?:\s+\d{4})?\s+(?:будут\s+работать|работа(?:ет|ют))|по\s+мере\s+наполняемост|будут\s+включаться|открываем\s+склон[а-я]*\s*№|открываем\s+склон[а-я]*.{0,60}инструкторск/
+  /с\s+\d{1,2}\s+[а-я]+(?:\s+\d{4})?\s+(?:будут\s+работать|работа(?:ет|ют))|по\s+мере\s+наполняемост|будут\s+включаться|открываем\s+склон[а-я]*\s*№|открываем\s+склон[а-я]*.{0,60}инструкторск|открыт[аы]?\s+склон[а-я]*\s*№|открыт[аы]?\s+склон[а-я]*.{0,60}инструкторск|инструкторск[а-я]*\s+склон[а-я]*.{0,60}склон\s*№\s*\d|склон\s*№\s*\d.{0,60}инструкторск/
 const COMPETITION_RE = /соревнован|чемпионат|кубок|гонк[аиу]|слалом|биатлон|сноуборд-?кросс/
 const SKI_CONTEXT_RE = /лыж|сноуборд|склон|трасс|горнолыж|подъемник|слалом|фрирайд/
 const FESTIVAL_RE = /фестиваль/
@@ -180,20 +180,42 @@ const PARTIAL_DETAIL_MAX = 140
  * @param {string | null | undefined} refIso year anchor for parseEventYmd
  * @returns {string}
  */
-function rewritePastOpeningDetail(text, now, refIso) {
-  const eventYmd = parseEventYmd(text, refIso)
-  const todayYmd = mskYmdFromIso(now.toISOString())
-  if (!eventYmd || !todayYmd || eventYmd >= todayYmd) return text
-
-  // «4го декабря в 18:00 открываем склоны №4 и инструкторский» → present tense.
+/**
+ * Canonical live regime for Igora-style numbered + instructor opens.
+ * Also covers weekly TG schedules that list «инструкторский склон, склон №4».
+ * @param {string} text
+ * @returns {string | null}
+ */
+function igoraOnlySlopesDetail(text) {
   const openSlopes = text.match(
-    /открываем\s+склон[а-я]*\s*(№\s*\d+)(\s+и\s+инструкторск[а-я]*)?\.?$/i,
+    /(?:открываем|открыт[аы]?)\s+склон[а-я]*\s*(№\s*\d+)(\s+и\s+инструкторск[а-я]*)?\.?$/i,
   )
   if (openSlopes) {
     const num = openSlopes[1].replace(/\s+/g, '')
     const instructor = openSlopes[2] ? ' и инструкторский' : ''
     return `работают только склон ${num}${instructor}`
   }
+  if (/инструкторск/i.test(text) && /склон\s*№\s*\d+/i.test(text)) {
+    const num = text.match(/склон\s*№\s*(\d+)/i)
+    if (num) return `работают только склон №${num[1]} и инструкторский`
+  }
+  return null
+}
+
+function rewritePastOpeningDetail(text, now, refIso) {
+  // Present-tense site hero / weekly schedule listing (no dated «открываем»).
+  if (!/открываем\s+склон/i.test(text)) {
+    const live = igoraOnlySlopesDetail(text)
+    if (live) return live
+  }
+
+  const eventYmd = parseEventYmd(text, refIso)
+  const todayYmd = mskYmdFromIso(now.toISOString())
+  if (!eventYmd || !todayYmd || eventYmd >= todayYmd) return text
+
+  // Past dated «открываем склоны №4 и инструкторский» → live regime.
+  const pastOpen = igoraOnlySlopesDetail(text)
+  if (pastOpen) return pastOpen
 
   // Generic past dated open: strip leading date/time, keep the rest if useful.
   const stripped = text
