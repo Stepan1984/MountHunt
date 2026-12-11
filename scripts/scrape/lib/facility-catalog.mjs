@@ -182,7 +182,23 @@ export const FACILITY_CATALOG = Object.freeze({
     ],
   ),
   'progression-spot': empty(),
-  'zolotaya-dolina': empty(),
+  // Source: zoldol.ru/zdmap → dash.zoldol.ru Mapplic map092025 (level «Золотая долина»).
+  // Slopes: labeled sklon1–5 + uchebny. Lifts: no № pins — typed under-count only.
+  // Site identity is Золотая долина (not snezhny). Amenities / summer parks skipped.
+  'zolotaya-dolina': entry(
+    [
+      entity('tow-5', 'Бугельный подъёмник (склон 5)'),
+      entity('tow-training', 'Бесплатный подъёмник учебного склона'),
+    ],
+    [
+      entity('slope-1', 'Склон 1'),
+      entity('slope-2', 'Склон 2'),
+      entity('slope-3', 'Склон 3'),
+      entity('slope-4', 'Склон 4'),
+      entity('slope-5', 'Склон 5'),
+      entity('training', 'Учебный склон'),
+    ],
+  ),
   snezhny: empty(),
   'severny-sklon': empty(),
   // Trails attested with lengths; lifts under-counted (no individual № on source).
@@ -200,7 +216,26 @@ export const FACILITY_CATALOG = Object.freeze({
       entity('training', 'Учебный склон'),
     ],
   ),
-  yukki: empty(),
+  // Source: VK skyukki trail scheme PNG (doc-137912979_687816180).
+  // Lifts from legend; slopes only labeled on map (typed + visible trail numbers).
+  // Buildings 1–5 skipped.
+  yukki: entry(
+    [
+      entity('mkd-1', 'МКД-1'),
+      entity('mkd-2', 'МКД-2'),
+      entity('bbkd-skado', 'ББКД Скадо'),
+      entity('bkd-leitner', 'БКД Лайтнер'),
+    ],
+    [
+      entity('trail-1', 'Трасса 1 (начальный)'),
+      entity('tubing', 'Тюбинг'),
+      entity('snowpark', 'Сноупарк'),
+      entity('skicross', 'Ски- и борд-кросс'),
+      entity('trail-5', 'Трасса 5'),
+      entity('trail-6', 'Трасса 6'),
+      entity('trail-7', 'Трасса 7'),
+    ],
+  ),
   'lazurnye-ozera': entry(
     [
       entity('tow-kids', 'Учебный подъёмник (детский)'),

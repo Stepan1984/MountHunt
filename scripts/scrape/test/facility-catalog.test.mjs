@@ -29,8 +29,6 @@ const INTENTIONALLY_EMPTY = Object.freeze([
   // Alpine active without attested named entities in fixtures/news yet:
   'snezhny',
   'severny-sklon',
-  'zolotaya-dolina', // notes mention «учебный» + 5 бугелей, but no stable names in fixtures
-  'yukki', // «учебные склоны» plural in news — no numbered ids yet
   'putilovo-park', // rope-tow snowpark; no named lift/slope ids
   'krestovsky', // city jib spot; no alpine lifts/slopes
   'progression-spot', // brushes/cushion on Krasnoe trail №9 — not alpine catalog
@@ -255,6 +253,37 @@ describe('facility-catalog known entities (attested)', () => {
     assert.deepEqual(lifts.map((l) => l.id).sort(), ['tow-kids', 'tow-main'].sort())
     assert.ok(lifts.some((l) => l.id === 'tow-kids' && /учебн|детск/i.test(l.label)))
     assert.ok(lifts.some((l) => l.id === 'tow-main' && /бугельн|основн/i.test(l.label)))
+  })
+
+  it('zolotaya-dolina: labeled slopes 1–5 + training; typed under-counted tows only', () => {
+    const { lifts, slopes } = getResortFacilities('zolotaya-dolina')
+    assert.deepEqual(
+      slopes.map((s) => s.id).sort(),
+      ['slope-1', 'slope-2', 'slope-3', 'slope-4', 'slope-5', 'training'].sort(),
+    )
+    assert.ok(slopes.some((s) => s.id === 'slope-3' && /склон\s*3/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
+    assert.deepEqual(lifts.map((l) => l.id).sort(), ['tow-5', 'tow-training'].sort())
+    assert.ok(!lifts.some((l) => /^tow-[1-4]$/.test(l.id)), 'no invented tow-1…4')
+    assert.ok(lifts.some((l) => l.id === 'tow-5' && /склон\s*5|бугельн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'tow-training' && /учебн|бесплатн/i.test(l.label)))
+  })
+
+  it('yukki: legend lifts МКД/БКД + labeled trails from VK scheme', () => {
+    const { lifts, slopes } = getResortFacilities('yukki')
+    assert.deepEqual(
+      lifts.map((l) => l.id).sort(),
+      ['bbkd-skado', 'bkd-leitner', 'mkd-1', 'mkd-2'].sort(),
+    )
+    assert.ok(lifts.some((l) => l.id === 'mkd-1' && /МКД-?1/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'bbkd-skado' && /Скадо/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'bkd-leitner' && /Лайтнер|Leitner/i.test(l.label)))
+    assert.deepEqual(
+      slopes.map((s) => s.id).sort(),
+      ['skicross', 'snowpark', 'trail-1', 'trail-5', 'trail-6', 'trail-7', 'tubing'].sort(),
+    )
+    assert.ok(slopes.some((s) => s.id === 'tubing' && /тюбинг/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'snowpark' && /сноупарк/i.test(s.label)))
   })
 
 })
