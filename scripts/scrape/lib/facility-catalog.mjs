@@ -212,21 +212,9 @@ export const FACILITY_CATALOG = Object.freeze({
       entity('snowpark', 'Сноупарк'),
     ],
   ),
-  'drop-park': entry(
-    [],
-    [
-      entity('kids', 'Детский склон'),
-      entity('freeride', 'Фрирайд'),
-      entity('jump-line', 'Трамплинная линия'),
-    ],
-  ),
-  'jib-palace': entry(
-    [],
-    [
-      entity('pro', 'Линия PRO'),
-      entity('training', 'Учебная линия'),
-    ],
-  ),
+  // Brush/jib spots — no alpine lifts/slopes catalog (intentionally empty).
+  'drop-park': empty(),
+  'jib-palace': empty(),
   'putilovo-park': empty(),
   orekhovo: empty(),
   andreevsky: empty(),

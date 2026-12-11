@@ -156,19 +156,6 @@ const FACILITY_ALIASES = Object.freeze({
       snowpark: [/сноупарк/],
     }),
   }),
-  'drop-park': Object.freeze({
-    slopes: Object.freeze({
-      kids: [/детск[а-я]*\s+склон/],
-      freeride: [/фрирайд/],
-      'jump-line': [/трамплинн/],
-    }),
-  }),
-  'jib-palace': Object.freeze({
-    slopes: Object.freeze({
-      pro: [/\bpro\b|линии?\s+pro/i],
-      training: [/учебн[а-я]*\s+лини/],
-    }),
-  }),
 })
 
 const OPEN_CUE_RE =

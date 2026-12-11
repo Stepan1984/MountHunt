@@ -33,7 +33,9 @@ const INTENTIONALLY_EMPTY = Object.freeze([
   'yukki', // «учебные склоны» plural in news — no numbered ids yet
   'putilovo-park', // rope-tow snowpark; no named lift/slope ids
   'krestovsky', // city jib spot; no alpine lifts/slopes
-  'progression-spot', // brushes/cushion on Krasnoe trail №9 — not alpine catalog yet
+  'progression-spot', // brushes/cushion on Krasnoe trail №9 — not alpine catalog
+  'drop-park', // brush/snowpark spot — no alpine facility catalog
+  'jib-palace', // jib spot — no alpine facility catalog
   // Unclear / closed / historical — no attested facility names:
   'orekhovo',
   'andreevsky',
@@ -255,18 +257,6 @@ describe('facility-catalog known entities (attested)', () => {
     assert.ok(lifts.some((l) => l.id === 'tow-main' && /бугельн|основн/i.test(l.label)))
   })
 
-  it('drop-park: детский / фрирайд / трамплинная линия (notes)', () => {
-    const { slopes } = getResortFacilities('drop-park')
-    assert.ok(slopes.some((s) => s.id === 'kids' && /детск/i.test(s.label)))
-    assert.ok(slopes.some((s) => s.id === 'freeride' && /фрирайд/i.test(s.label)))
-    assert.ok(slopes.some((s) => s.id === 'jump-line' && /трамплин/i.test(s.label)))
-  })
-
-  it('jib-palace: линии PRO и учебная (notes)', () => {
-    const { slopes } = getResortFacilities('jib-palace')
-    assert.ok(slopes.some((s) => s.id === 'pro' && /pro/i.test(s.label)))
-    assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
-  })
 })
 
 describe('facility-catalog intentionally empty', () => {
