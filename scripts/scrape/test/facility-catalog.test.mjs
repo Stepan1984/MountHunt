@@ -187,22 +187,41 @@ describe('facility-catalog known entities (attested)', () => {
     assert.equal(lifts.length, 7)
   })
 
-  it('krasnoe-ozero: intermap-labeled lifts/trails (no amenities, no invented №)', () => {
+  it('krasnoe-ozero: numbered intermap lifts 1–10 + trails 1–17/20/21', () => {
     const { lifts, slopes } = getResortFacilities('krasnoe-ozero')
-    assert.ok(lifts.some((l) => l.id === 'chair-4' && /4-х?\s*местн|отцепляем/i.test(l.label)))
-    assert.ok(lifts.some((l) => l.id === 'chair-2' && /парнокресельн/i.test(l.label)))
-    assert.ok(lifts.some((l) => l.id === 'carpet' && /ленточн/i.test(l.label)))
-    assert.equal(lifts.filter((l) => l.id.startsWith('tow-')).length, 5)
-    assert.equal(lifts.filter((l) => l.id.startsWith('baby-')).length, 2)
-    assert.ok(slopes.some((s) => s.id === 'main' && /основн/i.test(s.label)))
-    assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
-    assert.ok(slopes.some((s) => s.id === 'couloir-beginner' && /кулуар/i.test(s.label)))
-    assert.ok(slopes.some((s) => s.id === 'cross-fis' && /кросс|фис/i.test(s.label)))
-    assert.ok(slopes.some((s) => s.id === 'tubing' && /ватруш/i.test(s.label)))
+    assert.deepEqual(
+      lifts.map((l) => l.id).sort(),
+      [
+        'baby-5',
+        'baby-9',
+        'chair-1',
+        'chair-10',
+        'magic-carpet-6',
+        'tow-2',
+        'tow-3',
+        'tow-4',
+        'tow-7',
+        'tow-8',
+      ].sort(),
+    )
+    assert.ok(lifts.some((l) => l.id === 'chair-1' && /кресельн|канатн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'chair-10' && /парнокресельн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'magic-carpet-6' && /ленточн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'baby-9' && /лис[её]нок|б[эе]би/i.test(l.label)))
+    assert.ok(!lifts.some((l) => l.id === 'baby-11' || l.id === 'hotel-roof'))
+    const slopeIds = slopes.map((s) => s.id).sort()
+    const expectedSlopes = [
+      ...Array.from({ length: 17 }, (_, i) => `trail-${i + 1}`),
+      'trail-20',
+      'trail-21',
+    ].sort()
+    assert.deepEqual(slopeIds, expectedSlopes)
+    assert.ok(slopes.some((s) => s.id === 'trail-4' && /основн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'trail-10' && /учебн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'trail-21' && /ватруш/i.test(s.label)))
     assert.ok(!lifts.some((l) => /кафе|прокат|касс|парков|мед/i.test(l.label)))
-    assert.ok(!slopes.some((s) => s.id === 'trail-4' || s.id === 'trail-10-training'))
-    assert.equal(slopes.length, 17)
     assert.equal(lifts.length, 10)
+    assert.equal(slopes.length, 19)
   })
 
   it('puhtolova-gora: учебный + основные (lift groups from price page)', () => {
