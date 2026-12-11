@@ -1,0 +1,205 @@
+/**
+ * Facility catalog (lifts + slopes): static named entities per resort.
+ * No UI wiring; runtime status is a separate type layer.
+ */
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import {
+  FACILITY_STATUS_VALUES,
+  getResortFacilities,
+  listCatalogResortIds,
+  validateFacilityCatalog,
+} from '../lib/facility-catalog.mjs'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
+const resorts = JSON.parse(readFileSync(join(root, 'public/data/resorts.json'), 'utf8'))
+const resortIds = resorts.map((r) => r.id)
+
+const ID_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
+
+/**
+ * Resorts where named lifts/slopes are not yet attested in project fixtures —
+ * catalog must keep empty arrays (do not invent trails).
+ */
+const INTENTIONALLY_EMPTY = Object.freeze([
+  // Alpine active without attested named entities in fixtures/news yet:
+  'snezhny',
+  'severny-sklon',
+  'zolotaya-dolina', // notes mention «учебный» + 5 бугелей, but no stable names in fixtures
+  'yukki', // «учебные склоны» plural in news — no numbered ids yet
+  'putilovo-park', // rope-tow snowpark; no named lift/slope ids
+  'krestovsky', // city jib spot; no alpine lifts/slopes
+  'progression-spot', // brushes/cushion on Krasnoe trail №9 — not alpine catalog yet
+  // Unclear / closed / historical — no attested facility names:
+  'orekhovo',
+  'andreevsky',
+  'impuls',
+  'poligon',
+  'semeika',
+  'u-tramplina',
+  'voronya-gora',
+  'pulkovo-slope',
+  'mozhaiskaya',
+  'orlinaya-gora',
+])
+
+describe('facility-catalog schema', () => {
+  it('covers every resort id from public/data/resorts.json', () => {
+    const catalogIds = listCatalogResortIds()
+    assert.deepEqual([...catalogIds].sort(), [...resortIds].sort())
+  })
+
+  it('validateFacilityCatalog accepts the built-in catalog', () => {
+    assert.doesNotThrow(() => validateFacilityCatalog())
+  })
+
+  it('each resort exposes lifts and slopes arrays of {id,label}', () => {
+    for (const resortId of resortIds) {
+      const entry = getResortFacilities(resortId)
+      assert.ok(entry, `missing catalog entry for ${resortId}`)
+      assert.equal(entry.resortId, resortId)
+      assert.ok(Array.isArray(entry.lifts), `${resortId}.lifts`)
+      assert.ok(Array.isArray(entry.slopes), `${resortId}.slopes`)
+      for (const kind of ['lifts', 'slopes']) {
+        for (const entity of entry[kind]) {
+          assert.equal(typeof entity.id, 'string', `${resortId}.${kind} id`)
+          assert.equal(typeof entity.label, 'string', `${resortId}.${kind} label`)
+          assert.ok(entity.id.length > 0, `${resortId}.${kind} empty id`)
+          assert.ok(entity.label.trim().length > 0, `${resortId}.${kind} empty label`)
+          assert.match(entity.id, ID_RE, `${resortId}.${kind} id format: ${entity.id}`)
+        }
+      }
+    }
+  })
+
+  it('ids are unique within lifts and within slopes per resort', () => {
+    for (const resortId of resortIds) {
+      const { lifts, slopes } = getResortFacilities(resortId)
+      const liftIds = lifts.map((e) => e.id)
+      const slopeIds = slopes.map((e) => e.id)
+      assert.equal(new Set(liftIds).size, liftIds.length, `${resortId} duplicate lift ids`)
+      assert.equal(new Set(slopeIds).size, slopeIds.length, `${resortId} duplicate slope ids`)
+    }
+  })
+
+  it('unknown resort id returns empty lifts/slopes (fail-soft)', () => {
+    const entry = getResortFacilities('no-such-resort')
+    assert.deepEqual(entry, { resortId: 'no-such-resort', lifts: [], slopes: [] })
+  })
+})
+
+describe('facility-catalog known entities (attested)', () => {
+  it('igora: склон №4 + инструкторский (+ 4-кресельный)', () => {
+    const { lifts, slopes } = getResortFacilities('igora')
+    assert.ok(slopes.some((s) => s.id === 'slope-4' && /№\s*4|склон №4/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'instructor' && /инструкторск/i.test(s.label)))
+    assert.ok(lifts.some((l) => l.id === 'chair-4' && /4-кресел|кресельн/i.test(l.label)))
+  })
+
+  it('tuutari-park: учебный + центральный; lifts №1–№4', () => {
+    const { lifts, slopes } = getResortFacilities('tuutari-park')
+    assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'central' && /центральн/i.test(s.label)))
+    for (const n of [1, 2, 3, 4]) {
+      assert.ok(
+        lifts.some((l) => l.id === `lift-${n}` && new RegExp(`№\\s*${n}`).test(l.label)),
+        `tuutari lift-${n}`,
+      )
+    }
+  })
+
+  it('okhta-park: первый и второй склоны', () => {
+    const { slopes } = getResortFacilities('okhta-park')
+    assert.ok(slopes.some((s) => s.id === 'slope-1'))
+    assert.ok(slopes.some((s) => s.id === 'slope-2'))
+  })
+
+  it('krasnoe-ozero: named lifts/trails from hours CSV fixture', () => {
+    const { lifts, slopes } = getResortFacilities('krasnoe-ozero')
+    assert.ok(lifts.some((l) => l.id === 'magic-carpet-6'))
+    assert.ok(lifts.some((l) => l.id === 'chair-1'))
+    assert.ok(lifts.some((l) => l.id === 'tow-2'))
+    assert.ok(slopes.some((s) => s.id === 'trail-4'))
+    assert.ok(slopes.some((s) => s.id === 'trail-10-training'))
+  })
+
+  it('puhtolova-gora: учебный + основные (lift groups from price page)', () => {
+    const { lifts, slopes } = getResortFacilities('puhtolova-gora')
+    assert.ok(lifts.some((l) => l.id === 'main' && /основн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'training' && /учебн/i.test(l.label)))
+    assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
+  })
+
+  it('lazurnye-ozera: единственный учебный склон (notes)', () => {
+    const { slopes } = getResortFacilities('lazurnye-ozera')
+    assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
+  })
+
+  it('drop-park: детский / фрирайд / трамплинная линия (notes)', () => {
+    const { slopes } = getResortFacilities('drop-park')
+    assert.ok(slopes.some((s) => s.id === 'kids' && /детск/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'freeride' && /фрирайд/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'jump-line' && /трамплин/i.test(s.label)))
+  })
+
+  it('jib-palace: линии PRO и учебная (notes)', () => {
+    const { slopes } = getResortFacilities('jib-palace')
+    assert.ok(slopes.some((s) => s.id === 'pro' && /pro/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
+  })
+})
+
+describe('facility-catalog intentionally empty', () => {
+  it('listed resorts keep empty lifts and slopes (no invented names)', () => {
+    for (const resortId of INTENTIONALLY_EMPTY) {
+      assert.ok(resortIds.includes(resortId), `stale empty list id: ${resortId}`)
+      const { lifts, slopes } = getResortFacilities(resortId)
+      assert.deepEqual(lifts, [], `${resortId} lifts should be empty`)
+      assert.deepEqual(slopes, [], `${resortId} slopes should be empty`)
+    }
+  })
+
+  it('every resort is either attested-nonempty or listed as intentionally empty', () => {
+    const emptySet = new Set(INTENTIONALLY_EMPTY)
+    for (const resortId of resortIds) {
+      const { lifts, slopes } = getResortFacilities(resortId)
+      const nonempty = lifts.length > 0 || slopes.length > 0
+      if (emptySet.has(resortId)) {
+        assert.equal(nonempty, false, `${resortId} marked empty but has entities`)
+      } else {
+        assert.equal(nonempty, true, `${resortId} missing entities and not in INTENTIONALLY_EMPTY`)
+      }
+    }
+  })
+})
+
+describe('facility-catalog runtime status types (no scrape wiring)', () => {
+  it('exposes closed status vocabulary for future scrapers', () => {
+    assert.deepEqual([...FACILITY_STATUS_VALUES].sort(), ['closed', 'open', 'unknown'].sort())
+  })
+})
+
+describe('facility-catalog not wired into UI', () => {
+  it('src/pages and src/components do not import facility-catalog', () => {
+    let out = ''
+    try {
+      out = execFileSync(
+        'rg',
+        ['-l', 'facility-catalog', 'src/pages', 'src/components'],
+        { cwd: root, encoding: 'utf8' },
+      ).trim()
+    } catch (err) {
+      // rg exit 1 = no matches
+      if (err && typeof err === 'object' && 'status' in err && err.status === 1) {
+        out = ''
+      } else {
+        throw err
+      }
+    }
+    assert.equal(out, '', `UI imports facility-catalog:\n${out}`)
+  })
+})
