@@ -224,11 +224,21 @@ describe('facility-catalog known entities (attested)', () => {
     assert.equal(slopes.length, 19)
   })
 
-  it('puhtolova-gora: учебный + основные (lift groups from price page)', () => {
+  it('puhtolova-gora: trails 1–4 + training; under-counted tow-main/west/training', () => {
     const { lifts, slopes } = getResortFacilities('puhtolova-gora')
-    assert.ok(lifts.some((l) => l.id === 'main' && /основн/i.test(l.label)))
-    assert.ok(lifts.some((l) => l.id === 'training' && /учебн/i.test(l.label)))
+    assert.deepEqual(
+      slopes.map((s) => s.id).sort(),
+      ['trail-1', 'trail-2', 'trail-3', 'trail-4', 'training'].sort(),
+    )
+    assert.ok(slopes.some((s) => s.id === 'trail-1' && /основн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'trail-3' && /западн/i.test(s.label)))
     assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
+    assert.deepEqual(
+      lifts.map((l) => l.id).sort(),
+      ['tow-main', 'tow-training', 'tow-west'].sort(),
+    )
+    assert.ok(lifts.some((l) => l.id === 'tow-training' && /учебн/i.test(l.label)))
+    assert.ok(!lifts.some((l) => /^tow-\d+$/.test(l.id)), 'no invented numbered tows')
   })
 
   it('lazurnye-ozera: единственный учебный склон (notes)', () => {

@@ -185,14 +185,18 @@ export const FACILITY_CATALOG = Object.freeze({
   'zolotaya-dolina': empty(),
   snezhny: empty(),
   'severny-sklon': empty(),
+  // Trails attested with lengths; lifts under-counted (no individual № on source).
   'puhtolova-gora': entry(
     [
-      entity('main', 'Подъёмники основные склоны'),
-      entity('training', 'Подъёмник учебный склон'),
-      entity('tubing', 'Подъёмник для ватрушек'),
+      entity('tow-main', 'Бугельные подъёмники (основной склон)'),
+      entity('tow-west', 'Бугельные подъёмники (западный склон)'),
+      entity('tow-training', 'Бугельный подъёмник учебного склона'),
     ],
     [
-      entity('main', 'Основные склоны'),
+      entity('trail-1', 'Трасса 1 (основной склон)'),
+      entity('trail-2', 'Трасса 2 (основной склон)'),
+      entity('trail-3', 'Трасса 3 (западный склон)'),
+      entity('trail-4', 'Трасса 4 (западный склон)'),
       entity('training', 'Учебный склон'),
     ],
   ),
