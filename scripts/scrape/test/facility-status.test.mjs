@@ -79,6 +79,15 @@ describe('facility-status mapping (igora)', () => {
       'работают только склон №4 и инструкторский',
     )
   })
+
+  it('does not force-open склон №4 when it is locally closed', () => {
+    const text = 'Открыт инструкторский склон. Склон №4 закрыт.'
+    const status = inferResortFacilityStatus('igora', text, {
+      updatedAt: '2026-12-12T00:00:00Z',
+    })
+    assert.equal(status?.slopes?.['slope-1'], 'open')
+    assert.equal(status?.slopes?.['slope-4'], 'closed')
+  })
 })
 
 describe('facility-status mapping (tuutari-park)', () => {
@@ -118,6 +127,17 @@ describe('facility-status mapping (tuutari-park)', () => {
       /учебн/i,
     )
   })
+
+  it('does not treat «для открытия учебного» as training open', () => {
+    const text =
+      'Открыты центральные подъёмники №1 и №2. Для открытия учебного склона требуется чуть больше времени.'
+    const status = inferResortFacilityStatus('tuutari-park', text, {
+      updatedAt: '2026-12-12T00:00:00Z',
+    })
+    assert.equal(status?.lifts?.['tow-1'], 'open')
+    assert.equal(status?.lifts?.['tow-2'], 'open')
+    assert.equal(status?.slopes?.training, 'closed')
+  })
 })
 
 describe('facility-status mapping (okhta-park)', () => {
@@ -134,6 +154,15 @@ describe('facility-status mapping (okhta-park)', () => {
       facilityStatusDetail(status, getResortFacilities('okhta-park')) || '',
       /трасс[аы]\s*1|перв/i,
     )
+  })
+
+  it('does not force-open first+second when they are closed', () => {
+    const text = 'Первый и второй склоны закрыты до субботы.'
+    const status = inferResortFacilityStatus('okhta-park', text, {
+      updatedAt: '2026-12-12T00:00:00Z',
+    })
+    assert.equal(status?.slopes?.['trail-1'], 'closed')
+    assert.equal(status?.slopes?.['trail-2'], 'closed')
   })
 })
 

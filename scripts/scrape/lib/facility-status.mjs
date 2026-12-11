@@ -156,6 +156,37 @@ const FACILITY_ALIASES = Object.freeze({
       snowpark: [/сноупарк/],
     }),
   }),
+  'zolotaya-dolina': Object.freeze({
+    lifts: Object.freeze({
+      'tow-5': [/бугельн[а-я]*.{0,40}склон[а-я]*\s*№?\s*5\b/, /склон[а-я]*\s*№?\s*5\b.{0,40}бугельн/],
+      'tow-training': [/бесплатн[а-я]*\s+подъемник/, /подъемник[а-я]*.{0,30}учебн/, /ленточн[а-я]*\s+подъемник/],
+    }),
+    slopes: Object.freeze({
+      'slope-1': [/склон[а-я]*\s*№?\s*1\b/, /1\s+и\s+2\s+склон/],
+      'slope-2': [/склон[а-я]*\s*№?\s*2\b/, /1\s+и\s+2\s+склон/],
+      'slope-3': [/склон[а-я]*\s*№?\s*3\b/, /сноупарк/],
+      'slope-4': [/склон[а-я]*\s*№?\s*4\b/, /четверт[а-я]*\s+склон/, /4м?\s+склон/],
+      'slope-5': [/склон[а-я]*\s*№?\s*5\b/],
+      training: [/учебн[а-я]*\s+(?:склон|трасс)/],
+    }),
+  }),
+  yukki: Object.freeze({
+    lifts: Object.freeze({
+      'mkd-1': [/мкд-?\s*1\b/],
+      'mkd-2': [/мкд-?\s*2\b/],
+      'bbkd-skado': [/ббкд|скадо/],
+      'bkd-leitner': [/бкд\s*лайтнер|лайтнер|leitner/],
+    }),
+    slopes: Object.freeze({
+      'trail-1': [/трасс[а-я]*\s*№?\s*1\b/, /начальн[а-я]*\s+трасс/],
+      tubing: [/тюбинг/],
+      snowpark: [/сноупарк/],
+      skicross: [/ски-?\s*и\s*борд-?кросс|борд-?кросс|скикросс|ски-?кросс/],
+      'trail-5': [/трасс[а-я]*\s*№?\s*5\b/],
+      'trail-6': [/трасс[а-я]*\s*№?\s*6\b/],
+      'trail-7': [/трасс[а-я]*\s*№?\s*7\b/],
+    }),
+  }),
 })
 
 const OPEN_CUE_RE =
@@ -241,15 +272,22 @@ function statusFromCue(cue, text, entityRe) {
   }
   if (cue.closed && !cue.open) return 'closed'
   if (cue.closed && cue.open) {
-    // Demand-based «будут включаться» near lift numbers → not open yet.
+    // Demand-based «будут включаться» near lift № — not open yet.
+    // Require the entity match itself to look like a numbered lift (not training slope).
     if (/по\s+мере\s+наполняемост|будут\s+включаться/.test(text)) {
       const m = text.match(entityRe)
-      if (m && m.index != null) {
+      if (m && m.index != null && /подъемник|№\s*\d/.test(m[0])) {
         const around = text.slice(Math.max(0, m.index - 20), m.index + m[0].length + 40)
         if (/по\s+мере\s+наполняемост|будут\s+включаться/.test(around)) return 'closed'
       }
     }
-    if (/для\s+открытия/.test(text)) return 'closed'
+    // Local «склон №4 закрыт» wins over a distant «открыт» in the same window.
+    // Only the immediate tail after the entity — do not reach a later facility's closed cue.
+    const m = text.match(entityRe)
+    if (m && m.index != null) {
+      const after = text.slice(m.index + m[0].length, m.index + m[0].length + 24)
+      if (/^[\s.,:;!?—-]*(?:пока\s+)?(?:закрыт|не\s+работа)/.test(after)) return 'closed'
+    }
   }
   if (cue.open) return 'open'
   if (cue.closed) return 'closed'
@@ -322,30 +360,45 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
   }
 
   // Igora «открываем склоны №4 и инструкторский» / weekly listing.
+  // Do not overwrite a local closed cue (e.g. инструкторский open + №4 закрыт).
   if (resortId === 'igora' && /открываем|открыт[аы]?|инструкторск[а-я]*\s+склон/.test(t)) {
-    if (mentionsEntity('slopes', 'slope-4', t, aliases.slopes)) slopes['slope-4'] = 'open'
-    if (mentionsEntity('slopes', 'slope-1', t, aliases.slopes)) slopes['slope-1'] = 'open'
-    if (mentionsEntity('lifts', 'chair-4', t, aliases.lifts) && /4-/.test(t)) {
+    if (mentionsEntity('slopes', 'slope-4', t, aliases.slopes) && slopes['slope-4'] !== 'closed') {
+      slopes['slope-4'] = 'open'
+    }
+    if (mentionsEntity('slopes', 'slope-1', t, aliases.slopes) && slopes['slope-1'] !== 'closed') {
+      slopes['slope-1'] = 'open'
+    }
+    if (
+      mentionsEntity('lifts', 'chair-4', t, aliases.lifts) &&
+      /4-/.test(t) &&
+      lifts['chair-4'] !== 'closed'
+    ) {
       lifts['chair-4'] = 'open'
     }
   }
 
   // Okhta news: «будут работать первый и второй склоны» → trail-1/trail-2 open.
+  // Skip when the pair is closed / not working.
   if (resortId === 'okhta-park' && /первы[йи]\s+и\s+второ/.test(t)) {
-    slopes['trail-1'] = 'open'
-    slopes['trail-2'] = 'open'
+    const pairClosed =
+      /первы[йи]\s+и\s+второ[а-я]*\s+склон[а-я]*.{0,30}(?:закрыт|не\s+работа)/.test(t) ||
+      /(?:закрыт|не\s+работа).{0,40}первы[йи]\s+и\s+второ/.test(t)
+    if (!pairClosed) {
+      if (slopes['trail-1'] !== 'closed') slopes['trail-1'] = 'open'
+      if (slopes['trail-2'] !== 'closed') slopes['trail-2'] = 'open'
+    }
   }
 
   // Tuutari: lifts №1/№2 inside «открыты центральные (подъёмники №1 и №2)» → open;
   // №3/№4 near «по мере наполняемости» → closed. Legend has no «центральный» entity.
   if (resortId === 'tuutari-park') {
     if (
-      /открыт[аы]?.{0,80}подъемник[а-я]*\s*№\s*1/.test(t) ||
+      /открыт[аы]?(?!ия).{0,80}подъемник[а-я]*\s*№\s*1/.test(t) ||
       /подъемник[а-я]*\s*№\s*1\s*и\s*№\s*2/.test(t) ||
-      /открыт[аы]?\s+центральн/.test(t)
+      /открыт[аы]?(?!ия)\s+центральн/.test(t)
     ) {
-      lifts['tow-1'] = 'open'
-      lifts['tow-2'] = 'open'
+      if (lifts['tow-1'] !== 'closed') lifts['tow-1'] = 'open'
+      if (lifts['tow-2'] !== 'closed') lifts['tow-2'] = 'open'
     }
     if (
       /подъемник[а-я]*\s*№\s*3.{0,40}№\s*4/.test(t) &&
@@ -354,8 +407,12 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
       lifts['tow-3'] = 'closed'
       lifts['tow-4'] = 'closed'
     }
-    // «открыты … „Учебный“ склон» / «открыт учебный склон».
-    if (/открыт[аы]?.{0,100}учебн/.test(t)) {
+    // «открыты … „Учебный“ склон» / «открыт учебный склон» — not «для открытия учебного».
+    // May overwrite a false closed from a distant «будут включаться» window.
+    if (
+      /открыт[аы]?(?!ия).{0,100}учебн/.test(t) &&
+      !/для\s+открытия.{0,40}учебн/.test(t)
+    ) {
       slopes.training = 'open'
     }
   }
