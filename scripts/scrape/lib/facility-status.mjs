@@ -146,8 +146,14 @@ const FACILITY_ALIASES = Object.freeze({
     }),
   }),
   'lazurnye-ozera': Object.freeze({
+    lifts: Object.freeze({
+      'tow-kids': [/учебн[а-я]*\s+подъемник/, /подъемник[а-я]*.{0,20}детск/],
+      'tow-main': [/бугельн[а-я]*.{0,20}основн/, /бугельн[а-я]*\s+подъемник/],
+    }),
     slopes: Object.freeze({
-      training: [/учебн[а-я]*\s+склон/],
+      kids: [/детск[а-я]*\s+склон/],
+      main: [/основн[а-я]*\s+склон/],
+      snowpark: [/сноупарк/],
     }),
   }),
   'drop-park': Object.freeze({

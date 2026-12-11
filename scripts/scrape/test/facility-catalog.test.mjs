@@ -241,9 +241,18 @@ describe('facility-catalog known entities (attested)', () => {
     assert.ok(!lifts.some((l) => /^tow-\d+$/.test(l.id)), 'no invented numbered tows')
   })
 
-  it('lazurnye-ozera: единственный учебный склон (notes)', () => {
-    const { slopes } = getResortFacilities('lazurnye-ozera')
-    assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
+  it('lazurnye-ozera: детский / основной / сноупарк + tow-kids / tow-main', () => {
+    const { lifts, slopes } = getResortFacilities('lazurnye-ozera')
+    assert.deepEqual(
+      slopes.map((s) => s.id).sort(),
+      ['kids', 'main', 'snowpark'].sort(),
+    )
+    assert.ok(slopes.some((s) => s.id === 'kids' && /детск/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'main' && /основн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'snowpark' && /сноупарк/i.test(s.label)))
+    assert.deepEqual(lifts.map((l) => l.id).sort(), ['tow-kids', 'tow-main'].sort())
+    assert.ok(lifts.some((l) => l.id === 'tow-kids' && /учебн|детск/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'tow-main' && /бугельн|основн/i.test(l.label)))
   })
 
   it('drop-park: детский / фрирайд / трамплинная линия (notes)', () => {

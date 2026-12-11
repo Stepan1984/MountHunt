@@ -151,14 +151,22 @@ describe('facility-status guards', () => {
     const catalog = getResortFacilities('lazurnye-ozera')
     assert.equal(
       isPartialFacilityStatus(
-        { resortId: 'lazurnye-ozera', slopes: { training: 'open' } },
+        {
+          resortId: 'lazurnye-ozera',
+          slopes: { kids: 'open', main: 'open', snowpark: 'open' },
+          lifts: { 'tow-kids': 'open', 'tow-main': 'open' },
+        },
         catalog,
       ),
       false,
     )
     assert.equal(
       isPartialFacilityStatus(
-        { resortId: 'lazurnye-ozera', slopes: { training: 'closed' } },
+        {
+          resortId: 'lazurnye-ozera',
+          slopes: { kids: 'closed', main: 'closed', snowpark: 'closed' },
+          lifts: { 'tow-kids': 'closed', 'tow-main': 'closed' },
+        },
         catalog,
       ),
       false,

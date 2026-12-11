@@ -201,7 +201,17 @@ export const FACILITY_CATALOG = Object.freeze({
     ],
   ),
   yukki: empty(),
-  'lazurnye-ozera': entry([], [entity('training', 'Учебный склон')]),
+  'lazurnye-ozera': entry(
+    [
+      entity('tow-kids', 'Учебный подъёмник (детский)'),
+      entity('tow-main', 'Бугельный подъёмник (основной)'),
+    ],
+    [
+      entity('kids', 'Детский склон'),
+      entity('main', 'Основной склон'),
+      entity('snowpark', 'Сноупарк'),
+    ],
+  ),
   'drop-park': entry(
     [],
     [
