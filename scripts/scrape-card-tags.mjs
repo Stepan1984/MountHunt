@@ -73,7 +73,8 @@ function main() {
   const unchanged =
     prev &&
     prev.mode === doc.mode &&
-    JSON.stringify(prev.resorts || {}) === JSON.stringify(doc.resorts)
+    JSON.stringify(prev.resorts || {}) === JSON.stringify(doc.resorts) &&
+    JSON.stringify(prev.facilities || {}) === JSON.stringify(doc.facilities || {})
   if (unchanged) {
     console.log(`[card-tags] без изменений: ${summary}`)
     return

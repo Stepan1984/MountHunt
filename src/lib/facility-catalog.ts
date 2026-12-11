@@ -1,8 +1,10 @@
 /**
- * Types for the static lifts/slopes catalog and future runtime flags.
+ * Types for the static lifts/slopes catalog and runtime facility flags.
  *
  * Source of truth for catalog data: `scripts/scrape/lib/facility-catalog.mjs`.
- * This module is types-only for now — not imported by pages/components.
+ * Runtime flags are produced by scrape (`facility-status` → card-tags).
+ * Pages/components must not import this module to render a full catalog UI —
+ * resort essence comes from `CardTag.detail`.
  */
 
 /** Named lift or slope with a stable id (not a bitmap index). */
@@ -19,12 +21,12 @@ export type ResortFacilityCatalog = {
   slopes: FacilityEntity[]
 }
 
-/** Runtime open/closed flags for a catalog entity (scrape layer, future). */
+/** Runtime open/closed flags for a catalog entity (scrape → card-tags). */
 export type FacilityStatus = 'open' | 'closed' | 'unknown'
 
 /**
- * Optional per-resort runtime status. Keys are FacilityEntity.id values
- * from the static catalog. Not generated or wired yet.
+ * Per-resort runtime status. Keys are FacilityEntity.id values
+ * from the static catalog. Written into card-tags.json by scrape.
  */
 export type ResortFacilityStatus = {
   resortId: string

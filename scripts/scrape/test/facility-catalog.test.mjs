@@ -93,11 +93,34 @@ describe('facility-catalog schema', () => {
 })
 
 describe('facility-catalog known entities (attested)', () => {
-  it('igora: склон №4 + инструкторский (+ 4-кресельный)', () => {
+  it('igora: full slopes 1–8 + typed lifts', () => {
     const { lifts, slopes } = getResortFacilities('igora')
-    assert.ok(slopes.some((s) => s.id === 'slope-4' && /№\s*4|склон №4/i.test(s.label)))
-    assert.ok(slopes.some((s) => s.id === 'instructor' && /инструкторск/i.test(s.label)))
-    assert.ok(lifts.some((l) => l.id === 'chair-4' && /4-кресел|кресельн/i.test(l.label)))
+    assert.deepEqual(
+      slopes.map((s) => s.id).sort(),
+      [
+        'slope-1',
+        'slope-1a',
+        'slope-1b',
+        'slope-2',
+        'slope-3',
+        'slope-4',
+        'slope-5',
+        'slope-6',
+        'slope-7',
+        'slope-8',
+      ].sort(),
+    )
+    assert.ok(slopes.some((s) => s.id === 'slope-1' && /инструкторск/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'slope-1a' && /детск/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'slope-1b' && /учебн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'slope-8' && /тюбинг/i.test(s.label)))
+    assert.ok(lifts.some((l) => l.id === 'chair-4' && /4-х?\s*кресел/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'chair-2' && /2-х?\s*кресел/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'tow-mop' && /швабр/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'tow-platter' && /тарелк/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'carpet' && /ленточн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'tubing' && /тюбинг/i.test(l.label)))
+    assert.equal(lifts.length, 6)
   })
 
   it('tuutari-park: учебный + центральный; lifts №1–№4', () => {
@@ -112,10 +135,36 @@ describe('facility-catalog known entities (attested)', () => {
     }
   })
 
-  it('okhta-park: первый и второй склоны', () => {
-    const { slopes } = getResortFacilities('okhta-park')
-    assert.ok(slopes.some((s) => s.id === 'slope-1'))
-    assert.ok(slopes.some((s) => s.id === 'slope-2'))
+  it('okhta-park: full trail table from map + typed lifts (no invented lift numbers)', () => {
+    const { lifts, slopes } = getResortFacilities('okhta-park')
+    const slopeIds = slopes.map((s) => s.id).sort()
+    assert.deepEqual(slopeIds, [
+      'trail-1',
+      'trail-1a',
+      'trail-2',
+      'trail-2a',
+      'trail-3',
+      'trail-4',
+      'trail-4-1',
+      'trail-4a',
+      'trail-5',
+      'trail-6',
+      'trail-6a',
+      'trail-7',
+      'trail-8',
+    ].sort())
+    assert.ok(slopes.some((s) => s.id === 'trail-6' && /спортшкол/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'trail-7' && /ватрушк|тюбинг/i.test(s.label)))
+    assert.ok(lifts.some((l) => l.id === 'lift-chair-23' && /кресельн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'lift-chair-4' && /кресельн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'lift-tow-3' && /бугельн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'lift-tow-8' && /бугельн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'lift-carpet-kids' && /ленточн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'lift-carpet-school' && /ленточн|спортшкол/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'lift-tubing' && /ватруш/i.test(l.label)))
+    // No legacy stub ids; no invented per-lift numbers beyond typed disambiguators.
+    assert.ok(!slopes.some((s) => s.id === 'slope-1' || s.id === 'slope-2'))
+    assert.equal(lifts.length, 7)
   })
 
   it('krasnoe-ozero: named lifts/trails from hours CSV fixture', () => {
@@ -177,8 +226,8 @@ describe('facility-catalog intentionally empty', () => {
   })
 })
 
-describe('facility-catalog runtime status types (no scrape wiring)', () => {
-  it('exposes closed status vocabulary for future scrapers', () => {
+describe('facility-catalog runtime status vocabulary', () => {
+  it('exposes closed status vocabulary for scrapers', () => {
     assert.deepEqual([...FACILITY_STATUS_VALUES].sort(), ['closed', 'open', 'unknown'].sort())
   })
 })

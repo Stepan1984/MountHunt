@@ -6,7 +6,7 @@
  * readable and survives adding/removing trails without bit-index churn.
  *
  * Static catalog (what exists) is separate from runtime status
- * (open/closed/unknown). This module does not scrape or wire UI.
+ * (open/closed/unknown in facility-status.mjs → card-tags). No UI catalog.
  *
  * Source of truth: FACILITY_CATALOG below (repo code, not hourly scrape JSON).
  */
@@ -21,13 +21,13 @@
  * }} ResortFacilityCatalog
  */
 
-/** Closed vocabulary for future scrape flags (no wiring yet). */
+/** Closed vocabulary for scrape facility flags. */
 export const FACILITY_STATUS_VALUES = Object.freeze(['open', 'closed', 'unknown'])
 
 /** @typedef {'open' | 'closed' | 'unknown'} FacilityStatus */
 
 /**
- * Optional runtime layer shape for future scrapers.
+ * Optional runtime layer shape (filled by facility-status / card-tags).
  * Keys are facility entity ids from the static catalog.
  *
  * @typedef {{
@@ -69,18 +69,55 @@ const empty = () => entry([], [])
  * @type {Readonly<Record<string, { lifts: FacilityEntity[], slopes: FacilityEntity[] }>>}
  */
 export const FACILITY_CATALOG = Object.freeze({
+  // Source map: media/okhta-trail-map.jpg (ohtapark.ru «Карта горнолыжных трасс»).
+  // Slopes = full «Протяжённость трасс» table. Lifts = typed, under-counted
+  // (legend has types only; disambiguators only for clearly separate zones).
   'okhta-park': entry(
-    [],
     [
-      entity('slope-1', 'Первый склон'),
-      entity('slope-2', 'Второй склон'),
+      entity('lift-chair-23', 'Кресельный подъёмник (склоны 2–3)'),
+      entity('lift-chair-4', 'Кресельный подъёмник (склоны 4–5)'),
+      entity('lift-tow-3', 'Бугельный подъёмник (склон 3)'),
+      entity('lift-tow-8', 'Бугельный подъёмник (склон 8)'),
+      entity('lift-carpet-kids', 'Ленточный подъёмник (склоны 1/1а)'),
+      entity('lift-carpet-school', 'Ленточный подъёмник (спортшкола)'),
+      entity('lift-tubing', 'Подъёмник ватрушек'),
+    ],
+    [
+      entity('trail-1', 'Трасса 1'),
+      entity('trail-1a', 'Трасса 1а'),
+      entity('trail-2', 'Трасса 2'),
+      entity('trail-2a', 'Трасса 2а'),
+      entity('trail-3', 'Трасса 3'),
+      entity('trail-4', 'Трасса 4'),
+      entity('trail-4-1', 'Трасса 4.1'),
+      entity('trail-4a', 'Трасса 4а'),
+      entity('trail-5', 'Трасса 5'),
+      entity('trail-6', 'Трасса 6 (спортшкола)'),
+      entity('trail-6a', 'Трасса 6а (спортшкола)'),
+      entity('trail-7', 'Трасса 7 (ватрушки)'),
+      entity('trail-8', 'Трасса 8'),
     ],
   ),
   igora: entry(
-    [entity('chair-4', '4-кресельный подъёмник')],
     [
-      entity('slope-4', 'Склон №4'),
-      entity('instructor', 'Инструкторский'),
+      entity('chair-4', '4-х кресельный подъёмник'),
+      entity('chair-2', '2-х кресельный подъёмник'),
+      entity('tow-mop', 'Бугель-швабра'),
+      entity('tow-platter', 'Бугель-тарелка'),
+      entity('carpet', 'Ленточный подъёмник'),
+      entity('tubing', 'Тюбинговый подъёмник'),
+    ],
+    [
+      entity('slope-1', 'Инструкторский склон'),
+      entity('slope-1a', 'Детский склон'),
+      entity('slope-1b', 'Учебный склон'),
+      entity('slope-2', 'Горнолыжная трасса 2'),
+      entity('slope-3', 'Горнолыжная трасса 3'),
+      entity('slope-4', 'Горнолыжная трасса 4'),
+      entity('slope-5', 'Горнолыжная трасса 5'),
+      entity('slope-6', 'Горнолыжная трасса 6'),
+      entity('slope-7', 'Горнолыжная трасса 7'),
+      entity('slope-8', 'Трасса для тюбинга'),
     ],
   ),
   'tuutari-park': entry(

@@ -195,6 +195,14 @@ export type CardTag = {
    * Written by scrape card-tags from the source news; never invented.
    */
   detail?: string
+  /**
+   * Optional runtime open/closed flags for FACILITY_CATALOG ids (scrape only).
+   * Client uses `detail` for the resort page — do not render a full catalog UI.
+   */
+  facilities?: {
+    lifts?: Record<string, 'open' | 'closed' | 'unknown'>
+    slopes?: Record<string, 'open' | 'closed' | 'unknown'>
+  }
   severity: 'info' | 'warn'
   sourceItemIds?: string[]
   sourceUrl?: string
@@ -209,6 +217,16 @@ export type CardTagsDocument = {
   updatedAt: string
   mode: 'rules'
   resorts: Record<string, CardTag[]>
+  /** Per-resort facility flags mirrored from the winning partial tag (scrape). */
+  facilities?: Record<
+    string,
+    {
+      resortId: string
+      lifts?: Record<string, 'open' | 'closed' | 'unknown'>
+      slopes?: Record<string, 'open' | 'closed' | 'unknown'>
+      updatedAt?: string | null
+    }
+  >
 }
 
 export type SiteData = {
