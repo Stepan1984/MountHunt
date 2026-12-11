@@ -168,12 +168,12 @@ describe('facility-status mapping (okhta-park)', () => {
 
 describe('facility-status guards', () => {
   it('empty catalog resorts skip (no status / not partial)', () => {
-    const status = inferResortFacilityStatus('snezhny', 'открыт учебный склон', {
+    const status = inferResortFacilityStatus('severny-sklon', 'открыт учебный склон', {
       updatedAt: '2026-12-01T00:00:00Z',
     })
     assert.equal(status, null)
-    assert.equal(isPartialFacilityStatus(null, getResortFacilities('snezhny')), false)
-    assert.equal(facilityStatusDetail(null, getResortFacilities('snezhny')), null)
+    assert.equal(isPartialFacilityStatus(null, getResortFacilities('severny-sklon')), false)
+    assert.equal(facilityStatusDetail(null, getResortFacilities('severny-sklon')), null)
   })
 
   it('all-open status is not partial; all-closed is not partial', () => {

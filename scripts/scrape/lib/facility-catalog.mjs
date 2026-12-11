@@ -232,8 +232,8 @@ export const FACILITY_CATALOG = Object.freeze({
       entity('training', 'Учебный склон'),
     ],
   ),
-  // Source: VK skyukki trail scheme PNG (doc-137912979_687816180).
-  // Lifts from legend; slopes only labeled on map (typed + visible trail numbers).
+  // Source: VK skyukki trail scheme (internal/yukki-trail-scheme.md).
+  // Slopes trail-1…7 (2 тюбинг, 3 сноупарк, 4 ски/борд-кросс). Lifts from legend.
   // Buildings 1–5 skipped.
   yukki: entry(
     [
@@ -244,9 +244,9 @@ export const FACILITY_CATALOG = Object.freeze({
     ],
     [
       entity('trail-1', 'Трасса 1 (начальный)'),
-      entity('tubing', 'Тюбинг'),
-      entity('snowpark', 'Сноупарк'),
-      entity('skicross', 'Ски- и борд-кросс'),
+      entity('trail-2', 'Трасса 2 (тюбинг)'),
+      entity('trail-3', 'Трасса 3 (сноупарк)'),
+      entity('trail-4', 'Трасса 4 (ски- и борд-кросс)'),
       entity('trail-5', 'Трасса 5'),
       entity('trail-6', 'Трасса 6'),
       entity('trail-7', 'Трасса 7'),

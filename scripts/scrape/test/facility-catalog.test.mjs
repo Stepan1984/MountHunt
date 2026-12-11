@@ -268,7 +268,7 @@ describe('facility-catalog known entities (attested)', () => {
     assert.ok(lifts.some((l) => l.id === 'tow-training' && /учебн|бесплатн/i.test(l.label)))
   })
 
-  it('yukki: legend lifts МКД/БКД + labeled trails from VK scheme', () => {
+  it('yukki: legend lifts МКД/БКД + trails 1–7 from VK scheme', () => {
     const { lifts, slopes } = getResortFacilities('yukki')
     assert.deepEqual(
       lifts.map((l) => l.id).sort(),
@@ -279,10 +279,11 @@ describe('facility-catalog known entities (attested)', () => {
     assert.ok(lifts.some((l) => l.id === 'bkd-leitner' && /Лайтнер|Leitner/i.test(l.label)))
     assert.deepEqual(
       slopes.map((s) => s.id).sort(),
-      ['skicross', 'snowpark', 'trail-1', 'trail-5', 'trail-6', 'trail-7', 'tubing'].sort(),
+      ['trail-1', 'trail-2', 'trail-3', 'trail-4', 'trail-5', 'trail-6', 'trail-7'].sort(),
     )
-    assert.ok(slopes.some((s) => s.id === 'tubing' && /тюбинг/i.test(s.label)))
-    assert.ok(slopes.some((s) => s.id === 'snowpark' && /сноупарк/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'trail-2' && /тюбинг/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'trail-3' && /сноупарк/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'trail-4' && /кросс/i.test(s.label)))
   })
 
   it('snezhny: named slopes from snegny.ru/склоны; typed under-counted tows only', () => {
