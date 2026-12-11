@@ -515,11 +515,20 @@ export function classifyItem(item, resortId) {
     if (FESTIVAL_RE.test(t) || HOLIDAY_RE.test(t)) restricted = true
     else if (COMPETITION_RE.test(t) && SKI_CONTEXT_RE.test(t)) restricted = true
   }
-  // Catalog flags: open subset / mixed open+closed → partial (skip when until_season
-  // or a full-resort opening post — openings clear warnings, they must not mint partial).
-  const fullOpening =
-    OPENING_RE.test(t) &&
-    !(TRAINING_ONLY_OPEN_RE.test(t) && !/сезон\s+открыт|открытие\s+сезон|открываемс/i.test(t))
+  // Catalog flags: open subset / mixed open+closed → partial.
+  // Skip when until_season. Do not let OPENING_RE swallow subset «открываем трассу №…»
+  // (PARTIAL_RE often misses «трассу»); still skip plain full-resort openings
+  // («склоны открыты», «второй склон открыт») so they clear warnings without minting.
+  const subsetFacilityOpen =
+    /№\s*\d/.test(t) ||
+    /открываем\s+трасс/.test(t) ||
+    /открыт[аы]?\s+трасс[а-я]*\s*№/.test(t) ||
+    /открываем\s+склон[а-я]*\s*№/.test(t) ||
+    /открыт[аы]?\s+склон[а-я]*\s*№/.test(t) ||
+    /только\s+(?:склон|трасс|работа)/.test(t)
+  const trainingOnlyOpen =
+    TRAINING_ONLY_OPEN_RE.test(t) && !/сезон\s+открыт|открытие\s+сезон|открываемс/i.test(t)
+  const fullOpening = OPENING_RE.test(t) && !trainingOnlyOpen && !subsetFacilityOpen
   if (!closedUntilSeason && !restricted && !fullOpening) {
     const fac = inferResortFacilityStatus(resortId, `${item.title || ''} ${item.body || ''}`, {
       updatedAt: item.publishedAt || item.updatedAt || null,
