@@ -199,7 +199,23 @@ export const FACILITY_CATALOG = Object.freeze({
       entity('training', 'Учебный склон'),
     ],
   ),
-  snezhny: empty(),
+  // Source: https://snegny.ru/склоны/ — named slope headings only.
+  // Lifts: typed under-count (бесплатный / двойной); no numbered lift names.
+  snezhny: entry(
+    [
+      entity('tow-training', 'Бесплатный подъёмник учебного склона'),
+      entity('tow-main', 'Двойной подъёмник основного склона'),
+    ],
+    [
+      entity('training', '«Учебный» склон'),
+      entity('main', '«Основной» склон'),
+      entity('funpark-crocodile', 'Фан-парк «Крокодил»'),
+      entity('sport', '«Спортивный» склон'),
+      entity('edelweiss', '«Эдельвейс»'),
+      entity('trajectory', '«Траектория»'),
+      entity('molniya', '«Молния»'),
+    ],
+  ),
   'severny-sklon': empty(),
   // Trails attested with lengths; lifts under-counted (no individual № on source).
   'puhtolova-gora': entry(

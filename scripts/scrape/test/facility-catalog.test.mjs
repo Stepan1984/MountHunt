@@ -27,7 +27,6 @@ const ID_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
  */
 const INTENTIONALLY_EMPTY = Object.freeze([
   // Alpine active without attested named entities in fixtures/news yet:
-  'snezhny',
   'severny-sklon',
   'putilovo-park', // rope-tow snowpark; no named lift/slope ids
   'krestovsky', // city jib spot; no alpine lifts/slopes
@@ -284,6 +283,33 @@ describe('facility-catalog known entities (attested)', () => {
     )
     assert.ok(slopes.some((s) => s.id === 'tubing' && /тюбинг/i.test(s.label)))
     assert.ok(slopes.some((s) => s.id === 'snowpark' && /сноупарк/i.test(s.label)))
+  })
+
+  it('snezhny: named slopes from snegny.ru/склоны; typed under-counted tows only', () => {
+    const { lifts, slopes } = getResortFacilities('snezhny')
+    assert.deepEqual(
+      slopes.map((s) => s.id).sort(),
+      [
+        'edelweiss',
+        'funpark-crocodile',
+        'main',
+        'molniya',
+        'sport',
+        'trajectory',
+        'training',
+      ].sort(),
+    )
+    assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'main' && /основн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'funpark-crocodile' && /крокодил/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'sport' && /спортивн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'edelweiss' && /эдельвейс/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'trajectory' && /траектори/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'molniya' && /молни/i.test(s.label)))
+    assert.deepEqual(lifts.map((l) => l.id).sort(), ['tow-main', 'tow-training'].sort())
+    assert.ok(lifts.some((l) => l.id === 'tow-training' && /бесплатн|учебн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'tow-main' && /двойн|основн/i.test(l.label)))
+    assert.ok(!lifts.some((l) => /^tow-\d+$/.test(l.id)), 'no invented numbered tows')
   })
 
 })
