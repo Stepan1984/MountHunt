@@ -123,16 +123,36 @@ describe('facility-catalog known entities (attested)', () => {
     assert.equal(lifts.length, 6)
   })
 
-  it('tuutari-park: учебный + центральный; lifts №1–№4', () => {
+  it('tuutari-park: legend trails №1–7 + xc/training/plushes; tows №1–5 + carpet', () => {
     const { lifts, slopes } = getResortFacilities('tuutari-park')
+    assert.deepEqual(
+      slopes.map((s) => s.id).sort(),
+      [
+        'plushes',
+        'trail-1',
+        'trail-2',
+        'trail-3',
+        'trail-4',
+        'trail-5',
+        'trail-6',
+        'trail-7',
+        'training',
+        'xc',
+      ].sort(),
+    )
     assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
-    assert.ok(slopes.some((s) => s.id === 'central' && /центральн/i.test(s.label)))
-    for (const n of [1, 2, 3, 4]) {
+    assert.ok(slopes.some((s) => s.id === 'plushes' && /плюш/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'xc' && /лыжн/i.test(s.label)))
+    assert.ok(!slopes.some((s) => s.id === 'central'), 'no invented «центральный»')
+    for (const n of [1, 2, 3, 4, 5]) {
       assert.ok(
-        lifts.some((l) => l.id === `lift-${n}` && new RegExp(`№\\s*${n}`).test(l.label)),
-        `tuutari lift-${n}`,
+        lifts.some((l) => l.id === `tow-${n}` && /бугельн/i.test(l.label)),
+        `tuutari tow-${n}`,
       )
     }
+    assert.ok(lifts.some((l) => l.id === 'tow-training' && /учебн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'carpet' && /ленточн/i.test(l.label)))
+    assert.equal(lifts.length, 7)
   })
 
   it('okhta-park: full trail table from map + typed lifts (no invented lift numbers)', () => {
@@ -167,13 +187,22 @@ describe('facility-catalog known entities (attested)', () => {
     assert.equal(lifts.length, 7)
   })
 
-  it('krasnoe-ozero: named lifts/trails from hours CSV fixture', () => {
+  it('krasnoe-ozero: intermap-labeled lifts/trails (no amenities, no invented №)', () => {
     const { lifts, slopes } = getResortFacilities('krasnoe-ozero')
-    assert.ok(lifts.some((l) => l.id === 'magic-carpet-6'))
-    assert.ok(lifts.some((l) => l.id === 'chair-1'))
-    assert.ok(lifts.some((l) => l.id === 'tow-2'))
-    assert.ok(slopes.some((s) => s.id === 'trail-4'))
-    assert.ok(slopes.some((s) => s.id === 'trail-10-training'))
+    assert.ok(lifts.some((l) => l.id === 'chair-4' && /4-х?\s*местн|отцепляем/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'chair-2' && /парнокресельн/i.test(l.label)))
+    assert.ok(lifts.some((l) => l.id === 'carpet' && /ленточн/i.test(l.label)))
+    assert.equal(lifts.filter((l) => l.id.startsWith('tow-')).length, 5)
+    assert.equal(lifts.filter((l) => l.id.startsWith('baby-')).length, 2)
+    assert.ok(slopes.some((s) => s.id === 'main' && /основн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'couloir-beginner' && /кулуар/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'cross-fis' && /кросс|фис/i.test(s.label)))
+    assert.ok(slopes.some((s) => s.id === 'tubing' && /ватруш/i.test(s.label)))
+    assert.ok(!lifts.some((l) => /кафе|прокат|касс|парков|мед/i.test(l.label)))
+    assert.ok(!slopes.some((s) => s.id === 'trail-4' || s.id === 'trail-10-training'))
+    assert.equal(slopes.length, 17)
+    assert.equal(lifts.length, 10)
   })
 
   it('puhtolova-gora: учебный + основные (lift groups from price page)', () => {

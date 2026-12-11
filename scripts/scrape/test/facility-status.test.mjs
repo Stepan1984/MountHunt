@@ -82,37 +82,36 @@ describe('facility-status mapping (igora)', () => {
 })
 
 describe('facility-status mapping (tuutari-park)', () => {
-  it('maps weekday central+training open and lifts №3/№4 demand → partial flags', () => {
+  it('maps weekday training open and lifts №3/№4 demand → partial flags', () => {
     const text = stripHtml(loadFixture('tuutari-lift-partial.html'))
     const status = inferResortFacilityStatus('tuutari-park', text, {
       updatedAt: '2026-12-05T10:00:00Z',
     })
     assert.ok(status)
-    assert.equal(status.slopes?.central, 'open')
     assert.equal(status.slopes?.training, 'open')
-    assert.equal(status.lifts?.['lift-1'], 'open')
-    assert.equal(status.lifts?.['lift-2'], 'open')
+    assert.equal(status.lifts?.['tow-1'], 'open')
+    assert.equal(status.lifts?.['tow-2'], 'open')
     // Demand-based lifts are not open yet.
     assert.ok(
-      status.lifts?.['lift-3'] === 'closed' || status.lifts?.['lift-3'] === 'unknown',
+      status.lifts?.['tow-3'] === 'closed' || status.lifts?.['tow-3'] === 'unknown',
     )
     assert.ok(
-      status.lifts?.['lift-4'] === 'closed' || status.lifts?.['lift-4'] === 'unknown',
+      status.lifts?.['tow-4'] === 'closed' || status.lifts?.['tow-4'] === 'unknown',
     )
     assert.ok(isPartialFacilityStatus(status, getResortFacilities('tuutari-park')))
     const detail = facilityStatusDetail(status, getResortFacilities('tuutari-park'))
     assert.match(detail || '', /учебн/i)
-    assert.match(detail || '', /центральн/i)
   })
 
-  it('maps «открыт учебный склон» + central wait → training open, central closed', () => {
+  it('maps «открыт учебный склон» (+ central wait wording) → training open; partial vs full legend', () => {
     const text =
       'Сейчас в Парке открыт учебный склон и работает инструкторская служба. Для открытия центрального склона требуется чуть больше времени.'
     const status = inferResortFacilityStatus('tuutari-park', text, {
       updatedAt: '2026-12-08T12:00:00Z',
     })
     assert.equal(status?.slopes?.training, 'open')
-    assert.equal(status?.slopes?.central, 'closed')
+    // Legend has no «центральный» entity — do not invent it.
+    assert.equal(status?.slopes?.central, undefined)
     assert.ok(isPartialFacilityStatus(status, getResortFacilities('tuutari-park')))
     assert.match(
       facilityStatusDetail(status, getResortFacilities('tuutari-park')) || '',
@@ -207,7 +206,7 @@ describe('facility-status → card-tags wiring', () => {
     const tag = live.find((t) => t.id === 'restriction.partial')
     assert.ok(tag)
     assert.equal(tag.facilities?.slopes?.training, 'open')
-    assert.equal(tag.facilities?.slopes?.central, 'closed')
+    assert.equal(tag.facilities?.slopes?.central, undefined)
     assert.match(tag.detail || '', /учебн/i)
   })
 
