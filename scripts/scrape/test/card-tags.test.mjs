@@ -634,6 +634,57 @@ describe('card-tags expiry', () => {
     assert.equal(tag.detail, 'работают только склон №4 и инструкторский')
   })
 
+  it('facility flags mint sticky partial for «Открываем трассу №…» (not blocked by OPENING_RE)', () => {
+    // PARTIAL_RE covers «открываем склон №…» but not «открываем трассу №…».
+    // Flags must mint restriction.partial; OPENING_RE must not swallow the subset.
+    const notice = {
+      id: 'krasnoe-trail4-open',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро: открытие трассы',
+      body: 'Открываем трассу №4 — основной склон.',
+      severity: 'info',
+      publishedAt: '2026-12-10T10:00:00Z',
+      sourceUrl: 'https://krasnoeozero.ru/',
+    }
+    assert.deepEqual(classifyItem(notice, 'krasnoe-ozero'), ['restriction.partial'])
+    const live = buildResortTags(
+      'krasnoe-ozero',
+      [notice],
+      new Date('2026-12-10T15:00:00+03:00'),
+    )
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
+    assert.equal(tag.facilities?.slopes?.['trail-4'], 'open')
+    assert.match(tag.detail || '', /трасс|основн|№\s*4/i)
+    const later = buildResortTags(
+      'krasnoe-ozero',
+      [notice],
+      new Date('2026-12-20T12:00:00+03:00'),
+    )
+    assert.ok(later.find((t) => t.id === 'restriction.partial'), 'flag partial stays sticky')
+  })
+
+  it('facility-flag subset open still sticky when PARTIAL_RE would not match alone', () => {
+    const notice = {
+      id: 'okhta-trail1-open',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк: трасса 1',
+      body: 'Открываем трассу №1.',
+      severity: 'warn',
+      publishedAt: '2026-12-08T09:00:00Z',
+    }
+    assert.deepEqual(classifyItem(notice, 'okhta-park'), ['restriction.partial'])
+    const tag = buildResortTags(
+      'okhta-park',
+      [notice],
+      new Date('2026-12-08T15:00:00+03:00'),
+    ).find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
+    assert.equal(tag.facilities?.slopes?.['trail-1'], 'open')
+  })
+
   it('skips undated warnings (scrape stamp is not a publication date)', () => {
     assert.deepEqual(
       buildResortTags(

@@ -6,7 +6,7 @@
  * readable and survives adding/removing trails without bit-index churn.
  *
  * Static catalog (what exists) is separate from runtime status
- * (open/closed/unknown). This module does not scrape or wire UI.
+ * (open/closed/unknown in facility-status.mjs → card-tags). No UI catalog.
  *
  * Source of truth: FACILITY_CATALOG below (repo code, not hourly scrape JSON).
  */
@@ -21,13 +21,13 @@
  * }} ResortFacilityCatalog
  */
 
-/** Closed vocabulary for future scrape flags (no wiring yet). */
+/** Closed vocabulary for scrape facility flags. */
 export const FACILITY_STATUS_VALUES = Object.freeze(['open', 'closed', 'unknown'])
 
 /** @typedef {'open' | 'closed' | 'unknown'} FacilityStatus */
 
 /**
- * Optional runtime layer shape for future scrapers.
+ * Optional runtime layer shape (filled by facility-status / card-tags).
  * Keys are facility entity ids from the static catalog.
  *
  * @typedef {{
@@ -69,78 +69,203 @@ const empty = () => entry([], [])
  * @type {Readonly<Record<string, { lifts: FacilityEntity[], slopes: FacilityEntity[] }>>}
  */
 export const FACILITY_CATALOG = Object.freeze({
+  // Source map: media/okhta-trail-map.jpg (ohtapark.ru «Карта горнолыжных трасс»).
+  // Slopes = full «Протяжённость трасс» table. Lifts = typed, under-counted
+  // (legend has types only; disambiguators only for clearly separate zones).
   'okhta-park': entry(
-    [],
     [
-      entity('slope-1', 'Первый склон'),
-      entity('slope-2', 'Второй склон'),
+      entity('lift-chair-23', 'Кресельный подъёмник (склоны 2–3)'),
+      entity('lift-chair-4', 'Кресельный подъёмник (склоны 4–5)'),
+      entity('lift-tow-3', 'Бугельный подъёмник (склон 3)'),
+      entity('lift-tow-8', 'Бугельный подъёмник (склон 8)'),
+      entity('lift-carpet-kids', 'Ленточный подъёмник (склоны 1/1а)'),
+      entity('lift-carpet-school', 'Ленточный подъёмник (спортшкола)'),
+      entity('lift-tubing', 'Подъёмник ватрушек'),
+    ],
+    [
+      entity('trail-1', 'Трасса 1'),
+      entity('trail-1a', 'Трасса 1а'),
+      entity('trail-2', 'Трасса 2'),
+      entity('trail-2a', 'Трасса 2а'),
+      entity('trail-3', 'Трасса 3'),
+      entity('trail-4', 'Трасса 4'),
+      entity('trail-4-1', 'Трасса 4.1'),
+      entity('trail-4a', 'Трасса 4а'),
+      entity('trail-5', 'Трасса 5'),
+      entity('trail-6', 'Трасса 6 (спортшкола)'),
+      entity('trail-6a', 'Трасса 6а (спортшкола)'),
+      entity('trail-7', 'Трасса 7 (ватрушки)'),
+      entity('trail-8', 'Трасса 8'),
     ],
   ),
   igora: entry(
-    [entity('chair-4', '4-кресельный подъёмник')],
     [
-      entity('slope-4', 'Склон №4'),
-      entity('instructor', 'Инструкторский'),
+      entity('chair-4', '4-х кресельный подъёмник'),
+      entity('chair-2', '2-х кресельный подъёмник'),
+      entity('tow-mop', 'Бугель-швабра'),
+      entity('tow-platter', 'Бугель-тарелка'),
+      entity('carpet', 'Ленточный подъёмник'),
+      entity('tubing', 'Тюбинговый подъёмник'),
+    ],
+    [
+      entity('slope-1', 'Инструкторский склон'),
+      entity('slope-1a', 'Детский склон'),
+      entity('slope-1b', 'Учебный склон'),
+      entity('slope-2', 'Горнолыжная трасса 2'),
+      entity('slope-3', 'Горнолыжная трасса 3'),
+      entity('slope-4', 'Горнолыжная трасса 4'),
+      entity('slope-5', 'Горнолыжная трасса 5'),
+      entity('slope-6', 'Горнолыжная трасса 6'),
+      entity('slope-7', 'Горнолыжная трасса 7'),
+      entity('slope-8', 'Трасса для тюбинга'),
     ],
   ),
+  // Legend: media/tuutari-legend/{trails,lifts}.jpg — amenities (туалет/касса/…) omitted.
   'tuutari-park': entry(
     [
-      entity('lift-1', 'Подъёмник №1'),
-      entity('lift-2', 'Подъёмник №2'),
-      entity('lift-3', 'Подъёмник №3'),
-      entity('lift-4', 'Подъёмник №4'),
+      entity('tow-1', 'Бугельный подъёмник №1'),
+      entity('tow-2', 'Бугельный подъёмник №2'),
+      entity('tow-3', 'Бугельный подъёмник №3'),
+      entity('tow-4', 'Бугельный подъёмник №4'),
+      entity('tow-5', 'Бугельный подъёмник №5'),
+      entity('tow-training', 'Бугельный учебный'),
+      entity('carpet', 'Ленточный подъёмник'),
     ],
     [
+      entity('trail-1', 'Трасса №1'),
+      entity('trail-2', 'Трасса №2'),
+      entity('trail-3', 'Трасса №3'),
+      entity('trail-4', 'Трасса №4'),
+      entity('trail-5', 'Трасса №5'),
+      entity('trail-6', 'Трасса №6'),
+      entity('trail-7', 'Трасса №7'),
+      entity('xc', 'Лыжная трасса'),
       entity('training', 'Учебный склон'),
-      entity('central', 'Центральный склон'),
+      entity('plushes', 'Склон для плюшек'),
     ],
   ),
+  // Source: intermap.krasnoeozero.ru — see internal/krasnoe-intermap-facilities.md.
+  // Numbered map keys krug1–10 / trassa1–17,20,21. Amenities skipped. No baby-11 / hotel-roof.
   'krasnoe-ozero': entry(
     [
-      entity('magic-carpet-6', 'Ленточный подъёмник №6'),
-      entity('chair-1', 'Кресельный подъёмник №1'),
-      entity('tow-2', 'Бугельный подъёмник №2'),
-      entity('chair-10', 'Кресельный подъёмник №10'),
-      entity('hotel-roof', 'Подъёмник с крыши гостиницы'),
+      entity('chair-1', 'Кресельная канатная дорога №1'),
+      entity('tow-2', 'Бугельная канатная дорога №2'),
+      entity('tow-3', 'Бугельный подъёмник №3'),
+      entity('tow-4', 'Бугельный подъёмник №4'),
+      entity('baby-5', 'Бэби-лифт №5'),
+      entity('magic-carpet-6', 'Ленточный подъёмник 6'),
+      entity('tow-7', 'Бугельная канатная дорога №7'),
+      entity('tow-8', 'Бугельная канатная дорога №8'),
+      entity('baby-9', 'Бэби-лифт №9 (Лисёнок)'),
+      entity('chair-10', 'Парнокресельная канатная дорога №10'),
     ],
     [
-      entity('trail-4', 'Трасса №4'),
-      entity('trail-10-training', 'Трасса №10 (учебная)'),
-      entity('trail-2-cross', 'Трасса 2 — кросс'),
+      entity('trail-1', 'Трасса №1 — Кулуар (для начинающих)'),
+      entity('trail-2', 'Трасса №2 — ски/сноуборд-кросс'),
+      entity('trail-3', 'Трасса №3 — слоуп-стайл для начинающих'),
+      entity('trail-4', 'Трасса №4 — основной склон'),
+      entity('trail-5', 'Трасса №5 — слаломная тренировочная'),
+      entity('trail-6', 'Слалом №6'),
+      entity('trail-7', 'Трасса №7 — могул'),
+      entity('trail-8', 'Слалом №8'),
+      entity('trail-9', 'Трасса №9 — биг-эйр'),
+      entity('trail-10', 'Трасса №10 — учебная'),
+      entity('trail-11', 'Трасса №11 — Новый кулуар'),
+      entity('trail-12', 'Трасса №12 — Лесная'),
+      entity('trail-13', 'Трасса №13 — спортивная / слалом'),
+      entity('trail-14', 'Трасса №14 — карвинг'),
+      entity('trail-15', 'Трасса №15 — слоуп-стайл'),
+      entity('trail-16', 'Трасса №16 — кросс для начинающих'),
+      entity('trail-17', 'Трасса №17 — мини-могул'),
+      entity('trail-20', 'Трасса №20 — беговые лыжи'),
+      entity('trail-21', 'Трасса №21 — ватрушки'),
     ],
   ),
   'progression-spot': empty(),
-  'zolotaya-dolina': empty(),
-  snezhny: empty(),
-  'severny-sklon': empty(),
-  'puhtolova-gora': entry(
+  // Source: zoldol.ru/zdmap → dash.zoldol.ru Mapplic map092025 (level «Золотая долина»).
+  // Slopes: labeled sklon1–5 + uchebny. Lifts: no № pins — typed under-count only.
+  // Site identity is Золотая долина (not snezhny). Amenities / summer parks skipped.
+  'zolotaya-dolina': entry(
     [
-      entity('main', 'Подъёмники основные склоны'),
-      entity('training', 'Подъёмник учебный склон'),
-      entity('tubing', 'Подъёмник для ватрушек'),
+      entity('tow-5', 'Бугельный подъёмник (склон 5)'),
+      entity('tow-training', 'Бесплатный подъёмник учебного склона'),
     ],
     [
-      entity('main', 'Основные склоны'),
+      entity('slope-1', 'Склон 1'),
+      entity('slope-2', 'Склон 2'),
+      entity('slope-3', 'Склон 3'),
+      entity('slope-4', 'Склон 4'),
+      entity('slope-5', 'Склон 5'),
       entity('training', 'Учебный склон'),
     ],
   ),
-  yukki: empty(),
-  'lazurnye-ozera': entry([], [entity('training', 'Учебный склон')]),
-  'drop-park': entry(
-    [],
+  // Source: https://snegny.ru/склоны/ — named slope headings only.
+  // Lifts: typed under-count (бесплатный / двойной); no numbered lift names.
+  snezhny: entry(
+    [
+      entity('tow-training', 'Бесплатный подъёмник учебного склона'),
+      entity('tow-main', 'Двойной подъёмник основного склона'),
+    ],
+    [
+      entity('training', '«Учебный» склон'),
+      entity('main', '«Основной» склон'),
+      entity('funpark-crocodile', 'Фан-парк «Крокодил»'),
+      entity('sport', '«Спортивный» склон'),
+      entity('edelweiss', '«Эдельвейс»'),
+      entity('trajectory', '«Траектория»'),
+      entity('molniya', '«Молния»'),
+    ],
+  ),
+  'severny-sklon': empty(),
+  // Trails attested with lengths; lifts under-counted (no individual № on source).
+  'puhtolova-gora': entry(
+    [
+      entity('tow-main', 'Бугельные подъёмники (основной склон)'),
+      entity('tow-west', 'Бугельные подъёмники (западный склон)'),
+      entity('tow-training', 'Бугельный подъёмник учебного склона'),
+    ],
+    [
+      entity('trail-1', 'Трасса 1 (основной склон)'),
+      entity('trail-2', 'Трасса 2 (основной склон)'),
+      entity('trail-3', 'Трасса 3 (западный склон)'),
+      entity('trail-4', 'Трасса 4 (западный склон)'),
+      entity('training', 'Учебный склон'),
+    ],
+  ),
+  // Source: VK skyukki trail scheme (internal/yukki-trail-scheme.md).
+  // Slopes trail-1…7 (2 тюбинг, 3 сноупарк, 4 ски/борд-кросс). Lifts from legend.
+  // Buildings 1–5 skipped.
+  yukki: entry(
+    [
+      entity('mkd-1', 'МКД-1'),
+      entity('mkd-2', 'МКД-2'),
+      entity('bbkd-skado', 'ББКД Скадо'),
+      entity('bkd-leitner', 'БКД Лайтнер'),
+    ],
+    [
+      entity('trail-1', 'Трасса 1 (начальный)'),
+      entity('trail-2', 'Трасса 2 (тюбинг)'),
+      entity('trail-3', 'Трасса 3 (сноупарк)'),
+      entity('trail-4', 'Трасса 4 (ски- и борд-кросс)'),
+      entity('trail-5', 'Трасса 5'),
+      entity('trail-6', 'Трасса 6'),
+      entity('trail-7', 'Трасса 7'),
+    ],
+  ),
+  'lazurnye-ozera': entry(
+    [
+      entity('tow-kids', 'Учебный подъёмник (детский)'),
+      entity('tow-main', 'Бугельный подъёмник (основной)'),
+    ],
     [
       entity('kids', 'Детский склон'),
-      entity('freeride', 'Фрирайд'),
-      entity('jump-line', 'Трамплинная линия'),
+      entity('main', 'Основной склон'),
+      entity('snowpark', 'Сноупарк'),
     ],
   ),
-  'jib-palace': entry(
-    [],
-    [
-      entity('pro', 'Линия PRO'),
-      entity('training', 'Учебная линия'),
-    ],
-  ),
+  // Brush/jib spots — no alpine lifts/slopes catalog (intentionally empty).
+  'drop-park': empty(),
+  'jib-palace': empty(),
   'putilovo-park': empty(),
   orekhovo: empty(),
   andreevsky: empty(),

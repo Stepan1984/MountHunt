@@ -24,6 +24,13 @@
  *   signals.
  */
 
+import { getResortFacilities } from './facility-catalog.mjs'
+import {
+  facilityStatusDetail,
+  inferResortFacilityStatus,
+  isPartialFacilityStatus,
+} from './facility-status.mjs'
+
 /** Sentinel expiresAt for sticky slope/lift partials (client still needs a parseable ISO). */
 export const STICKY_PARTIAL_EXPIRES_YMD = '9999-12-31'
 
@@ -508,6 +515,28 @@ export function classifyItem(item, resortId) {
     if (FESTIVAL_RE.test(t) || HOLIDAY_RE.test(t)) restricted = true
     else if (COMPETITION_RE.test(t) && SKI_CONTEXT_RE.test(t)) restricted = true
   }
+  // Catalog flags: open subset / mixed open+closed → partial.
+  // Skip when until_season. Do not let OPENING_RE swallow subset «открываем трассу №…»
+  // (PARTIAL_RE often misses «трассу»); still skip plain full-resort openings
+  // («склоны открыты», «второй склон открыт») so they clear warnings without minting.
+  const subsetFacilityOpen =
+    /№\s*\d/.test(t) ||
+    /открываем\s+трасс/.test(t) ||
+    /открыт[аы]?\s+трасс[а-я]*\s*№/.test(t) ||
+    /открываем\s+склон[а-я]*\s*№/.test(t) ||
+    /открыт[аы]?\s+склон[а-я]*\s*№/.test(t) ||
+    /только\s+(?:склон|трасс|работа)/.test(t)
+  const trainingOnlyOpen =
+    TRAINING_ONLY_OPEN_RE.test(t) && !/сезон\s+открыт|открытие\s+сезон|открываемс/i.test(t)
+  const fullOpening = OPENING_RE.test(t) && !trainingOnlyOpen && !subsetFacilityOpen
+  if (!closedUntilSeason && !restricted && !fullOpening) {
+    const fac = inferResortFacilityStatus(resortId, `${item.title || ''} ${item.body || ''}`, {
+      updatedAt: item.publishedAt || item.updatedAt || null,
+    })
+    if (fac && isPartialFacilityStatus(fac, getResortFacilities(resortId))) {
+      restricted = true
+    }
+  }
   if (restricted) ids.push('restriction.partial')
 
   return [...new Set(ids)].filter(isKnownCardTagId)
@@ -523,6 +552,36 @@ export function isStickySlopeRestriction(text, eventYmd) {
   if (OPEN_ENDED_SLOPE_REGIME_RE.test(text)) return true
   if (eventYmd) return false
   return PARTIAL_RE.test(text) || LIFT_CLOSED_RE.test(text)
+}
+
+/**
+ * Infer facility flags for one important item (nonempty catalogs only).
+ * @param {string} resortId
+ * @param {{ title?: string, body?: string, publishedAt?: string, updatedAt?: string } | null | undefined} item
+ * @returns {import('./facility-status.mjs').ResortFacilityStatus | null}
+ */
+function facilityStatusForItem(resortId, item) {
+  if (!item) return null
+  return inferResortFacilityStatus(resortId, `${item.title || ''} ${item.body || ''}`, {
+    updatedAt: item.publishedAt || item.updatedAt || null,
+  })
+}
+
+/**
+ * Prefer catalog-flag detail when it describes a live regime; keep a future-dated
+ * announce sentence from the source (prefs: future date may stay).
+ * @param {string | null} textDetail
+ * @param {string | null} facDetail
+ * @param {string | null} eventYmd
+ * @param {Date} now
+ * @returns {string | null}
+ */
+function pickPartialDetail(textDetail, facDetail, eventYmd, now) {
+  if (!facDetail) return textDetail
+  if (!textDetail) return facDetail
+  const todayYmd = mskYmdFromIso(now.toISOString())
+  if (eventYmd && todayYmd && eventYmd > todayYmd) return textDetail
+  return facDetail
 }
 
 /**
@@ -570,8 +629,14 @@ export function buildResortTags(resortId, items, now = new Date()) {
     for (const id of ids) {
       const meta = CARD_TAG_CATALOG[id]
       const dated = Boolean(meta.eventDated && eventYmd)
+      const facStatus =
+        id === 'restriction.partial' ? facilityStatusForItem(resortId, item) : null
+      const facPartial =
+        Boolean(facStatus) &&
+        isPartialFacilityStatus(facStatus, getResortFacilities(resortId))
       const sticky =
-        id === 'restriction.partial' && isStickySlopeRestriction(text, eventYmd)
+        id === 'restriction.partial' &&
+        (isStickySlopeRestriction(text, eventYmd) || (facPartial && !dated))
       // Sticky still needs publishedAt (AGENTS: undated warnings are skipped;
       // only dated restriction.partial may emit without a publication day).
       if (sticky && !publishedYmd) continue
@@ -592,7 +657,10 @@ export function buildResortTags(resortId, items, now = new Date()) {
         meta.kind === 'closure' || (meta.kind === 'warning' && !dated)
       if (supersedable && openedAt > sourceTs) continue
 
-      const detail =
+      const facDetail = facPartial
+        ? facilityStatusDetail(facStatus, getResortFacilities(resortId))
+        : null
+      const textDetail =
         id === 'restriction.partial'
           ? partialRestrictionDetail(
               item.title || '',
@@ -601,8 +669,23 @@ export function buildResortTags(resortId, items, now = new Date()) {
               item.publishedAt || item.updatedAt,
             )
           : null
+      const detail =
+        id === 'restriction.partial'
+          ? pickPartialDetail(textDetail, facDetail, eventYmd, now)
+          : null
+
+      /** @type {Record<string, unknown>} */
+      const facilitiesPayload = {}
+      if (facStatus?.slopes && Object.keys(facStatus.slopes).length) {
+        facilitiesPayload.slopes = facStatus.slopes
+      }
+      if (facStatus?.lifts && Object.keys(facStatus.lifts).length) {
+        facilitiesPayload.lifts = facStatus.lifts
+      }
+
       candidates.push({
         sourceTs,
+        facStatus,
         tag: {
           id,
           kind: meta.kind,
@@ -610,8 +693,11 @@ export function buildResortTags(resortId, items, now = new Date()) {
           severity: meta.severity,
           sourceItemIds: item.id ? [item.id] : [],
           ...(item.sourceUrl ? { sourceUrl: item.sourceUrl } : {}),
-          ...(dated ? { eventDate: eventYmd } : {}),
+          ...(dated && !sticky ? { eventDate: eventYmd } : {}),
           ...(detail ? { detail } : {}),
+          ...(Object.keys(facilitiesPayload).length
+            ? { facilities: facilitiesPayload }
+            : {}),
           expiresAt,
         },
       })
@@ -678,14 +764,25 @@ export function buildCardTagsDocument(input = {}) {
 
   /** @type {Record<string, object[]>} */
   const resorts = {}
+  /** @type {Record<string, object>} */
+  const facilities = {}
   for (const resort of activeResorts) {
     const tags = buildResortTags(resort.id, items, now)
     if (tags.length) resorts[resort.id] = tags
+    const partial = tags.find((t) => t.id === 'restriction.partial' && t.facilities)
+    if (partial?.facilities) {
+      facilities[resort.id] = {
+        resortId: resort.id,
+        ...partial.facilities,
+        updatedAt: now.toISOString(),
+      }
+    }
   }
 
   return {
     updatedAt: now.toISOString(),
     mode: 'rules',
     resorts,
+    ...(Object.keys(facilities).length ? { facilities } : {}),
   }
 }
