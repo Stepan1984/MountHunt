@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T09:36:13Z",
+  "updatedAt": "2026-12-12T00:02:46Z",
   "source": "scrape-wave1+wave2+wave3",
   "note": "Волны 1–3: zolotaya-dolina, lazurnye-ozera, puhtolova-gora, yukki, krasnoe-ozero, snezhny, drop-park, okhta-park, igora, severny-sklon, putilovo-park, krestovsky; failed: tuutari-park",
   "resortsScraped": [
@@ -59,7 +59,7 @@
       "prices": "ok",
       "hours": "ok",
       "itemCount": 31,
-      "summary": "Ленточный подъемник №6: 11:00–20:45\nКресельный подъемник №1: 11:00–20:45",
+      "summary": "Ленточный подъемник №6: 10:00–21:45\nКресельный подъемник №1: 10:00–21:45",
       "importantInconclusive": false,
       "clearImportantPrefixes": true
     },
@@ -69,7 +69,7 @@
       "prices": "ok",
       "hours": "ok",
       "itemCount": 45,
-      "summary": "пт: 12:00–22:00\nсб: 9:00–23:00\nвс: 9:00–21:00",
+      "summary": "пн–вт: 12:00–21:00\nср: 12:00–22:00\nчт: 12:00–21:00\nпт: 12:00–22:00\nсб: 9:00–23:00\nвс: 9:00–21:00",
       "importantInconclusive": false,
       "clearImportantPrefixes": false
     },
@@ -106,9 +106,9 @@
     {
       "id": "severny-sklon",
       "error": null,
-      "prices": "partial",
+      "prices": "unavailable",
       "hours": "partial",
-      "itemCount": 35,
+      "itemCount": 0,
       "summary": "пн–пт (бар): 11:00–21:00\nсб–вс: 10:00–22:00",
       "importantInconclusive": false,
       "clearImportantPrefixes": false

@@ -1,7 +1,7 @@
 [
   {
     "resortId": "okhta-park",
-    "scrapedAt": "2026-12-11T09:35:04Z",
+    "scrapedAt": "2026-12-12T00:01:27Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "currency": "RUB",
     "items": [
@@ -714,7 +714,7 @@
   },
   {
     "resortId": "igora",
-    "scrapedAt": "2026-12-11T09:35:43Z",
+    "scrapedAt": "2026-12-12T00:02:08Z",
     "sourceUrl": "https://igora.ru/slopes/",
     "currency": "RUB",
     "items": [
@@ -2756,7 +2756,7 @@
   },
   {
     "resortId": "krasnoe-ozero",
-    "scrapedAt": "2026-12-11T09:34:27Z",
+    "scrapedAt": "2026-12-12T00:00:47Z",
     "sourceUrl": "https://krasnoeozero.ru/winter/skipass-and-lifts",
     "currency": "RUB",
     "items": [
@@ -3263,7 +3263,7 @@
   },
   {
     "resortId": "zolotaya-dolina",
-    "scrapedAt": "2026-12-11T09:33:45Z",
+    "scrapedAt": "2026-12-12T00:00:04Z",
     "sourceUrl": "https://zoldol.ru/price-winter",
     "currency": "RUB",
     "items": [
@@ -3710,7 +3710,7 @@
   },
   {
     "resortId": "snezhny",
-    "scrapedAt": "2026-12-11T09:34:39Z",
+    "scrapedAt": "2026-12-12T00:01:00Z",
     "sourceUrl": "https://snegny.ru/ски-пассы/",
     "currency": "RUB",
     "items": [
@@ -4289,460 +4289,16 @@
   },
   {
     "resortId": "severny-sklon",
-    "scrapedAt": "2026-12-11T09:35:54Z",
+    "scrapedAt": "2026-12-12T00:02:27Z",
     "sourceUrl": "https://static.tildacdn.com/tila6134-3332-4039-b063-303934313932/IMG_5281.jpg",
     "currency": "RUB",
-    "items": [
-      {
-        "title": "1 подъём (Взрослый)",
-        "price": 300,
-        "rawText": "300"
-      },
-      {
-        "title": "1 подъём (Детский (5–12 лет))",
-        "price": 200,
-        "rawText": "200"
-      },
-      {
-        "title": "1 подъём (Взрослый)",
-        "price": 400,
-        "rawText": "400"
-      },
-      {
-        "title": "1 подъём (Детский (5–12 лет))",
-        "price": 250,
-        "rawText": "250"
-      },
-      {
-        "title": "5 подъёмов (Взрослый)",
-        "price": 1000,
-        "rawText": "1000"
-      },
-      {
-        "title": "5 подъёмов (Детский (5–12 лет))",
-        "price": 700,
-        "rawText": "700"
-      },
-      {
-        "title": "5 подъёмов (Взрослый)",
-        "price": 1500,
-        "rawText": "1500"
-      },
-      {
-        "title": "5 подъёмов (Детский (5–12 лет))",
-        "price": 900,
-        "rawText": "900"
-      },
-      {
-        "title": "10 подъёмов (Взрослый)",
-        "price": 1500,
-        "rawText": "1500"
-      },
-      {
-        "title": "10 подъёмов (Детский (5–12 лет))",
-        "price": 1000,
-        "rawText": "1000"
-      },
-      {
-        "title": "10 подъёмов (Взрослый)",
-        "price": 2000,
-        "rawText": "2000"
-      },
-      {
-        "title": "10 подъёмов (Детский (5–12 лет))",
-        "price": 1500,
-        "rawText": "1500"
-      },
-      {
-        "title": "20 подъёмов (Взрослый)",
-        "price": 2000,
-        "rawText": "2000"
-      },
-      {
-        "title": "20 подъёмов (Детский (5–12 лет))",
-        "price": 1500,
-        "rawText": "1500"
-      },
-      {
-        "title": "20 подъёмов (Взрослый)",
-        "price": 2500,
-        "rawText": "2500"
-      },
-      {
-        "title": "20 подъёмов (Детский (5–12 лет))",
-        "price": 2000,
-        "rawText": "2000"
-      },
-      {
-        "title": "50 подъёмов (Взрослый)",
-        "price": 4000,
-        "rawText": "4000"
-      },
-      {
-        "title": "50 подъёмов (Детский (5–12 лет))",
-        "price": 3000,
-        "rawText": "3000"
-      },
-      {
-        "title": "50 подъёмов (Взрослый)",
-        "price": 5000,
-        "rawText": "5000"
-      },
-      {
-        "title": "50 подъёмов (Детский (5–12 лет))",
-        "price": 4000,
-        "rawText": "4000"
-      },
-      {
-        "title": "Магнитная карта",
-        "price": 200,
-        "rawText": "200"
-      },
-      {
-        "title": "Сноуборд-комплект · Первый час (Будни)",
-        "price": 1500,
-        "unit": "час",
-        "rawText": "1500"
-      },
-      {
-        "title": "Сноуборд-комплект · Первый час (Выходные и праздничные дни)",
-        "price": 2000,
-        "unit": "час",
-        "rawText": "2000"
-      },
-      {
-        "title": "Сноуборд-комплект · Каждый следующий час (Будни)",
-        "price": 500,
-        "unit": "час",
-        "rawText": "500"
-      },
-      {
-        "title": "Сноуборд-комплект · Каждый следующий час (Выходные и праздничные дни)",
-        "price": 700,
-        "unit": "час",
-        "rawText": "700"
-      },
-      {
-        "title": "Сноуборд · Первый час (Будни)",
-        "price": 1000,
-        "unit": "час",
-        "rawText": "1000"
-      },
-      {
-        "title": "Сноуборд · Первый час (Выходные и праздничные дни)",
-        "price": 1500,
-        "unit": "час",
-        "rawText": "1500"
-      },
-      {
-        "title": "Сноуборд · Каждый следующий час (Будни)",
-        "price": 300,
-        "unit": "час",
-        "rawText": "300"
-      },
-      {
-        "title": "Сноуборд · Каждый следующий час (Выходные и праздничные дни)",
-        "price": 500,
-        "unit": "час",
-        "rawText": "500"
-      },
-      {
-        "title": "Ботинки для сноуборда · Первый час (Будни)",
-        "price": 800,
-        "unit": "час",
-        "rawText": "800"
-      },
-      {
-        "title": "Ботинки для сноуборда · Первый час (Выходные и праздничные дни)",
-        "price": 1000,
-        "unit": "час",
-        "rawText": "1000"
-      },
-      {
-        "title": "Ботинки для сноуборда · Каждый следующий час (Будни)",
-        "price": 300,
-        "unit": "час",
-        "rawText": "300"
-      },
-      {
-        "title": "Ботинки для сноуборда · Каждый следующий час (Выходные и праздничные дни)",
-        "price": 500,
-        "unit": "час",
-        "rawText": "500"
-      },
-      {
-        "title": "Шлем · 1 час (Будни)",
-        "price": 500,
-        "unit": "час",
-        "rawText": "500"
-      },
-      {
-        "title": "Шлем · 1 час (Выходные и праздничные дни)",
-        "price": 700,
-        "unit": "час",
-        "rawText": "700"
-      }
-    ],
-    "groups": [
-      {
-        "category": "Ски-пасс",
-        "columns": [
-          "Взрослый",
-          "Детский (5–12 лет)",
-          "Взрослый",
-          "Детский (5–12 лет)"
-        ],
-        "columnGroups": [
-          {
-            "label": "Будни",
-            "span": 2
-          },
-          {
-            "label": "Выходные и праздничные дни",
-            "span": 2
-          }
-        ],
-        "rows": [
-          {
-            "name": "1 подъём",
-            "prices": [
-              {
-                "price": 300,
-                "rawText": "300"
-              },
-              {
-                "price": 200,
-                "rawText": "200"
-              },
-              {
-                "price": 400,
-                "rawText": "400"
-              },
-              {
-                "price": 250,
-                "rawText": "250"
-              }
-            ]
-          },
-          {
-            "name": "5 подъёмов",
-            "prices": [
-              {
-                "price": 1000,
-                "rawText": "1000"
-              },
-              {
-                "price": 700,
-                "rawText": "700"
-              },
-              {
-                "price": 1500,
-                "rawText": "1500"
-              },
-              {
-                "price": 900,
-                "rawText": "900"
-              }
-            ]
-          },
-          {
-            "name": "10 подъёмов",
-            "prices": [
-              {
-                "price": 1500,
-                "rawText": "1500"
-              },
-              {
-                "price": 1000,
-                "rawText": "1000"
-              },
-              {
-                "price": 2000,
-                "rawText": "2000"
-              },
-              {
-                "price": 1500,
-                "rawText": "1500"
-              }
-            ]
-          },
-          {
-            "name": "20 подъёмов",
-            "prices": [
-              {
-                "price": 2000,
-                "rawText": "2000"
-              },
-              {
-                "price": 1500,
-                "rawText": "1500"
-              },
-              {
-                "price": 2500,
-                "rawText": "2500"
-              },
-              {
-                "price": 2000,
-                "rawText": "2000"
-              }
-            ]
-          },
-          {
-            "name": "50 подъёмов",
-            "prices": [
-              {
-                "price": 4000,
-                "rawText": "4000"
-              },
-              {
-                "price": 3000,
-                "rawText": "3000"
-              },
-              {
-                "price": 5000,
-                "rawText": "5000"
-              },
-              {
-                "price": 4000,
-                "rawText": "4000"
-              }
-            ]
-          }
-        ],
-        "note": "Купленные абонементы обмену и возврату не подлежат"
-      },
-      {
-        "category": "Ски-пасс (магнитная карта)",
-        "columns": [
-          "Цена"
-        ],
-        "rows": [
-          {
-            "name": "Магнитная карта",
-            "prices": [
-              {
-                "price": 200,
-                "rawText": "200"
-              }
-            ]
-          }
-        ],
-        "note": "Купленные абонементы обмену и возврату не подлежат"
-      },
-      {
-        "category": "Прокат сноубордов",
-        "columns": [
-          "Будни",
-          "Выходные и праздничные дни"
-        ],
-        "rows": [
-          {
-            "name": "Сноуборд-комплект",
-            "duration": "Первый час",
-            "prices": [
-              {
-                "price": 1500,
-                "rawText": "1500"
-              },
-              {
-                "price": 2000,
-                "rawText": "2000"
-              }
-            ]
-          },
-          {
-            "name": "Сноуборд-комплект",
-            "duration": "Каждый следующий час",
-            "prices": [
-              {
-                "price": 500,
-                "rawText": "500"
-              },
-              {
-                "price": 700,
-                "rawText": "700"
-              }
-            ]
-          },
-          {
-            "name": "Сноуборд",
-            "duration": "Первый час",
-            "prices": [
-              {
-                "price": 1000,
-                "rawText": "1000"
-              },
-              {
-                "price": 1500,
-                "rawText": "1500"
-              }
-            ]
-          },
-          {
-            "name": "Сноуборд",
-            "duration": "Каждый следующий час",
-            "prices": [
-              {
-                "price": 300,
-                "rawText": "300"
-              },
-              {
-                "price": 500,
-                "rawText": "500"
-              }
-            ]
-          },
-          {
-            "name": "Ботинки для сноуборда",
-            "duration": "Первый час",
-            "prices": [
-              {
-                "price": 800,
-                "rawText": "800"
-              },
-              {
-                "price": 1000,
-                "rawText": "1000"
-              }
-            ]
-          },
-          {
-            "name": "Ботинки для сноуборда",
-            "duration": "Каждый следующий час",
-            "prices": [
-              {
-                "price": 300,
-                "rawText": "300"
-              },
-              {
-                "price": 500,
-                "rawText": "500"
-              }
-            ]
-          },
-          {
-            "name": "Шлем",
-            "duration": "1 час",
-            "prices": [
-              {
-                "price": 500,
-                "rawText": "500"
-              },
-              {
-                "price": 700,
-                "rawText": "700"
-              }
-            ]
-          }
-        ]
-      }
-    ],
-    "status": "partial",
-    "note": "Цены со скана прейскуранта с официального сайта"
+    "items": [],
+    "status": "unavailable",
+    "note": "Цены на ски-пассы и подъёмники на официальном сайте не опубликованы. На сайте нет рабочей ссылки на тарифы"
   },
   {
     "resortId": "puhtolova-gora",
-    "scrapedAt": "2026-12-11T09:33:59Z",
+    "scrapedAt": "2026-12-12T00:00:18Z",
     "sourceUrl": "https://puhgora.ru/uslugi/ceny-na-podyomniki",
     "currency": "RUB",
     "items": [
@@ -5686,7 +5242,7 @@
   },
   {
     "resortId": "yukki",
-    "scrapedAt": "2026-12-11T09:34:14Z",
+    "scrapedAt": "2026-12-12T00:00:34Z",
     "sourceUrl": "https://stc.lenobl.ru/media/content/docs/14180/%D0%A1%D0%9A_%D0%AE%D0%BA%D0%BA%D0%B8_%D0%9F%D1%80%D0%B8%D0%BA%D0%B0%D0%B7_%D0%BE%D1%82_19.08.2026_01-03-79%D0%BE%D0%B4_26_%D0%9E%D0%B1_%D1%83%D1%82%D0%B2%D0%B5%D1%80%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8_%D0%BF%D1%80%D0%B5%D0%B9%D1%81%D0%BA%D1%83%D1%80%D0%B0%D0%BD%D1%82%D0%B0_%D0%BD%D0%B0_%D1%81%D0%BB%D1%83%D0%B3%D0%B8_01.09.26.pdf",
     "currency": "RUB",
     "items": [
@@ -5725,7 +5281,7 @@
   },
   {
     "resortId": "lazurnye-ozera",
-    "scrapedAt": "2026-12-11T09:33:51Z",
+    "scrapedAt": "2026-12-12T00:00:10Z",
     "sourceUrl": "https://lazoorsnow.ru/ceny",
     "currency": "RUB",
     "items": [
@@ -5841,7 +5397,7 @@
   },
   {
     "resortId": "drop-park",
-    "scrapedAt": "2026-12-11T09:34:48Z",
+    "scrapedAt": "2026-12-12T00:01:10Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "currency": "RUB",
     "items": [
@@ -6401,7 +5957,7 @@
   },
   {
     "resortId": "krestovsky",
-    "scrapedAt": "2026-12-11T09:36:12Z",
+    "scrapedAt": "2026-12-12T00:02:46Z",
     "sourceUrl": "https://jib.style/",
     "currency": "RUB",
     "items": [
