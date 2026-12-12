@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T08:25:16.198Z",
+  "updatedAt": "2026-12-12T02:18:01.465Z",
   "mode": "rules",
   "resorts": {
     "igora": [
@@ -9,10 +9,16 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "igora-slopes-partial"
+          "igora-season-open"
         ],
         "sourceUrl": "https://igora.ru/slopes/",
         "detail": "работают только склон №4 и инструкторский",
+        "facilities": {
+          "slopes": {
+            "slope-1": "open",
+            "slope-4": "open"
+          }
+        },
         "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
@@ -26,7 +32,12 @@
           "tuutari-tg-882"
         ],
         "sourceUrl": "https://t.me/tuutaripark/882",
-        "detail": "Сейчас в Парке открыт учебный склон и работает инструкторская служба.",
+        "detail": "работают только учебный склон",
+        "facilities": {
+          "slopes": {
+            "training": "open"
+          }
+        },
         "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
@@ -42,6 +53,14 @@
         "sourceUrl": "https://vk.com/wall-37892577_35268",
         "eventDate": "2026-12-13",
         "detail": "График работы «Красного Озера» на неделю с 7 по 13 декабря Время работы: 07-08.12 СКЛОНЫ ЗАКРЫТЫ ПО ПОГОДНЫМ УСЛОВИЯМ 09.12 с 11:00 до…",
+        "facilities": {
+          "slopes": {
+            "trail-4": "unknown"
+          },
+          "lifts": {
+            "chair-1": "unknown"
+          }
+        },
         "expiresAt": "2026-12-13T20:59:59.999Z"
       }
     ],
@@ -70,7 +89,7 @@
           "severny-off-season"
         ],
         "sourceUrl": "https://t.me/Sev_sklon/2000",
-        "expiresAt": "2026-12-11T20:59:59.999Z"
+        "expiresAt": "2026-12-12T20:59:59.999Z"
       }
     ],
     "puhtolova-gora": [
@@ -83,7 +102,7 @@
           "puhtolova-off-season"
         ],
         "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
-        "expiresAt": "2026-12-11T20:59:59.999Z"
+        "expiresAt": "2026-12-12T20:59:59.999Z"
       }
     ],
     "yukki": [
@@ -96,7 +115,7 @@
           "yukki-off-season"
         ],
         "sourceUrl": "https://vk.com/skyukki",
-        "expiresAt": "2026-12-11T20:59:59.999Z"
+        "expiresAt": "2026-12-12T20:59:59.999Z"
       }
     ],
     "jib-palace": [
@@ -109,7 +128,7 @@
           "jib-palace-off-season"
         ],
         "sourceUrl": "https://t.me/jibpalas/113",
-        "expiresAt": "2026-12-11T20:59:59.999Z"
+        "expiresAt": "2026-12-12T20:59:59.999Z"
       }
     ],
     "putilovo-park": [
@@ -122,7 +141,7 @@
           "putilovo-off-season"
         ],
         "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/30",
-        "expiresAt": "2026-12-11T20:59:59.999Z"
+        "expiresAt": "2026-12-12T20:59:59.999Z"
       }
     ],
     "krestovsky": [
@@ -135,8 +154,35 @@
           "krestovsky-off-season"
         ],
         "sourceUrl": "https://t.me/spotkrestovskiy/48",
-        "expiresAt": "2026-12-11T20:59:59.999Z"
+        "expiresAt": "2026-12-12T20:59:59.999Z"
       }
     ]
+  },
+  "facilities": {
+    "igora": {
+      "resortId": "igora",
+      "slopes": {
+        "slope-1": "open",
+        "slope-4": "open"
+      },
+      "updatedAt": "2026-12-12T02:18:01.465Z"
+    },
+    "tuutari-park": {
+      "resortId": "tuutari-park",
+      "slopes": {
+        "training": "open"
+      },
+      "updatedAt": "2026-12-12T02:18:01.465Z"
+    },
+    "krasnoe-ozero": {
+      "resortId": "krasnoe-ozero",
+      "slopes": {
+        "trail-4": "unknown"
+      },
+      "lifts": {
+        "chair-1": "unknown"
+      },
+      "updatedAt": "2026-12-12T02:18:01.465Z"
+    }
   }
 }

@@ -92,7 +92,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "07.12–13.12",
+        "open": "11:00",
+        "close": "17:45"
+      }
+    ],
+    "newsSummary": "07.12–13.12: 11:00–17:45",
+    "newsSourceUrl": "https://vk.com/wall-37892577_35268"
   },
   {
     "resortId": "progression-spot",
