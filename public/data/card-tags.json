@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T02:18:01.465Z",
+  "updatedAt": "2026-12-12T17:54:23.126Z",
   "mode": "rules",
   "resorts": {
     "igora": [
@@ -118,6 +118,20 @@
         "expiresAt": "2026-12-12T20:59:59.999Z"
       }
     ],
+    "lazurnye-ozera": [
+      {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "lazurnye-vk-2610"
+        ],
+        "sourceUrl": "https://vk.com/wall-50634456_2610",
+        "detail": "Пока вы в предвкушении первых спусков, мы вовсю готовимся к открытию сезона!",
+        "expiresAt": "2026-12-12T20:59:59.999Z"
+      }
+    ],
     "jib-palace": [
       {
         "id": "closure.until_season",
@@ -165,14 +179,14 @@
         "slope-1": "open",
         "slope-4": "open"
       },
-      "updatedAt": "2026-12-12T02:18:01.465Z"
+      "updatedAt": "2026-12-12T17:54:23.126Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
       "slopes": {
         "training": "open"
       },
-      "updatedAt": "2026-12-12T02:18:01.465Z"
+      "updatedAt": "2026-12-12T17:54:23.126Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -182,7 +196,7 @@
       "lifts": {
         "chair-1": "unknown"
       },
-      "updatedAt": "2026-12-12T02:18:01.465Z"
+      "updatedAt": "2026-12-12T17:54:23.126Z"
     }
   }
 }
