@@ -96,7 +96,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "13.12",
+        "open": "10:00",
+        "close": "20:45"
+      }
+    ],
+    "newsSummary": "13.12: 10:00–20:45",
+    "newsSourceUrl": "https://t.me/redlakeclub/1918"
   },
   {
     "resortId": "progression-spot",
