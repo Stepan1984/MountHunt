@@ -409,22 +409,32 @@ export function igoraSeasonOpenMatch(text) {
 }
 
 /**
- * Prefer calendar day near opening copy («4 декабря»); season heading year
- * («2026/27») beats UTC clock year. No scrape-stamp fallback — opening without
- * publishedAt is skipped by card-tags supersede (BACKLOG).
+ * Prefer calendar day near opening copy («4 декабря … открываем склон»).
+ * Season heading year («2026/27») beats UTC clock year. No catch-all page date
+ * (ski-pass promo «до 31 марта 2027» must not become publishedAt) and no
+ * scrape-stamp fallback — opening without a tied date stays undated.
  * @param {string} slopesHtml
  * @returns {string | null}
  */
 function extractIgoraOpeningPublishedAt(slopesHtml) {
   const text = cleanText(loadHtml(slopesHtml || '<body></body>')('body').text())
   if (!text) return null
-  const m = text.match(
-    /(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?:\s+в\s+\d{1,2}:\d{2})?[^\n.]{0,80}открываем\s+(?:горнолыжн\w+\s+)?склон/i,
-  ) || text.match(
-    /открываем\s+(?:горнолыжн\w+\s+)?склон[^\n.]{0,80}?(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/i,
-  ) || text.match(
-    /(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/i,
-  )
+  const monthAlt =
+    'января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря'
+  const openVerb = 'открываем|открыты|открыт|открытие|стартует'
+  const m =
+    text.match(
+      new RegExp(
+        `(\\d{1,2})\\s+(${monthAlt})(?:\\s+в\\s+\\d{1,2}:\\d{2})?[^\\n.]{0,80}(?:${openVerb})\\s+(?:горнолыжн\\w+\\s+)?склон`,
+        'i',
+      ),
+    ) ||
+    text.match(
+      new RegExp(
+        `(?:${openVerb})\\s+(?:горнолыжн\\w+\\s+)?склон[^\\n.]{0,80}?(\\d{1,2})\\s+(${monthAlt})`,
+        'i',
+      ),
+    )
   if (!m) return null
   const dd = Number(m[1])
   const mm = OKHTA_MONTHS[m[2].toLowerCase()]
@@ -502,18 +512,21 @@ export function detectIgoraImportant(slopesHtml, sourceUrl, opts = {}) {
     ? `${announce.replace(/\.*$/, '')}.`
     : 'На странице склонов курорта объявлено открытие.'
 
+  // Always set publishedAt (string|null): explicit null clears a prior bad
+  // calendar date on merge (e.g. ski-pass promo «до 31 марта 2027»).
+  const openItem = importantItem({
+    id: 'igora-season-open',
+    resortId: 'igora',
+    title: 'Игора: открытие склонов',
+    body,
+    severity: 'info',
+    sourceUrl,
+    ...(publishedAt ? { publishedAt } : {}),
+  })
+  openItem.publishedAt = publishedAt
+
   /** @type {object[]} */
-  const items = [
-    importantItem({
-      id: 'igora-season-open',
-      resortId: 'igora',
-      title: 'Игора: открытие склонов',
-      body,
-      severity: 'info',
-      sourceUrl,
-      ...(publishedAt ? { publishedAt } : {}),
-    }),
-  ]
+  const items = [openItem]
 
   const partial = detectIgoraSlopesPartial(hero || text, sourceUrl, opts)
   if (partial) items.push(partial)

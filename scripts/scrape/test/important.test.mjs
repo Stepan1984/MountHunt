@@ -359,7 +359,8 @@ describe('important detectors', () => {
       '<html><body><h1>Горнолыжный сезон 2026/27</h1><p>Открываем склоны №4 и инструкторский</p></body></html>'
     const items = detectIgoraImportant(html, 'https://igora.ru/slopes/')
     assert.ok(items.some((i) => i.id === 'igora-season-open'))
-    assert.equal(items.find((i) => i.id === 'igora-season-open').publishedAt, undefined)
+    // Explicit null so merge clears a stale fake calendar date (Okhta pattern).
+    assert.equal(items.find((i) => i.id === 'igora-season-open').publishedAt, null)
     assert.ok(items.some((i) => i.id === 'igora-slopes-partial'))
   })
 
@@ -378,6 +379,53 @@ describe('important detectors', () => {
     assert.match(partial.body, /открыт[аы]?\s+склон/i)
     assert.match(partial.body, /№\s*4/i)
     assert.match(partial.body, /инструкторск/i)
+  })
+
+  it('does not take Igora opening publishedAt from ski-pass promo «до 31 марта 2027»', () => {
+    // Live /slopes/: hero is present-tense open; promo cashback ends 31 Mar 2027.
+    // Catch-all page date + season «2026/27» wrongly became publishedAt 2027-03-31
+    // and Important cards showed «31 марта 2027 г.» (MH-455).
+    const html = `<html><body>
+      <div class="resort-cover__copy">
+        <h1>Зимний сезон 2026/27</h1>
+        <p>Открыты склоны №2, №4 и инструкторский.</p>
+      </div>
+      <p>Специальное предложение до 31 марта 2027 года: оплачивайте ски-пасс картой Банка «РОССИЯ»</p>
+    </body></html>`
+    const scrapedAt = '2026-12-14T13:01:34Z'
+    const items = detectIgoraImportant(html, 'https://igora.ru/slopes/', { scrapedAt })
+    const open = items.find((i) => i.id === 'igora-season-open')
+    assert.ok(open)
+    // Explicit null (not Mar 31): merge clears a prior fake calendar date.
+    assert.equal(open.publishedAt, null)
+    assert.notEqual(open.publishedAt, '2027-03-31T00:00:00Z')
+    const partial = items.find((i) => i.id === 'igora-slopes-partial')
+    assert.equal(partial.publishedAt, scrapedAt)
+
+    const prev = [
+      {
+        id: 'igora-season-open',
+        resortId: 'igora',
+        title: 'Игора: открытие склонов',
+        body: 'Открыты склоны №4 и инструкторский.',
+        severity: 'info',
+        updatedAt: '2026-12-14T12:00:00Z',
+        sourceUrl: 'https://igora.ru/slopes/',
+        publishedAt: '2027-03-31T00:00:00Z',
+      },
+    ]
+    // Merge open alone (open+partial share /slopes/ and dedupe to one card).
+    const next = mergeImportantFailSoft(prev, [
+      {
+        resortId: 'igora',
+        ok: true,
+        items: items.filter((i) => i.id === 'igora-season-open'),
+      },
+    ])
+    const merged = next.find((i) => i.id === 'igora-season-open')
+    assert.ok(merged)
+    assert.equal(merged.publishedAt, undefined)
+    assert.equal(next.some((i) => i.publishedAt === '2027-03-31T00:00:00Z'), false)
   })
 
   it('sets Krasnoe publishedAt from schedule date column', () => {
