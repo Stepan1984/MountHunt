@@ -42,7 +42,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "14.12–20.12",
+        "open": "11:00",
+        "close": "22:00"
+      }
+    ],
+    "newsSummary": "14.12–20.12: 11:00–22:00",
+    "newsSourceUrl": "https://t.me/igora_kurort/5145"
   },
   {
     "resortId": "tuutari-park",

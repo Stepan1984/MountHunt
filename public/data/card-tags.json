@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13T23:36:12.549Z",
+  "updatedAt": "2026-12-14T13:02:25.174Z",
   "mode": "rules",
   "resorts": {
     "igora": [
@@ -12,11 +12,11 @@
           "igora-season-open"
         ],
         "sourceUrl": "https://igora.ru/slopes/",
-        "detail": "работают только склон №4 и инструкторский",
+        "detail": "работают только склон №2 и инструкторский",
         "facilities": {
           "slopes": {
             "slope-1": "open",
-            "slope-4": "open"
+            "slope-2": "open"
           }
         },
         "expiresAt": "9999-12-31T20:59:59.999Z"
@@ -50,7 +50,7 @@
         "sourceItemIds": [
           "severny-off-season"
         ],
-        "sourceUrl": "https://t.me/Sev_sklon/2000",
+        "sourceUrl": "https://t.me/Sev_sklon/2021",
         "expiresAt": "2026-12-14T20:59:59.999Z"
       }
     ],
@@ -125,16 +125,16 @@
       "resortId": "igora",
       "slopes": {
         "slope-1": "open",
-        "slope-4": "open"
+        "slope-2": "open"
       },
-      "updatedAt": "2026-12-13T23:36:12.549Z"
+      "updatedAt": "2026-12-14T13:02:25.174Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
       "slopes": {
         "training": "open"
       },
-      "updatedAt": "2026-12-13T23:36:12.549Z"
+      "updatedAt": "2026-12-14T13:02:25.174Z"
     }
   }
 }
