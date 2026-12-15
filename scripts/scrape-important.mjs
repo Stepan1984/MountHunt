@@ -69,7 +69,9 @@ import { TUUTARI_NEWS_URL, TUUTARI_PRICES_URL } from './scrape/resorts/tuutari-p
 import {
   ZOLDOL_HOME_URL,
   ZOLDOL_HOURS_URL,
+  ZOLDOL_WORKING_URL,
 } from './scrape/resorts/zolotaya-dolina.mjs'
+import { extractZoldolWorkingIframeUrl } from './scrape/lib/zoldol-working.mjs'
 
 /** @param {string} resortId */
 function channelSource(resortId) {
@@ -131,6 +133,9 @@ const CHECKERS = [
       let hoursBody = ''
       /** @type {string | null | undefined} */
       let hoursLm
+      /** @type {string} */
+      let workingBody = ''
+      let workingUrl = ZOLDOL_WORKING_URL
       let homeOk = false
       let hoursOk = false
       try {
@@ -150,16 +155,28 @@ const CHECKERS = [
       } catch {
         /* fail-soft — home may still yield opening */
       }
+      if (homeOk) {
+        workingUrl = extractZoldolWorkingIframeUrl(homeBody)
+        try {
+          await sleep()
+          const working = await fetchUrlResult(workingUrl)
+          workingBody = working.body
+        } catch {
+          workingBody = ''
+        }
+      }
       if (!homeOk && !hoursOk) {
         throw new Error('Zoldol: home and vremya-raboty unavailable')
       }
       const site = detectZoldolImportant(
-        { homeHtml: homeBody, hoursHtml: hoursBody },
+        { homeHtml: homeBody, hoursHtml: hoursBody, workingHtml: workingBody },
         ZOLDOL_HOME_URL,
         {
           lastModified: homeLm || hoursLm,
           homeUrl: ZOLDOL_HOME_URL,
           hoursUrl: ZOLDOL_HOURS_URL,
+          workingUrl,
+          scrapedAt: nowIso(),
         },
       )
       return withChannelNews('zolotaya-dolina', site)

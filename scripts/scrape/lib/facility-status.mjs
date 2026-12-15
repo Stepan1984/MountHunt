@@ -163,13 +163,14 @@ const FACILITY_ALIASES = Object.freeze({
   }),
   'zolotaya-dolina': Object.freeze({
     lifts: Object.freeze({
+      'tow-2': [/подъемник[а-я]*\s*№\s*2\b/, /бугельн[а-я]*.{0,30}№\s*2\b/],
       'tow-5': [/бугельн[а-я]*.{0,40}склон[а-я]*\s*№?\s*5\b/, /склон[а-я]*\s*№?\s*5\b.{0,40}бугельн/],
       'tow-training': [/бесплатн[а-я]*\s+подъемник/, /подъемник[а-я]*.{0,30}учебн/, /ленточн[а-я]*\s+подъемник/],
     }),
     slopes: Object.freeze({
       'slope-1': [/склон[а-я]*\s*№?\s*1\b/, /1\s+и\s+2\s+склон/],
       'slope-2': [/склон[а-я]*\s*№?\s*2\b/, /1\s+и\s+2\s+склон/],
-      'slope-3': [/склон[а-я]*\s*№?\s*3\b/, /сноупарк/],
+      'slope-3': [/склон[а-я]*\s*№?\s*3\b/, /сноупарк/, /сноуборд\s*парк/],
       'slope-4': [/склон[а-я]*\s*№?\s*4\b/, /четверт[а-я]*\s+склон/, /4м?\s+склон/],
       'slope-5': [/склон[а-я]*\s*№?\s*5\b/],
       training: [/учебн[а-я]*\s+(?:склон|трасс)/],
@@ -425,6 +426,30 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
 
   // Tuutari: lifts №1/№2 inside «открыты центральные (подъёмники №1 и №2)» → open;
   // №3/№4 near «по мере наполняемости» → closed. Legend has no «центральный» entity.
+  if (resortId === 'zolotaya-dolina') {
+    const openList = t.match(/открыты\s+склон[а-я]*\s*[:—-]?\s*([^.]+)/)
+    if (openList) {
+      const list = openList[1]
+      for (const m of list.matchAll(/\b(\d+)\b/g)) {
+        const id = `slope-${m[1]}`
+        if (catalog.slopes.some((s) => s.id === id) && slopes[id] !== 'closed') {
+          slopes[id] = 'open'
+        }
+      }
+      if (/учебн/i.test(list) && slopes.training !== 'closed') {
+        slopes.training = 'open'
+      }
+    }
+    const liftWidget = t.match(/работают\s+подъ[её]мник[а-я]*\s*[:—-]?\s*(\d+)/)
+    const liftCount = liftWidget ? Number(liftWidget[1]) : 0
+    if (liftCount >= 2 && slopes['slope-2'] === 'open' && slopes.training === 'open') {
+      if (lifts['tow-2'] !== 'closed') lifts['tow-2'] = 'open'
+      if (lifts['tow-training'] !== 'closed') lifts['tow-training'] = 'open'
+    } else if (liftCount === 1 && slopes.training === 'open') {
+      if (lifts['tow-training'] !== 'closed') lifts['tow-training'] = 'open'
+    }
+  }
+
   if (resortId === 'tuutari-park') {
     if (
       /открыт[аы]?(?!ия).{0,80}подъемник[а-я]*\s*№\s*1/.test(t) ||
@@ -629,7 +654,10 @@ export function facilityStatusDetail(status, catalog) {
         : joinRu(only)
       return `работают только ${openBits}; закрыты ${joinRu(closedLiftLabels.map(shortLift))}`
     }
-    if (status.resortId === 'krasnoe-ozero' && openLiftLabels.length) {
+    if (
+      openLiftLabels.length &&
+      (status.resortId === 'krasnoe-ozero' || status.resortId === 'zolotaya-dolina')
+    ) {
       return `работают только ${joinRu([...only, ...openLiftLabels.map(shortLift)])}`
     }
     return `работают только ${joinRu(only)}`

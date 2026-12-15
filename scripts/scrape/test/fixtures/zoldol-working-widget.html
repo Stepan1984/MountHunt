@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!--link href="https://unpkg.com/tailwindcss@^1.0/dist/tailwind.min.css" rel="stylesheet"-->
+    <link rel='stylesheet' type='text/css' media='screen' href='/css/app.css'>
+
+    <title>График работы</title>
+    <style>
+        body{
+            font-family: 'Roboto',sans-serif;
+            line-height: 1.2;
+            color: #677a8f;
+            font-weight: 300;
+            font-size: 18px;
+            /*height: 190px;*/
+            /*min-height: 210px;*/
+            height: 100%;
+        }
+        .icon{
+            width: 36px;
+            height: 36px;
+        }
+        .wdiv{
+            padding: 5px;
+            /*padding-right: 15px;*/
+            margin-bottom: 15px;
+
+        }
+        .wtitle{
+            margin-top: 10px;
+            min-height: 36px;
+        }
+        .wdescr{
+            margin-top: 10px;
+            height: 18px;
+        }
+
+
+        @media  only screen and (min-width: 1200px){
+            .wdiv{
+                width: 12%;
+                font-size: 15px;
+            }
+
+            .main{
+            text-align: center;
+            }
+
+            .main .icon{
+                margin: 0 auto;
+            }
+
+        }
+         @media  only screen and (max-width: 960px) {
+             body{
+                font-size: 15px;
+                line-height: 1;
+                height: 420px;
+            }
+            .main{
+                min-height: 220px;
+            }
+            .wdiv{
+                margin-bottom: 10px;
+            }
+            .icon{
+                width: 28px;
+                height: 28px;
+            }
+         }
+         @media  only screen and (max-width: 640px) {
+             body{
+                font-size: 14px;
+            }
+            .icon{
+                width: 24px;
+                height: 24px;
+            }
+            .wdiv{
+                margin-bottom: 14px;
+                min-width: 85px;
+            }
+         }
+        @media  only screen and (max-width: 480px) {
+            .main{
+                min-height: 220px;
+            }
+            body{
+                font-size: 14px;
+            }
+            .icon{
+                width: 12px;
+                height: 12px;
+            }
+            .wtitle{
+                min-height: 14px;
+            }
+            .wdescr{
+                min-height: 14px;
+            }
+            .wdiv{
+                /*min-width: 105px;*/
+            }
+              .wdate{
+                /*display:none;*/
+            }
+         }
+         @media  only screen and (max-width: 320px) {
+            body{
+                font-size: 12px;
+            }
+            .icon{
+                width: 12px;
+                height: 12px;
+            }
+            .wdate{
+               /* display:none;*/
+            }
+            .wdiv{
+                min-width: 75px;
+            }
+             .wdhills{
+                 width: 60px;
+             }
+         }
+
+
+    </style>
+</head>
+<body style=" margin-top: auto; margin-bottom: auto; overflow: hidden; height: 460px;">
+<a href="https://zoldol.ru/vremya-raboty" target="_top" alt="Время работы" title="Переход на страницу График работы" />
+<div class="flex main">
+
+    <div class="xl:w-1/6 lg:w-1/6 md:w-1/6 phone:w-1/4 tablet:w-1/5 sm:w-1/4 wdiv wdate">
+        <p class="icon"><img src="/img/shedule/calendar.png"></br /></p>
+        <p class="wtitle"><strong>Cегодня</strong></p>
+                <p class="wdescr">15 декабря</p>
+    </div>
+
+    
+    <div class="flex xl:w-5/6 lg:w-5/6 md:w-5/6 sm:w-3/4 phone:w-3/4 tablet:w-5/6 flex flex-wrap flex-row">
+        <div class="wdiv lg:w-1/6 md:w-1/6 phone:w-1/3 sm:w-1/3 ">
+            <p class="icon"><img src="/img/shedule/sklony.png"></br /></p>
+            <p class="wtitle"><strong>Открыты<br />склоны</strong></p>
+            <p class="wdescr wdhills">2, Учебный </p>
+        </div>
+        <div class="wdiv lg:w-1/6 md:w-1/6 phone:w-1/3 sm:w-1/3">
+            <p class="icon"><img src="/img/shedule/podjem.png"></br /></p>
+            <p class="wtitle"><strong>Работают<br />подъёмники</strong></p>
+            <p class="wdescr">2</p>
+        </div>
+        <div class="wdiv lg:w-1/6 md:w-1/6 phone:w-1/3 sm:w-1/3">
+            <p class="icon"><img src="/img/shedule/snowboard.png"></br /></p>
+            <p class="wtitle"><strong>Сноуборд<br />парк</strong></p>
+            <p class="wdescr">Закрыт</p>
+        </div>
+        <div class="wdiv lg:w-1/6 md:w-1/6 phone:w-1/3 sm:w-1/3">
+            <p class="icon"><img src="/img/shedule/clock.png"></br /></p>
+            <p class="wtitle"><strong>Работа<br />подъёмников</strong></p>
+            <p class="wdescr">12:00—21:00</p>
+        </div>
+        <div class="wdiv lg:w-1/6 md:w-1/6 phone:w-1/3 sm:w-1/3">
+            <p class="icon"><img src="/img/shedule/ferma.png"></br /></p>
+            <p class="wtitle"><strong>Ферма<br />Троллей</strong></p>
+            <p class="wdescr">Не работает</p>
+        </div>
+
+
+        <div class="wdiv lg:w-1/6 md:w-1/6 phone:w-1/3 sm:w-1/3">
+            <p class="icon"><img src="https://static.tildacdn.com/tild6563-3665-4032-a231-633462316137/ic_moroshka_g.png"></br /></p>
+            <p class="wtitle"><strong>Шале Морошка</strong></p>
+            <p class="wdescr">12:00—22:00</p>
+        </div>
+
+    </div>
+
+
+    </div>
+<br />
+
+
+</a>
+</body>
+</html>

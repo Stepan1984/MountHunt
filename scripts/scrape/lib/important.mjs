@@ -12,11 +12,20 @@ import {
   isDuplicateOfSiteNews,
   parseTelegramChannelHtml,
 } from './telegram.mjs'
+import {
+  formatZoldolWorkingPartialBody,
+  parseZoldolWorkingWidget,
+  zoldolWorkingPartialMatch,
+} from './zoldol-working.mjs'
 import { parseVkCommunityHtml } from './vk.mjs'
 
 /** Stable ids owned by automated important scrapers (cleared when a check succeeds without them). */
 export const MANAGED_IMPORTANT_IDS = Object.freeze({
-  'zolotaya-dolina': Object.freeze(['zoldol-slopes-closed', 'zoldol-season-open']),
+  'zolotaya-dolina': Object.freeze([
+    'zoldol-slopes-closed',
+    'zoldol-season-open',
+    'zoldol-slopes-partial',
+  ]),
   'lazurnye-ozera': Object.freeze(['lazurnye-season-closed', 'lazurnye-season-open']),
   'krasnoe-ozero': Object.freeze(['krasnoe-slopes-closed']),
   'okhta-park': Object.freeze(['okhta-season-open', 'okhta-presale', 'okhta-slopes-partial']),
@@ -297,22 +306,49 @@ function extractZoldolOpeningPublishedAt(text) {
 }
 
 /**
- * Zoldol «Важное»: home season opening wins over leftover hours closed banner.
- * Accepts hours HTML string (legacy) or `{ homeHtml, hoursHtml }`.
- * @param {string | { homeHtml?: string, hoursHtml?: string }} htmlOrPages
+ * Home iframe widget (dash.zoldol.ru/working) → sticky partial slopes regime.
+ * @param {string} workingHtml
  * @param {string} sourceUrl
- * @param {{ lastModified?: string | null, homeUrl?: string, hoursUrl?: string }} [opts]
+ * @param {{ scrapedAt?: string }} [opts]
+ */
+function detectZoldolSlopesPartial(workingHtml, sourceUrl, opts = {}) {
+  const parsed = parseZoldolWorkingWidget(workingHtml)
+  if (!zoldolWorkingPartialMatch(parsed)) return null
+  const body = formatZoldolWorkingPartialBody(parsed)
+  return importantItem({
+    id: 'zoldol-slopes-partial',
+    resortId: 'zolotaya-dolina',
+    title: 'Золотая Долина: частичная работа склонов',
+    body,
+    severity: 'warn',
+    sourceUrl,
+    publishedAt: opts.scrapedAt || nowIso(),
+  })
+}
+
+/**
+ * Zoldol «Важное»: home season opening wins over leftover hours closed banner;
+ * dash working widget may emit sticky partial slopes.
+ * Accepts hours HTML string (legacy) or `{ homeHtml, hoursHtml, workingHtml }`.
+ * @param {string | { homeHtml?: string, hoursHtml?: string, workingHtml?: string }} htmlOrPages
+ * @param {string} sourceUrl
+ * @param {{ lastModified?: string | null, homeUrl?: string, hoursUrl?: string, workingUrl?: string, scrapedAt?: string }} [opts]
  */
 export function detectZoldolImportant(htmlOrPages, sourceUrl, opts = {}) {
   const pages =
     typeof htmlOrPages === 'string'
-      ? { hoursHtml: htmlOrPages, homeHtml: '' }
+      ? { hoursHtml: htmlOrPages, homeHtml: '', workingHtml: '' }
       : {
           homeHtml: htmlOrPages?.homeHtml || '',
           hoursHtml: htmlOrPages?.hoursHtml || '',
+          workingHtml: htmlOrPages?.workingHtml || '',
         }
   const homeUrl = opts.homeUrl || 'https://zoldol.ru/'
   const hoursUrl = opts.hoursUrl || sourceUrl || 'https://zoldol.ru/vremya-raboty'
+  const workingUrl = opts.workingUrl || 'https://dash.zoldol.ru/working'
+
+  /** @type {object[]} */
+  const items = []
 
   const homeText = cleanText(loadHtml(pages.homeHtml || '<body></body>')('body').text())
   if (zoldolSeasonOpenMatch(homeText)) {
@@ -327,7 +363,7 @@ export function detectZoldolImportant(htmlOrPages, sourceUrl, opts = {}) {
     const announce = dateBit
       ? `Открываем горнолыжный сезон ${dateBit[1]}`.replace(/\s+/g, ' ').trim()
       : 'Открываем горнолыжный сезон'
-    return [
+    items.push(
       importantItem({
         id: 'zoldol-season-open',
         resortId: 'zolotaya-dolina',
@@ -337,24 +373,30 @@ export function detectZoldolImportant(htmlOrPages, sourceUrl, opts = {}) {
         sourceUrl: homeUrl,
         ...(publishedAt ? { publishedAt } : {}),
       }),
-    ]
+    )
+  } else {
+    const hoursText = cleanText(loadHtml(pages.hoursHtml || '<body></body>')('body').text())
+    if (/Горнолыжные склоны закрыты/i.test(hoursText)) {
+      const publishedAt =
+        extractPublishedAtFromHtml(pages.hoursHtml) || httpDateToIso(opts.lastModified) || null
+      items.push(
+        importantItem({
+          id: 'zoldol-slopes-closed',
+          resortId: 'zolotaya-dolina',
+          title: 'Золотая Долина: склоны закрыты',
+          body: 'На странице часов работы указано, что горнолыжные склоны закрыты на летний период.',
+          severity: 'warn',
+          sourceUrl: hoursUrl,
+          ...(publishedAt ? { publishedAt } : {}),
+        }),
+      )
+    }
   }
 
-  const hoursText = cleanText(loadHtml(pages.hoursHtml || '<body></body>')('body').text())
-  if (!/Горнолыжные склоны закрыты/i.test(hoursText)) return []
-  const publishedAt =
-    extractPublishedAtFromHtml(pages.hoursHtml) || httpDateToIso(opts.lastModified) || null
-  return [
-    importantItem({
-      id: 'zoldol-slopes-closed',
-      resortId: 'zolotaya-dolina',
-      title: 'Золотая Долина: склоны закрыты',
-      body: 'На странице часов работы указано, что горнолыжные склоны закрыты на летний период.',
-      severity: 'warn',
-      sourceUrl: hoursUrl,
-      ...(publishedAt ? { publishedAt } : {}),
-    }),
-  ]
+  const partial = detectZoldolSlopesPartial(pages.workingHtml, workingUrl, opts)
+  if (partial) items.push(partial)
+
+  return items
 }
 
 /**

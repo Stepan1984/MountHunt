@@ -10,14 +10,20 @@ import {
   extractIframeSrcs,
   hoursSnapshot,
   loadHtml,
+  nowIso,
   parsePrice,
   priceSnapshot,
 } from '../lib/parse.mjs'
 import { detectZoldolSlopeStatus } from '../lib/slope-status.mjs'
+import {
+  extractZoldolWorkingIframeUrl,
+  ZOLDOL_WORKING_URL,
+} from '../lib/zoldol-working.mjs'
 
 const PRICES_URL = 'https://zoldol.ru/price-winter'
 export const ZOLDOL_HOME_URL = 'https://zoldol.ru/'
 export const ZOLDOL_HOURS_URL = 'https://zoldol.ru/vremya-raboty'
+export { ZOLDOL_WORKING_URL }
 const HOURS_URL = ZOLDOL_HOURS_URL
 const WEBCAM_URL = 'https://zoldol.ru/webcamera'
 
@@ -137,12 +143,30 @@ export async function scrapeZolotayaDolina() {
     await sleep()
     const camHtml = await fetchUrl(WEBCAM_URL)
 
+    const workingUrl = homeHtml ? extractZoldolWorkingIframeUrl(homeHtml) : ZOLDOL_WORKING_URL
+    /** @type {string} */
+    let workingHtml = ''
+    try {
+      if (homeHtml) {
+        workingHtml = await fetchUrl(workingUrl)
+        await sleep()
+      }
+    } catch {
+      workingHtml = ''
+    }
+
     const groups = parseZoldolSkipassGroups(pricesHtml)
+    const scrapedAt = nowIso()
 
     const important = detectZoldolImportant(
-      { homeHtml, hoursHtml },
+      { homeHtml, hoursHtml, workingHtml },
       ZOLDOL_HOME_URL,
-      { homeUrl: ZOLDOL_HOME_URL, hoursUrl: HOURS_URL },
+      {
+        homeUrl: ZOLDOL_HOME_URL,
+        hoursUrl: HOURS_URL,
+        workingUrl,
+        scrapedAt,
+      },
     )
     const slopeStatus = detectZoldolSlopeStatus({ homeHtml, hoursHtml }, important)
     // Slope closed status → slopesOpen / badge; hours.summary stays schedule-only.
