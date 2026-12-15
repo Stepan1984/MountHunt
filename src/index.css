@@ -1193,7 +1193,7 @@ main {
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.55rem 0.85rem;
+  gap: 0.45rem 0.75rem;
   padding: 0.7rem 0.85rem;
   border-bottom: 1px solid var(--line);
 }
@@ -1203,8 +1203,9 @@ main {
 }
 
 .facility-hours-cards__name {
-  flex: 1 1 8.5rem;
+  flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   font-weight: 600;
   color: var(--graphite);
   overflow-wrap: anywhere;
@@ -1215,13 +1216,15 @@ main {
   flex-wrap: wrap;
   gap: 0.4rem 0.5rem;
   justify-content: flex-end;
-  flex: 2 1 12rem;
+  flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
 }
 
 .facility-hours-cards__pill {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
   padding: 0.3rem 0.6rem;
   border-radius: 999px;
   border: 1px solid rgba(47, 90, 74, 0.2);
@@ -1233,10 +1236,21 @@ main {
   white-space: nowrap;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
+  .facility-hours-cards__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .facility-hours-cards__name {
+    flex: none;
+  }
+
   .facility-hours-cards__pills {
+    flex: none;
+    width: 100%;
     justify-content: flex-start;
-    flex-basis: 100%;
   }
 }
 
