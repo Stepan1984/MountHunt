@@ -1,36 +1,20 @@
 /**
- * Pure card-sort tier ranking (mirrors src/lib/resort-card-sort.ts).
- * Keep in sync with the TypeScript helper used by HomePage.
+ * Home resort card grid order (mirrors src/lib/resort-card-sort.ts).
  */
 
 /**
- * @param {string | null | undefined} slopesBadge
- * @returns {0 | 1}
+ * @param {{ lat?: number | null }[]} resorts
+ * @returns {typeof resorts}
  */
-export function resortCardSortTier(slopesBadge) {
-  if (slopesBadge === 'Работает') return 0
-  return 1
-}
-
-/**
- * Stable sort by tier; preserves relative order within a tier via index.
- * @template {{ id?: string }} T
- * @param {T[]} items
- * @param {(item: T) => { slopesBadge?: string | null }} badgesFor
- * @returns {T[]}
- */
-export function sortByResortCardTiers(items, badgesFor) {
-  const decorated = items.map((item, index) => {
-    const { slopesBadge = null } = badgesFor(item) || {}
-    return {
-      item,
-      index,
-      tier: resortCardSortTier(slopesBadge),
-    }
-  })
+export function sortResortsForCards(resorts) {
+  const decorated = resorts.map((resort, index) => ({ resort, index }))
   decorated.sort((a, b) => {
-    if (a.tier !== b.tier) return a.tier - b.tier
+    const la = a.resort.lat
+    const lb = b.resort.lat
+    if (la != null && lb != null && la !== lb) return lb - la
+    if (la != null && lb == null) return -1
+    if (la == null && lb != null) return 1
     return a.index - b.index
   })
-  return decorated.map((d) => d.item)
+  return decorated.map((d) => d.resort)
 }
