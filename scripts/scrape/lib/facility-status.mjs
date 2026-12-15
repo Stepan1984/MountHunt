@@ -163,6 +163,7 @@ const FACILITY_ALIASES = Object.freeze({
   }),
   'zolotaya-dolina': Object.freeze({
     lifts: Object.freeze({
+      'tow-2': [/подъемник[а-я]*\s*№\s*2\b/, /бугельн[а-я]*.{0,30}№\s*2\b/],
       'tow-5': [/бугельн[а-я]*.{0,40}склон[а-я]*\s*№?\s*5\b/, /склон[а-я]*\s*№?\s*5\b.{0,40}бугельн/],
       'tow-training': [/бесплатн[а-я]*\s+подъемник/, /подъемник[а-я]*.{0,30}учебн/, /ленточн[а-я]*\s+подъемник/],
     }),
@@ -439,6 +440,14 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
         slopes.training = 'open'
       }
     }
+    const liftWidget = t.match(/работают\s+подъ[её]мник[а-я]*\s*[:—-]?\s*(\d+)/)
+    const liftCount = liftWidget ? Number(liftWidget[1]) : 0
+    if (liftCount >= 2 && slopes['slope-2'] === 'open' && slopes.training === 'open') {
+      if (lifts['tow-2'] !== 'closed') lifts['tow-2'] = 'open'
+      if (lifts['tow-training'] !== 'closed') lifts['tow-training'] = 'open'
+    } else if (liftCount === 1 && slopes.training === 'open') {
+      if (lifts['tow-training'] !== 'closed') lifts['tow-training'] = 'open'
+    }
   }
 
   if (resortId === 'tuutari-park') {
@@ -645,7 +654,10 @@ export function facilityStatusDetail(status, catalog) {
         : joinRu(only)
       return `работают только ${openBits}; закрыты ${joinRu(closedLiftLabels.map(shortLift))}`
     }
-    if (status.resortId === 'krasnoe-ozero' && openLiftLabels.length) {
+    if (
+      openLiftLabels.length &&
+      (status.resortId === 'krasnoe-ozero' || status.resortId === 'zolotaya-dolina')
+    ) {
       return `работают только ${joinRu([...only, ...openLiftLabels.map(shortLift)])}`
     }
     return `работают только ${joinRu(only)}`

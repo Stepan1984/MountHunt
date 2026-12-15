@@ -84,9 +84,12 @@ describe('zoldol working widget', () => {
     assert.equal(status.slopes['slope-2'], 'open')
     assert.equal(status.slopes.training, 'open')
     assert.equal(status.slopes['slope-3'], 'closed')
+    assert.equal(status.lifts['tow-2'], 'open')
+    assert.equal(status.lifts['tow-training'], 'open')
     assert.equal(isPartialFacilityStatus(status, catalog), true)
     const detail = facilityStatusDetail(status, catalog)
     assert.ok(detail)
+    assert.match(detail, /подъ[её]мник\s*№\s*2/i)
     const item = {
       id: 'zoldol-slopes-partial',
       resortId: 'zolotaya-dolina',
