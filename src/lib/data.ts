@@ -451,6 +451,13 @@ export function groupPeriodsByIdenticalHours(
   periods: HoursPeriod[] | undefined,
 ): HoursTablePeriod[] | null {
   if (!isNamedFacilityHoursSchedule(periods)) return null
+  if (periods!.some((p) => String(p.days || '').includes('·'))) {
+    return periods!.map((p) => ({
+      days: String(p.days || '').trim(),
+      open: normalizeCardTime(p.open),
+      close: normalizeCardTime(p.close),
+    }))
+  }
   const groups = new Map<string, { days: string[]; open: string; close: string }>()
   for (const p of periods!) {
     const open = normalizeCardTime(p.open)
@@ -840,11 +847,13 @@ export function normalizeCardHoursSummary(text: string): string {
 export function cardHoursText(hours: HoursSnapshot | undefined): string {
   if (!hours) return 'нет данных'
 
+  const cardLinePeriods = hours.cardPeriods?.length ? hours.cardPeriods : hours.periods
+
   // Prefer aggregate «общее время» for named-facility schedules (Krasnoe-style).
-  const aggregated = aggregateFacilityHoursForCard(hours.periods)
+  const aggregated = aggregateFacilityHoursForCard(cardLinePeriods)
   if (aggregated) return aggregated
 
-  const fromPeriods = formatCardHoursFromPeriods(hours.periods)
+  const fromPeriods = formatCardHoursFromPeriods(cardLinePeriods)
   if (fromPeriods) return fromPeriods
 
   const raw = (hours.summary || '').trim()

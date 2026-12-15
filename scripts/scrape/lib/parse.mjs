@@ -181,6 +181,9 @@ export function hoursSnapshot(partial) {
     periods: partial.periods ?? [],
     status: partial.status ?? 'ok',
   }
+  if (Array.isArray(partial.cardPeriods) && partial.cardPeriods.length) {
+    snap.cardPeriods = partial.cardPeriods
+  }
   // Structured alpine open/closed for card badges. Omit when unknown (UI fail-soft ≠ open).
   if (partial.slopesOpen === true || partial.slopesOpen === false) {
     snap.slopesOpen = partial.slopesOpen

@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { fetchUrl, sleep } from '../lib/http.mjs'
 import { fetchRenderedHtml, readSnapshotHtml } from '../lib/browser.mjs'
-import { formatCardHoursFromPeriods } from '../lib/card-hours-format.mjs'
+import {
+  formatCardHoursFromPeriods,
+  mergeIgoraSlopeHoursForCard,
+} from '../lib/card-hours-format.mjs'
 import {
   cleanText,
   extractIframeSrcs,
@@ -1877,29 +1880,68 @@ function parseIgoraHoursLine(line) {
 }
 
 /**
+ * Alpine slope cards on /work/ (not lifts, rental, or admin offices).
+ * @param {string} title
+ */
+export function isIgoraAlpineSlopeCardTitle(title) {
+  const t = cleanText(title)
+  if (!/склон/i.test(t)) return false
+  if (/отдел/i.test(t)) return false
+  if (/подъ[её]мник|канат|дорог/i.test(t)) return false
+  return true
+}
+
+/**
+ * @param {import('cheerio').CheerioAPI} $
+ * @param {import('cheerio').Element} card
+ */
+function parseIgoraSlopeCard($, card) {
+  const name = cleanText($(card).find('.ui-worktime-card__title').first().text())
+  /** @type {{ days: string, open: string, close: string }[]} */
+  const periods = []
+  const seenDay = new Set()
+  $(card)
+    .find('.ui-worktime-card__info li, li')
+    .each((_, li) => {
+      const p = parseIgoraHoursLine($(li).text())
+      if (!p || seenDay.has(p.days)) return
+      seenDay.add(p.days)
+      periods.push(p)
+    })
+  return { name, periods }
+}
+
+/**
  * @param {string} html
  */
 export function parseIgoraHours(html) {
   const $ = loadHtml(html)
+  /** @type {{ name: string, periods: { days: string, open: string, close: string }[] }[]} */
+  const slopes = []
   /** @type {{ days: string, open: string, close: string }[]} */
-  const periods = []
+  let periods = []
+  /** @type {{ days: string, open: string, close: string }[] | null} */
+  let cardPeriods = null
   let summary = 'Нет данных о часах склонов'
 
-  // New /work/ page: prefer the first alpine slope card (Склон №… / Инструкторский).
-  const cards = $('.ui-worktime-card').toArray()
-  for (const card of cards) {
+  for (const card of $('.ui-worktime-card').toArray()) {
     const title = cleanText($(card).find('.ui-worktime-card__title').first().text())
-    if (!/склон/i.test(title)) continue
-    const seenDay = new Set()
-    $(card)
-      .find('.ui-worktime-card__info li, li')
-      .each((_, li) => {
-        const p = parseIgoraHoursLine($(li).text())
-        if (!p || seenDay.has(p.days)) return
-        seenDay.add(p.days)
-        periods.push(p)
-      })
-    if (periods.length) break
+    if (!isIgoraAlpineSlopeCardTitle(title)) continue
+    const parsed = parseIgoraSlopeCard($, card)
+    if (parsed.periods.length) slopes.push(parsed)
+  }
+
+  if (slopes.length) {
+    cardPeriods = mergeIgoraSlopeHoursForCard(slopes)
+    for (const slope of slopes) {
+      for (const p of slope.periods) {
+        periods.push({
+          days: `${slope.name} · ${p.days}`,
+          open: p.open,
+          close: p.close,
+        })
+      }
+    }
   }
 
   if (!periods.length) {
@@ -1942,7 +1984,11 @@ export function parseIgoraHours(html) {
     }
   }
 
-  if (periods.length) {
+  if (cardPeriods?.length) {
+    summary =
+      formatCardHoursFromPeriods(cardPeriods) ||
+      cardPeriods.map((p) => `${p.days}: ${p.open}–${p.close}`).join('\n')
+  } else if (periods.length) {
     summary =
       formatCardHoursFromPeriods(periods) ||
       periods.map((p) => `${p.days}: ${p.open}–${p.close}`).join('\n')
@@ -1951,6 +1997,7 @@ export function parseIgoraHours(html) {
   return {
     summary,
     periods,
+    cardPeriods: cardPeriods || undefined,
     status: periods.length ? 'ok' : 'partial',
   }
 }
@@ -2171,6 +2218,7 @@ export async function scrapeIgora() {
         sourceUrl: HOURS_URL,
         summary: hours.summary,
         periods: hours.periods,
+        cardPeriods: hours.cardPeriods,
         status: hours.status,
         slopesOpen: slopeStatus.slopesOpen,
       }),

@@ -62,6 +62,11 @@ export type HoursSnapshot = {
   sourceUrl: string | null
   summary: string
   periods?: { days: string; open: string; close: string }[]
+  /**
+   * Igora: merged alpine slope schedule for resort cards (intersection of hours).
+   * Detail page uses per-slope `periods`.
+   */
+  cardPeriods?: { days: string; open: string; close: string }[]
   status: 'ok' | 'partial' | 'failed' | 'pending'
   /**
    * Alpine slopes open/closed from scrape detectors.
