@@ -139,6 +139,14 @@ describe('Yukki off-season (MH-433)', () => {
       yukkiSeasonOpenMatch('Открываем горнолыжный сезон на склонах Юкки — ждём вас!'),
       true,
     )
+    // Live skyukki / wall-210315202_3007: training-slope opening must clear sticky.
+    const yukkiTrainingOpen =
+      'Открытие учебного склона! Сегодня в 15:00 мы открываем учебный склон в СК «Юкки»! Это отличная новость для всех, кто хочет встать на лыжи или сноуборд.'
+    assert.equal(
+      yukkiSeasonOpenMatch(yukkiTrainingOpen),
+      true,
+      '«открываем учебный склон» / «Открытие учебного склона» is opening news',
+    )
   })
 
   it('emits sticky yukki-off-season with refreshed publishedAt', () => {
@@ -199,6 +207,33 @@ describe('Yukki off-season (MH-433)', () => {
       'opening news must clear until_season sticky',
     )
     assert.ok(items.some((i) => i.id === 'yukki-vk-9999'))
+  })
+
+  it('training-slope opening channel card clears sticky off-season (live 3007)', () => {
+    const scrapedAt = '2026-12-15T12:00:00Z'
+    const channelItems = [
+      {
+        id: 'yukki-vk-3007',
+        resortId: 'yukki',
+        title:
+          'Открытие учебного склона! Сегодня в 15:00 мы открываем учебный склон в СК «Юкки»!',
+        body: 'Открытие учебного склона! Сегодня в 15:00 мы открываем учебный склон в СК «Юкки»! Это отличная новость для всех, кто хочет встать на лыжи или сноуборд.',
+        severity: 'info',
+        publishedAt: '2026-12-14T00:00:00Z',
+        sourceUrl: 'https://vk.com/wall-210315202_3007',
+      },
+    ]
+    const items = detectYukkiVkImportant(yukkiFixture, 'https://vk.com/skyukki', {
+      scrapedAt,
+      channelItems,
+    })
+    assert.equal(
+      items.find((i) => i.id === 'yukki-off-season'),
+      undefined,
+      'учебный склон opening must clear until_season sticky',
+    )
+    assert.ok(items.some((i) => i.id === 'yukki-vk-3007'))
+    assert.deepEqual(classifyItem(channelItems[0], 'yukki'), ['restriction.partial'])
   })
 
   it('holds sticky until_season when wall has no closing post and no open news', () => {
