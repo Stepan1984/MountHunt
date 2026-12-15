@@ -116,20 +116,32 @@ main {
   z-index: 1;
 }
 
+/* Hero + resort grids: compasses scroll in side gutters (not viewport-fixed). */
+.home-page__compass-anchor {
+  position: relative;
+  isolation: isolate;
+}
+
+.home-page__compass-anchor > :not(.page-margin-compass) {
+  position: relative;
+  z-index: 1;
+}
+
 /* Wide-gutter compass: north ↑ when resort grids read top → bottom. */
 .page-margin-compass {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   pointer-events: none;
   user-select: none;
 }
 
 .page-margin-compass__rose {
   display: none;
-  position: fixed;
+  position: absolute;
   top: 50%;
-  z-index: 0;
   transform: translateY(-50%);
   opacity: 0.34;
-  /* Fit square rose inside side gutter (never over the 1120px column). */
   --gutter-half: max(0px, calc((100vw - 1120px) / 2));
   --rose-size: min(11rem, max(2.25rem, calc(var(--gutter-half) - 1.35rem)));
   width: var(--rose-size);

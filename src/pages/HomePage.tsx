@@ -16,7 +16,7 @@ export function HomePage({ data }: { data: SiteData }) {
   const secondary = data.resorts.filter((r) => r.status !== 'active')
 
   return (
-    <>
+    <div className="home-page__compass-anchor">
       <PageMarginCompass />
       <Hero />
 
@@ -65,6 +65,6 @@ export function HomePage({ data }: { data: SiteData }) {
           </div>
         </section>
       )}
-    </>
+    </div>
   )
 }
