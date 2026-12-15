@@ -175,6 +175,9 @@ export function itemText(item) {
 /** Sentence that names which slopes/lifts/restrictions apply (resort-page detail). */
 const PARTIAL_DETAIL_HINT_RE =
   /огранич|подъ[её]мник|закрыт|открыт|склон|трасс|учебн|инструкторск|соревнован|чемпионат|фестивал|праздник|погод|\b№\s*\d/i
+/** Prefer subset / lift regime wording over generic «склоны открыты» marketing lines. */
+const PARTIAL_DETAIL_PREFER_RE =
+  /(?:две|2)\s+трасс|только\s+(?:склон|трасс|работа)|по\s+мере\s+наполняемост|будут\s+включаться|не\s+все\s+(?:склон|трасс)|первый(?:\s+и\s+второй)?\s+склон|№\s*\d|закрыт[аы]?\s+подъ[её]мник/i
 
 /** Cap for durable `detail` on restriction.partial (characters). */
 const PARTIAL_DETAIL_MAX = 140
@@ -269,8 +272,12 @@ export function partialRestrictionDetail(title, body, now = new Date(), refIso) 
     .map((s) => s.trim())
     .filter(Boolean)
   const titleText = String(title || '').trim()
-  const picked = sentences.find((s) => PARTIAL_DETAIL_HINT_RE.test(s))
-  const raw = picked || (PARTIAL_DETAIL_HINT_RE.test(titleText) ? titleText : '')
+  const hinted = sentences.filter((s) => PARTIAL_DETAIL_HINT_RE.test(s))
+  const picked =
+    hinted.find((s) => PARTIAL_DETAIL_PREFER_RE.test(s)) ||
+    hinted[0] ||
+    (PARTIAL_DETAIL_HINT_RE.test(titleText) ? titleText : '')
+  const raw = picked
   let text = raw
     .replace(/https?:\/\/\S+|www\.\S+/gi, '')
     .replace(/\s+/g, ' ')
@@ -605,10 +612,53 @@ function pickPartialDetail(textDetail, facDetail, eventYmd, now) {
  * @param {Date} [now]
  * @returns {object[]}
  */
+/**
+ * Yukki channel open signal (keep in sync with yukkiSeasonOpenMatch in important.mjs).
+ * @param {string} text
+ */
+function yukkiChannelOpenClearsOffSeason(text) {
+  const t = normalizeText(text)
+  if (!t || /сезон\s+закрыт|закрыто\s+до\s+сезон/i.test(t)) return false
+  if (
+    /оснежен|снежн\w+\s+пушк|готовим\s+склон/i.test(t) &&
+    !/сезон\s+открыт|открываем\s+сезон|склон[ыа]?\s+открыт|открываем\s+(?:\S+\s+){0,2}склон|открытие\s+(?:\S+\s+){0,2}склон/i.test(
+      t,
+    )
+  ) {
+    return false
+  }
+  return (
+    /сезон\s+открыт/i.test(t) ||
+    /открываем\s+(?:горнолыжн\S*\s+)?сезон/i.test(t) ||
+    /открытие\s+(?:горнолыжн\S*\s+|зимн\S*\s+)?сезон/i.test(t) ||
+    /стартует\s+(?:\S+\s+){0,2}сезон/i.test(t) ||
+    /открываем\s+(?:\S+\s+){0,2}склон/i.test(t) ||
+    /открытие\s+(?:\S+\s+){0,2}склон/i.test(t) ||
+    /склон[ыа]?\s+открыт/i.test(t)
+  )
+}
+
+/**
+ * Drop managed off-season stickies when fresher channel news already signals open
+ * (hourly/daily merge can briefly keep both before the next VK detect).
+ * @param {string} resortId
+ * @param {object[]} items
+ */
+function filterRelevantImportantItems(resortId, items) {
+  const relevant = items.filter((item) => item && item.resortId === resortId)
+  if (resortId === 'yukki') {
+    const hasOpen = relevant.some((item) =>
+      yukkiChannelOpenClearsOffSeason(`${item.title || ''} ${item.body || ''}`),
+    )
+    if (hasOpen) return relevant.filter((item) => item.id !== 'yukki-off-season')
+  }
+  return relevant
+}
+
 export function buildResortTags(resortId, items, now = new Date()) {
   if (!resortId || !Array.isArray(items)) return []
   const nowMs = now.getTime()
-  const relevant = items.filter((item) => item && item.resortId === resortId)
+  const relevant = filterRelevantImportantItems(resortId, items)
 
   // A dated opening post clears earlier «closed / warning» signals.
   let openedAt = 0
