@@ -593,6 +593,71 @@ export function formatHoursTablePeriods(periods) {
   return stripped
 }
 
+const FACILITY_DAY_BAND_SEP = '·'
+
+/**
+ * Igora detail: «Склон №4 · пн–пт» rows (one band per period).
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ */
+export function isFacilityDayBandHoursSchedule(periods) {
+  if (!periods?.length) return false
+  return periods.every((p) => String(p.days || '').includes(FACILITY_DAY_BAND_SEP))
+}
+
+/**
+ * @param {string} days
+ */
+export function displayDayBandLabel(days) {
+  const stripped = stripWeekdayAbbrDots(days)
+  return stripped.replace(/(пн|вт|ср|чт|пт|сб|вс)/gi, (m) => {
+    const lower = m.toLowerCase()
+    return lower.charAt(0).toUpperCase() + lower.slice(1)
+  })
+}
+
+/**
+ * @param {string} days
+ * @param {string} open
+ * @param {string} close
+ */
+export function facilityHoursPillLabel(days, open, close) {
+  const openN = normalizeCardTime(open)
+  const closeN = normalizeCardTime(close)
+  const slot =
+    openN && closeN ? `${openN}–${closeN}` : 'выходной'
+  return `${displayDayBandLabel(days)} ${slot}`
+}
+
+/**
+ * Group Igora per-slope × day-band periods into one card row per slope.
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} periods
+ * @returns {{ name: string, slots: { days: string, open: string, close: string }[] }[] | null}
+ */
+export function formatFacilityHoursCards(periods) {
+  if (!isFacilityDayBandHoursSchedule(periods)) return null
+  /** @type {string[]} */
+  const order = []
+  /** @type {Map<string, { days: string, open: string, close: string }[]>} */
+  const map = new Map()
+  for (const p of periods) {
+    const raw = String(p.days || '').trim()
+    const sep = raw.indexOf(FACILITY_DAY_BAND_SEP)
+    if (sep < 0) return null
+    const name = raw.slice(0, sep).trim()
+    const days = stripWeekdayAbbrDots(raw.slice(sep + 1).trim())
+    const open = normalizeCardTime(p.open)
+    const close = normalizeCardTime(p.close)
+    if (!name || !days) continue
+    if (!map.has(name)) {
+      order.push(name)
+      map.set(name, [])
+    }
+    map.get(name).push({ days, open, close })
+  }
+  if (!order.length) return null
+  return order.map((name) => ({ name, slots: map.get(name) }))
+}
+
 /**
  * Join schedule segments with `\n` (and trim). No trailing/separating `;`.
  * @param {string[]} parts

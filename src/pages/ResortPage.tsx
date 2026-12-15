@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DataTable } from '../components/DataTable'
+import { FacilityHoursCards } from '../components/FacilityHoursCards'
 import { ExternalLink, LinkedText } from '../components/LinkedText'
 import { ResortMap } from '../components/ResortMap'
 import { SkipassTables } from '../components/SkipassTables'
@@ -9,6 +10,7 @@ import { liveCardTags, resolveActiveCardStatus } from '../lib/card-tags'
 import {
   cardNewsHoursText,
   formatUpdatedAt,
+  formatFacilityHoursCards,
   formatHoursTablePeriods,
   hoursFor,
   hoursLeadText,
@@ -120,6 +122,7 @@ export function ResortPage({ data }: { data: SiteData }) {
     : (effectiveHoursLead ??
       (hours?.periods?.length || newsHoursExtra || openingDayNote ? null : 'Нет данных'))
   const hoursTableRows = inactive ? null : formatHoursTablePeriods(hours?.periods)
+  const facilityHoursCards = inactive ? null : formatFacilityHoursCards(hours?.periods)
   const liveTags = !inactive ? liveCardTags(data.cardTags, resort.id, tagClock) : []
   const untilSeasonTag = liveTags.find((tag) => tag.id === 'closure.until_season')
   const restrictionNotes = restrictionNoteRows(liveTags, data.important, resort.id)
@@ -264,7 +267,10 @@ export function ResortPage({ data }: { data: SiteData }) {
                 <LinkedText text={hoursSummary} />
               </p>
             )}
-            {hoursTableRows && hoursTableRows.length > 0 && (
+            {facilityHoursCards && facilityHoursCards.length > 0 ? (
+              <FacilityHoursCards cards={facilityHoursCards} />
+            ) : null}
+            {!facilityHoursCards?.length && hoursTableRows && hoursTableRows.length > 0 ? (
               <DataTable aria-label="Часы работы">
                 <thead>
                   <tr>
@@ -287,7 +293,7 @@ export function ResortPage({ data }: { data: SiteData }) {
                   ))}
                 </tbody>
               </DataTable>
-            )}
+            ) : null}
             {hours?.status === 'failed' && (
               <p className="muted">
                 Последний сбор часов не удался — показаны прежние данные, если они были.
