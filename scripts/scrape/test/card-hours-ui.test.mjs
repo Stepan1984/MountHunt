@@ -121,10 +121,10 @@ function normalizeCardHoursSummary(text) {
 
 function cardHoursText(hours) {
   if (!hours) return 'нет данных'
-  // Prefer aggregate «общее время» for named-facility schedules (Krasnoe-style).
-  const aggregated = aggregateFacilityHoursForCard(hours.periods)
+  const cardLinePeriods = hours.cardPeriods?.length ? hours.cardPeriods : hours.periods
+  const aggregated = aggregateFacilityHoursForCard(cardLinePeriods)
   if (aggregated) return aggregated
-  const fromPeriods = formatCardHoursFromPeriods(hours.periods)
+  const fromPeriods = formatCardHoursFromPeriods(cardLinePeriods)
   if (fromPeriods) return fromPeriods
   const raw = (hours.summary || '').trim()
   if (!raw) return 'нет данных'
@@ -151,27 +151,11 @@ describe('card hours UI helpers', () => {
       normalizeCardHoursSummary(
         'Горнолыжные склоны закрыты на летний период. Ближайший график (прочее): Понедельник: закрыто; Вторник: закрыто; Среда: 12:00–22:00',
       ),
-      [
-        'пн: выходной',
-        'вт: выходной',
-        'ср: 12:00–22:00',
-        'чт: выходной',
-        'пт: выходной',
-        'сб: выходной',
-        'вс: выходной',
-      ].join('\n'),
+      'пн–вт: выходной\nср: 12:00–22:00',
     )
     assert.equal(
       normalizeCardHoursSummary('Сезон закрыт. пн: выходной; вт–пт: 11:00–22:00'),
-      [
-        'пн: выходной',
-        'вт: 11:00–22:00',
-        'ср: 11:00–22:00',
-        'чт: 11:00–22:00',
-        'пт: 11:00–22:00',
-        'сб: выходной',
-        'вс: выходной',
-      ].join('\n'),
+      'пн: выходной\nвт–пт: 11:00–22:00',
     )
     assert.equal(
       normalizeCardHoursSummary('На 25.11.2026: склоны/подъёмники закрыты до сезона'),
@@ -183,15 +167,7 @@ describe('card hours UI helpers', () => {
     )
     assert.equal(
       normalizeCardHoursSummary('будни 12:00–18:00; выходные 10:00–18:00'),
-      [
-        'пн: 12:00–18:00',
-        'вт: 12:00–18:00',
-        'ср: 12:00–18:00',
-        'чт: 12:00–18:00',
-        'пт: 12:00–18:00',
-        'сб: 10:00–18:00',
-        'вс: 10:00–18:00',
-      ].join('\n'),
+      'пн–пт: 12:00–18:00\nсб–вс: 10:00–18:00',
     )
     assert.equal(
       normalizeCardHoursSummary(
@@ -244,22 +220,22 @@ describe('card hours UI helpers', () => {
     assert.equal(normalizeCardHoursSummary('График работы: 11.00 - 21.45'), 'График работы: 11:00–21:45')
   })
 
-  it('formats periods: one line per weekday пн–вс, closed → выходной', () => {
+  it('formats cards: abbr, Mon-first, consecutive grouping (detail table keeps perDay)', () => {
+    assert.equal(
+      formatCardHoursFromPeriods([
+        { days: 'пн', open: '11:00', close: '22:00' },
+        { days: 'вт', open: '11:00', close: '22:00' },
+        { days: 'ср', open: '11:00', close: '22:00' },
+      ]),
+      'пн–ср: 11:00–22:00',
+    )
     assert.equal(
       formatCardHoursFromPeriods([
         { days: 'ср., чт., пт.', open: '15:00', close: '21:00' },
         { days: 'сб., вс.', open: '10:00', close: '21:00' },
         { days: 'пн., вт.', open: '', close: '' },
       ]),
-      [
-        'пн: выходной',
-        'вт: выходной',
-        'ср: 15:00–21:00',
-        'чт: 15:00–21:00',
-        'пт: 15:00–21:00',
-        'сб: 10:00–21:00',
-        'вс: 10:00–21:00',
-      ].join('\n'),
+      'пн–вт: выходной\nср–пт: 15:00–21:00\nсб–вс: 10:00–21:00',
     )
     const zoldolRaw = [
       { days: 'Понедельник', open: '', close: '' },
@@ -271,15 +247,7 @@ describe('card hours UI helpers', () => {
     ]
     assert.equal(
       formatCardHoursFromPeriods(zoldolRaw),
-      [
-        'пн: выходной',
-        'вт: выходной',
-        'ср: 12:00–22:00',
-        'чт: 12:00–22:00',
-        'пт: 12:00–23:00',
-        'сб: 11:00–23:00',
-        'вс: выходной',
-      ].join('\n'),
+      'пн–вт: выходной\nср–чт: 12:00–22:00\nпт: 12:00–23:00\nсб: 11:00–23:00',
     )
     assert.deepEqual(groupHoursPeriods(zoldolRaw), [
       { days: 'пн–вт', open: '', close: '' },
@@ -301,43 +269,33 @@ describe('card hours UI helpers', () => {
         { days: 'будни', open: '12:00', close: '18:00' },
         { days: 'выходные', open: '10:00', close: '18:00' },
       ]),
-      [
-        'пн: 12:00–18:00',
-        'вт: 12:00–18:00',
-        'ср: 12:00–18:00',
-        'чт: 12:00–18:00',
-        'пт: 12:00–18:00',
-        'сб: 10:00–18:00',
-        'вс: 10:00–18:00',
-      ].join('\n'),
+      'пн–пт: 12:00–18:00\nсб–вс: 10:00–18:00',
     )
     assert.equal(
       formatCardHoursFromPeriods([
         { days: 'пн–пт', open: '11:00', close: '22:30' },
         { days: 'сб–вс', open: '9:00', close: '22:30' },
       ]),
-      [
-        'пн: 11:00–22:30',
-        'вт: 11:00–22:30',
-        'ср: 11:00–22:30',
-        'чт: 11:00–22:30',
-        'пт: 11:00–22:30',
-        'сб: 9:00–22:30',
-        'вс: 9:00–22:30',
-      ].join('\n'),
+      'пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30',
     )
     assert.equal(
       formatCardHoursFromPeriods([{ days: 'ежедневно', open: '10:00', close: '18:00' }]),
-      [
-        'пн: 10:00–18:00',
-        'вт: 10:00–18:00',
-        'ср: 10:00–18:00',
-        'чт: 10:00–18:00',
-        'пт: 10:00–18:00',
-        'сб: 10:00–18:00',
-        'вс: 10:00–18:00',
-      ].join('\n'),
+      'ежедневно: 10:00–18:00',
     )
+    const okhtaLike = [
+      { days: 'Понедельник', open: '11:00', close: '22:00' },
+      { days: 'Вторник', open: '11:00', close: '22:00' },
+      { days: 'Среда', open: '11:00', close: '22:00' },
+      { days: 'Четверг', open: '11:00', close: '22:00' },
+      { days: 'Пятница', open: '11:00', close: '22:00' },
+      { days: 'Суббота', open: '10:00', close: '22:00' },
+      { days: 'Воскресенье', open: '10:00', close: '22:00' },
+    ]
+    assert.equal(
+      formatCardHoursFromPeriods(okhtaLike),
+      'пн–пт: 11:00–22:00\nсб–вс: 10:00–22:00',
+    )
+    assert.equal(formatHoursTablePeriods(okhtaLike)?.length, 7)
   })
 
   it('committed Zolotaya hours are abbr+merged and match card summary', () => {
@@ -349,18 +307,7 @@ describe('card hours UI helpers', () => {
       ['пн–чт', 'пт', 'сб', 'вс'],
     )
     assert.doesNotMatch(z.periods.map((p) => p.days).join(' '), /Понедельник|Вторник|Среда/i)
-    assert.equal(
-      formatCardHoursFromPeriods(z.periods),
-      [
-        'пн: 12:00–21:00',
-        'вт: 12:00–21:00',
-        'ср: 12:00–21:00',
-        'чт: 12:00–21:00',
-        'пт: 12:00–22:00',
-        'сб: 9:00–22:00',
-        'вс: 9:00–21:00',
-      ].join('\n'),
-    )
+    assert.equal(formatCardHoursFromPeriods(z.periods), z.summary)
   })
 
   it('strips weekday abbr dots and keeps commas (Puhtolova)', () => {
@@ -376,18 +323,7 @@ describe('card hours UI helpers', () => {
       ['Среда, Четверг', 'Пятница', 'Суббота'],
     )
     assert.doesNotMatch(p.periods.map((row) => row.days).join(' '), /\bпн\.|\bвт\.|\bср\./)
-    assert.equal(
-      formatCardHoursFromPeriods(p.periods),
-      [
-        'пн: выходной',
-        'вт: выходной',
-        'ср: 15:00–21:00',
-        'чт: 15:00–21:00',
-        'пт: 15:00–22:00',
-        'сб: 10:00–22:00',
-        'вс: выходной',
-      ].join('\n'),
-    )
+    assert.equal(formatCardHoursFromPeriods(p.periods), p.summary)
   })
 
   it('active committed hours have no status-leak on the card line', () => {
@@ -425,6 +361,39 @@ describe('card hours UI helpers', () => {
     assert.equal(cardHoursText({ periods: KRASNOE_DIFF_HOURS, summary: '' }), '10:00–18:00')
   })
 
+  it('cardHoursText uses cardPeriods (merged slopes), not lift aggregate', () => {
+    const igoraCard = {
+      cardPeriods: [
+        { days: 'пн–пт', open: '11:00', close: '22:00' },
+        { days: 'сб', open: '10:00', close: '23:00' },
+        { days: 'вс', open: '10:00', close: '21:00' },
+      ],
+      periods: [{ days: 'Склон №1 · пн–пт', open: '11:00', close: '22:00' }],
+      summary: '',
+    }
+    const line = cardHoursText(igoraCard)
+    assert.match(line, /пн–пт: 11:00–22:00/)
+    assert.match(line, /сб: 10:00–23:00/)
+    assert.match(line, /вс: 10:00–21:00/)
+
+    const krasnoeCard = {
+      cardPeriods: [
+        { days: 'пн–чт', open: '11:00', close: '19:45' },
+        { days: 'пт', open: '11:00', close: '20:45' },
+        { days: 'сб', open: '11:00', close: '20:00' },
+        { days: 'вс', open: '11:00', close: '19:00' },
+      ],
+      periods: [
+        { days: 'Ленточный подъемник №6 (15.12.2026)', open: '11:00', close: '19:45' },
+      ],
+      summary: '',
+    }
+    const kLine = cardHoursText(krasnoeCard)
+    assert.match(kLine, /пн–чт: 11:00–19:45/)
+    assert.match(kLine, /пт: 11:00–20:45/)
+    assert.doesNotMatch(kLine, /^11:00–/m)
+  })
+
   it('weekday periods stay formatted as before (no facility aggregate)', () => {
     const weekdays = [
       { days: 'пн–пт', open: '11:00', close: '22:30' },
@@ -434,15 +403,7 @@ describe('card hours UI helpers', () => {
     assert.equal(aggregateFacilityHoursForCard(weekdays), null)
     assert.equal(
       cardHoursText({ periods: weekdays, summary: '' }),
-      [
-        'пн: 11:00–22:30',
-        'вт: 11:00–22:30',
-        'ср: 11:00–22:30',
-        'чт: 11:00–22:30',
-        'пт: 11:00–22:30',
-        'сб: 9:00–22:30',
-        'вс: 9:00–22:30',
-      ].join('\n'),
+      'пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30',
     )
   })
 

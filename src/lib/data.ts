@@ -723,7 +723,7 @@ export function hoursPeriodDisplayValue(open: string, close: string): string {
  * (line break between groups, no `;`, Mon-first, abbr + consecutive grouping).
  */
 export function formatCardHoursFromPeriods(periods: HoursPeriod[] | undefined): string | null {
-  const rows = groupHoursPeriods(periods, { perDay: true })
+  const rows = groupHoursPeriods(periods)
   if (!rows?.length) return null
   return rows.map((r) => `${r.days}: ${cardHoursSlotValue(r.open, r.close)}`).join('\n')
 }
