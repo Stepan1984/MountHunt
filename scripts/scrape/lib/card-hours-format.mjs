@@ -312,6 +312,73 @@ function cardTimeToMinutes(t) {
   return Number(m[1]) * 60 + Number(m[2])
 }
 
+/** @param {number} mins */
+function minutesToCardTime(mins) {
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return `${h}:${String(m).padStart(2, '0')}`
+}
+
+/**
+ * Igora card schedule: per-day union of slopes, open–close intersection
+ * among slopes that operate that day.
+ * @param {{ name?: string, periods?: { days?: string, open?: string, close?: string }[] }[]} slopes
+ * @returns {{ days: string, open: string, close: string }[] | null}
+ */
+export function mergeIgoraSlopeHoursForCard(slopes) {
+  if (!Array.isArray(slopes) || !slopes.length) return null
+
+  /** @type {({ open: string, close: string } | null)[]} */
+  const daySlots = Array.from({ length: 7 }, () => null)
+
+  for (const slope of slopes) {
+    /** @type {({ open: string, close: string } | null)[]} */
+    const slopeDays = Array.from({ length: 7 }, () => null)
+    for (const p of slope.periods || []) {
+      const parsed = parseCardDaysLabel(p.days || '')
+      if (!parsed.indices) continue
+      const open = normalizeCardTime(p.open)
+      const close = normalizeCardTime(p.close)
+      if (!open || !close) continue
+      for (const i of parsed.indices) {
+        if (!slopeDays[i]) slopeDays[i] = { open, close }
+      }
+    }
+
+    for (let i = 0; i < 7; i++) {
+      const slot = slopeDays[i]
+      if (!slot) continue
+      const o = cardTimeToMinutes(slot.open)
+      const c = cardTimeToMinutes(slot.close)
+      if (o == null || c == null || o > c) continue
+      const agg = daySlots[i]
+      if (!agg) {
+        daySlots[i] = { open: slot.open, close: slot.close }
+        continue
+      }
+      const ao = cardTimeToMinutes(agg.open)
+      const ac = cardTimeToMinutes(agg.close)
+      if (ao == null || ac == null) continue
+      const newOpen = Math.max(ao, o)
+      const newClose = Math.min(ac, c)
+      if (newOpen > newClose) {
+        daySlots[i] = null
+        continue
+      }
+      daySlots[i] = { open: minutesToCardTime(newOpen), close: minutesToCardTime(newClose) }
+    }
+  }
+
+  /** @type {{ days: string, open: string, close: string }[]} */
+  const raw = []
+  for (let i = 0; i < 7; i++) {
+    const slot = daySlots[i]
+    if (slot) raw.push({ days: WEEKDAY_NAMES[i], open: slot.open, close: slot.close })
+  }
+  if (!raw.length) return null
+  return groupHoursPeriods(raw)
+}
+
 /**
  * Aggregate working facility open/close → «11:00–17:45», or null when not a facility schedule.
  * «Общее время» = min open – max close across periods that have both clocks.
@@ -354,6 +421,14 @@ export function aggregateFacilityHoursForCard(periods) {
  */
 export function groupPeriodsByIdenticalHours(periods) {
   if (!isNamedFacilityHoursSchedule(periods)) return null
+  // Igora-style «Склон №4 · пн–пт»: keep one table row per slope × day band.
+  if (periods.some((p) => String(p.days || '').includes('·'))) {
+    return periods.map((p) => ({
+      days: String(p.days || '').trim(),
+      open: normalizeCardTime(p.open),
+      close: normalizeCardTime(p.close),
+    }))
+  }
   /** @type {Map<string, { days: string[], open: string, close: string }>} */
   const groups = new Map()
   for (const p of periods) {
