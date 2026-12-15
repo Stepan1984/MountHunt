@@ -88,6 +88,29 @@ describe('facility-status mapping (igora)', () => {
     assert.equal(status?.slopes?.['slope-1'], 'open')
     assert.equal(status?.slopes?.['slope-4'], 'closed')
   })
+
+  it('maps «Открыты склоны №2, №4 и инструкторский» → №2 + №4 + instructor', () => {
+    const text = 'Открыты склоны №2, №4 и инструкторский.'
+    const status = inferResortFacilityStatus('igora', text, {
+      updatedAt: '2026-12-15T02:59:18Z',
+    })
+    assert.equal(status?.slopes?.['slope-1'], 'open')
+    assert.equal(status?.slopes?.['slope-2'], 'open')
+    assert.equal(status?.slopes?.['slope-4'], 'open')
+    assert.ok(isPartialFacilityStatus(status, getResortFacilities('igora')))
+    assert.match(
+      facilityStatusDetail(status, getResortFacilities('igora')) || '',
+      /склон №2/i,
+    )
+    assert.match(
+      facilityStatusDetail(status, getResortFacilities('igora')) || '',
+      /склон №4/i,
+    )
+    assert.match(
+      facilityStatusDetail(status, getResortFacilities('igora')) || '',
+      /инструкторск/i,
+    )
+  })
 })
 
 describe('facility-status mapping (tuutari-park)', () => {
@@ -110,6 +133,8 @@ describe('facility-status mapping (tuutari-park)', () => {
     assert.ok(isPartialFacilityStatus(status, getResortFacilities('tuutari-park')))
     const detail = facilityStatusDetail(status, getResortFacilities('tuutari-park'))
     assert.match(detail || '', /учебн/i)
+    // Slope-only summary must not hide the open/closed lift regime.
+    assert.match(detail || '', /подъ[её]мник/i)
   })
 
   it('maps «открыт учебный склон» (+ central wait wording) → training open; partial vs full legend', () => {

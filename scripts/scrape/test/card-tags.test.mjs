@@ -370,6 +370,70 @@ describe('card-tags expiry', () => {
     assert.doesNotMatch(tag.detail || '', /центральные склоны \(подъёмники №1 и №2\)/i)
   })
 
+  it('Igora live hero «№2, №4 и инструкторский» keeps both numbers in detail', () => {
+    const notice = {
+      id: 'igora-slopes-partial',
+      resortId: 'igora',
+      title: 'Игора: частичная работа склонов',
+      body: 'Открыты склоны №2, №4 и инструкторский.',
+      severity: 'warn',
+      publishedAt: '2026-12-15T02:59:18Z',
+      sourceUrl: 'https://igora.ru/slopes/',
+    }
+    const tags = buildResortTags('igora', [notice], new Date('2026-12-15T10:00:00+03:00'))
+    const tag = tags.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.match(tag.detail || '', /№\s*2/)
+    assert.match(tag.detail || '', /№\s*4/)
+    assert.match(tag.detail || '', /инструкторск/i)
+    assert.equal(tag.facilities?.slopes?.['slope-2'], 'open')
+    assert.equal(tag.facilities?.slopes?.['slope-4'], 'open')
+    assert.equal(tag.facilities?.slopes?.['slope-1'], 'open')
+  })
+
+  it('Tuutari central-season opening supersedes earlier training-only TG sticky', () => {
+    const trainingOnly = {
+      id: 'tuutari-tg-882',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: ЗИМА В ТУУТАРИ НАБИРАЕТ ОБОРОТЫ!',
+      body:
+        'Сейчас в Парке открыт учебный склон и работает инструкторская служба. Для открытия центрального склона требуется чуть больше времени.',
+      severity: 'info',
+      publishedAt: '2026-12-10T09:35:25Z',
+      sourceUrl: 'https://t.me/tuutaripark/882',
+    }
+    const seasonOpen = {
+      id: 'tuutari-tg-883',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: ДОЖДАЛИСЬ! ОТКРЫВАЕМ ГОРНОЛЫЖНЫЙ СЕЗОН!',
+      body:
+        'Завтра, 12 декабря, в 10:00 состоится долгожданное открытие центрального склона Туутари Парка! С завтрашнего дня работают: Центральный склон — левая сторона. Учебный склон.',
+      severity: 'info',
+      publishedAt: '2026-12-11T16:41:08Z',
+      sourceUrl: 'https://t.me/tuutaripark/883',
+    }
+    const lifts = {
+      id: 'tuutari-lifts-partial',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: частичная работа подъёмников',
+      body:
+        'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон. Подъёмники №3 и №4 будут включаться по мере наполняемости подъёмников №1 и №2.',
+      severity: 'warn',
+      publishedAt: '2026-12-15T02:57:13Z',
+      sourceUrl: 'https://www.2-park.ru/prices/lift/',
+    }
+    const tags = buildResortTags(
+      'tuutari-park',
+      [trainingOnly, seasonOpen, lifts],
+      new Date('2026-12-15T10:00:00+03:00'),
+    )
+    const tag = tags.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.deepEqual(tag.sourceItemIds, ['tuutari-lifts-partial'])
+    assert.match(tag.detail || '', /подъ[её]мник|центральн/i)
+    assert.doesNotMatch(tag.detail || '', /^работают только учебный склон$/i)
+  })
+
   it('training-slope open alone does not supersede sticky partial as full opening', () => {
     const partial = {
       id: 'tuutari-lifts-partial',
