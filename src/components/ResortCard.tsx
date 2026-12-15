@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom'
-import { cardBadgeSlots, liveCardTags } from '../lib/card-tags'
+import { cardBadgeSlots, liveCardTags, resolveActiveCardStatus } from '../lib/card-tags'
 import { useCardTagClock } from '../lib/use-card-tag-clock'
 import {
   cardHoursText,
   cardNewsHoursText,
   hoursFor,
-  slopesBadgeLabel,
 } from '../lib/data'
 import type { CardTagsDocument, HoursSnapshot, ImportantItem, Resort } from '../types'
 
@@ -30,22 +29,23 @@ export function ResortCard({
   const rawNewsTags = !inactive ? liveCardTags(cardTags, resort.id, tagClock) : []
   const untilSeasonTag = rawNewsTags.find((tag) => tag.id === 'closure.until_season')
   const partialTag = rawNewsTags.find((tag) => tag.id === 'restriction.partial')
-  // Status: «Закрыто до сезона» from news, else the slopes signal (no signal → none).
-  const slopesBadge = !inactive ? slopesBadgeLabel(resort.id, h, important) : null
-  const status = untilSeasonTag
-    ? { label: untilSeasonTag.label, className: 'badge badge--warn' }
-    : slopesBadge
-      ? {
-          label: slopesBadge,
-          className: `badge ${slopesBadge === 'Склоны закрыты' ? 'badge--warn' : 'badge--open'}`,
-        }
-      : null
-  const closed = Boolean(untilSeasonTag) || slopesBadge === 'Склоны закрыты'
+  // Status: until_season / evergreen off-season / slopes / scrape closed.
+  const status = !inactive
+    ? resolveActiveCardStatus({
+        resortId: resort.id,
+        untilSeasonTag,
+        hours: h,
+        important,
+        now: tagClock,
+      })
+    : null
+  const closed =
+    Boolean(status?.untilSeason) || status?.label === 'Склоны закрыты'
   // Ordered badges: status → partial; see cardBadgeSlots.
   const cardBadges = cardBadgeSlots({
     status,
     partialLabel: partialTag?.label ?? null,
-    untilSeason: Boolean(untilSeasonTag),
+    untilSeason: Boolean(status?.untilSeason),
   })
 
   // Active only: primary site schedule + optional highlighted news overlay.

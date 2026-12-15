@@ -304,12 +304,13 @@ describe('closed-season card honesty signals', () => {
     assert.match(cardTagsSrc, /Склоны закрыты/)
     assert.match(dataSrc, /cardHoursText/)
     assert.match(dataSrc, /stripSlopeStatusFromCardHours/)
-    // Active cards: open/closed slope badges from scrape signal; prices on detail.
-    assert.match(cardSrc, /slopesBadgeLabel/)
+    // Active cards: resolveActiveCardStatus (until_season / evergreen / slopes /
+    // scrape closed); collectSlopeSignals still ignores slopesOpen===false.
+    assert.match(cardSrc, /resolveActiveCardStatus/)
     assert.match(cardSrc, /cardBadgeSlots/)
     assert.match(cardSrc, /cardHoursText/)
     assert.match(cardSrc, /resort-card__hours/)
-    assert.match(cardSrc, /badge--open/)
+    assert.match(cardTagsSrc, /badge--open/)
     assert.match(cardTagsSrc, /badge badge--warn/)
     assert.doesNotMatch(cardSrc, /statusLabel/)
     assert.doesNotMatch(cardSrc, /Цены/)

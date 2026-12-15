@@ -7,8 +7,8 @@
  * Keep ranking rules in sync with scripts/scrape/lib/resort-card-sort.mjs.
  */
 
-import { liveCardTags } from './card-tags'
-import { hoursFor, slopesBadgeLabel } from './data'
+import { liveCardTags, resolveActiveCardStatus } from './card-tags'
+import { hoursFor } from './data'
 import type { CardTagsDocument, HoursSnapshot, ImportantItem, Resort } from '../types'
 
 /** Lower sorts earlier. */
@@ -33,12 +33,20 @@ export function sortResortsForCards(
   const decorated = resorts.map((resort, index) => {
     const inactive = resort.status !== 'active'
     const h = hoursFor(resort.id, hours)
-    // Same as the card: «Закрыто до сезона» replaces the slopes status.
-    const untilSeason =
-      !inactive &&
-      liveCardTags(cardTags, resort.id, now).some((t) => t.id === 'closure.until_season')
+    // Same as the card: until_season / evergreen / slopes / scrape closed.
+    const status = !inactive
+      ? resolveActiveCardStatus({
+          resortId: resort.id,
+          untilSeasonTag: liveCardTags(cardTags, resort.id, now).find(
+            (t) => t.id === 'closure.until_season',
+          ),
+          hours: h,
+          important,
+          now,
+        })
+      : null
     const slopesBadge =
-      !inactive && !untilSeason ? slopesBadgeLabel(resort.id, h, important) : null
+      status && !status.untilSeason ? status.label : null
     return {
       resort,
       index,

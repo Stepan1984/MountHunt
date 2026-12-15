@@ -47,7 +47,7 @@ describe('resort-card-sort tiers', () => {
     assert.match(home, /sortResortsForCards/)
     assert.match(home, /from ['"]\.\.\/lib\/resort-card-sort['"]/)
     const sortSrc = readFileSync(join(root, 'src/lib/resort-card-sort.ts'), 'utf8')
-    assert.match(sortSrc, /slopesBadgeLabel/)
+    assert.match(sortSrc, /resolveActiveCardStatus/)
     assert.match(sortSrc, /Работает/)
     assert.match(sortSrc, /closure\.until_season/)
   })
