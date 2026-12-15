@@ -36,8 +36,10 @@ describe('Progression Spot layout (MH-417)', () => {
     assert.ok(Array.isArray(spotHours.periods) && spotHours.periods.length >= 2)
     const card = formatCardHoursFromPeriods(spotHours.periods)
     assert.ok(card)
-    assert.match(card, /пн–вт:\s*выходной/i)
-    assert.match(card, /ср–вс:\s*10:45–20:45/)
+    assert.match(card, /пн:\s*выходной/i)
+    assert.match(card, /вт:\s*выходной/i)
+    assert.match(card, /ср:\s*10:45–20:45/)
+    assert.match(card, /вс:\s*10:45–20:45/)
     assert.match(spotHours.summary || '', /10:45/)
   })
 
