@@ -114,6 +114,43 @@ main {
   flex: 1;
 }
 
+/* Wide-gutter compass: north ↑ when resort grids read top → bottom. */
+.page-margin-compass {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: max(0.65rem, calc((100% - 1120px) / 2 - 2.35rem));
+  z-index: 1;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+  user-select: none;
+}
+
+.page-margin-compass__svg {
+  display: block;
+  opacity: 0.62;
+}
+
+.page-margin-compass__label {
+  fill: currentColor;
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+.page-margin-compass__label--south {
+  opacity: 0.65;
+}
+
+@media (min-width: 1240px) {
+  .page-margin-compass {
+    display: block;
+  }
+}
+
 .muted {
   color: var(--muted);
   font-size: 0.9rem;

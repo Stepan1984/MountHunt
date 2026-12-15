@@ -1,4 +1,5 @@
 import { Hero } from '../components/Hero'
+import { PageMarginCompass } from '../components/PageMarginCompass'
 import { ResortCard } from '../components/ResortCard'
 import { ResortMap } from '../components/ResortMap'
 import { sortResortsForCards } from '../lib/resort-card-sort'
@@ -16,6 +17,7 @@ export function HomePage({ data }: { data: SiteData }) {
 
   return (
     <>
+      <PageMarginCompass />
       <Hero />
 
       <section className="section explore" id="explore" aria-labelledby="explore-title">
