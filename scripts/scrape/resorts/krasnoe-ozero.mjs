@@ -14,6 +14,12 @@ import {
 } from '../lib/parse.mjs'
 import { isSeasonOpeningAnnouncement } from '../lib/season-opening.mjs'
 import { detectKrasnoeSlopeStatus } from '../lib/slope-status.mjs'
+import {
+  formatCardHoursFromPeriods,
+  groupHoursPeriods,
+  mergeIgoraSlopeHoursForCard,
+  WEEKDAY_NAMES,
+} from '../lib/card-hours-format.mjs'
 
 const PAGE_URL = 'https://krasnoeozero.ru/winter/skipass-and-lifts'
 const CSV_URL =
@@ -116,10 +122,86 @@ function pickScheduleDateColumn(header) {
   return best || dateCols[dateCols.length - 1]
 }
 
+/** @param {string} h @returns {number | null} Monday=0 … Sunday=6 */
+function weekdayIndexFromDateHeader(h) {
+  const dt = parseDateHeader(h)
+  if (!dt) return null
+  const dow = dt.getUTCDay()
+  return dow === 0 ? 6 : dow - 1
+}
+
+/**
+ * Mon–Sun grafik columns for the MSK week containing `now`.
+ * @param {string[]} header
+ * @param {Date} [now]
+ */
+function pickWeekDateColumns(header, now = new Date()) {
+  const dateCols = header
+    .filter(isDateHeader)
+    .sort(
+      (a, b) =>
+        (parseDateHeader(a)?.getTime() ?? 0) - (parseDateHeader(b)?.getTime() ?? 0),
+    )
+  if (!dateCols.length) return []
+
+  const { y, m, d } = mskYmd(now)
+  const todayUtc = Date.UTC(y, m, d)
+  const jsDow = new Date(todayUtc).getUTCDay()
+  const mondayOffset = jsDow === 0 ? -6 : 1 - jsDow
+  const mondayTs = todayUtc + mondayOffset * 86_400_000
+
+  /** @type {string[]} */
+  const week = []
+  for (let i = 0; i < 7; i++) {
+    const ts = mondayTs + i * 86_400_000
+    const dd = new Date(ts)
+    const label = `${String(dd.getUTCDate()).padStart(2, '0')}.${String(dd.getUTCMonth() + 1).padStart(2, '0')}.${dd.getUTCFullYear()}`
+    if (dateCols.includes(label)) week.push(label)
+  }
+  if (week.length) return week
+  return dateCols.slice(0, 7)
+}
+
+/** @param {string} val @returns {{ open: string, close: string } | null} */
+function parseKrasnoeDayCell(val) {
+  const v = cleanText(val || '')
+  if (!v || /закрыт|выход/i.test(v)) return null
+  if (/закрыт.*сезон/i.test(v)) return null
+  const oc = v.match(/(\d{1,2}[:.]\d{2})\s*[-–—]\s*(\d{1,2}[:.]\d{2})/)
+  if (oc) {
+    return {
+      open: oc[1].replace('.', ':'),
+      close: oc[2].replace('.', ':'),
+    }
+  }
+  if (/открыт/i.test(v) && !/закрыт/i.test(v)) return { open: '', close: '' }
+  return null
+}
+
+/**
+ * @param {string} name
+ * @param {Record<string, string>} row
+ * @param {string[]} weekCols
+ */
+function krasnoeFacilityWeekPeriods(name, row, weekCols) {
+  /** @type {{ days: string, open: string, close: string }[]} */
+  const raw = []
+  for (const col of weekCols) {
+    const wi = weekdayIndexFromDateHeader(col)
+    if (wi == null) continue
+    const cell = parseKrasnoeDayCell(row[col])
+    if (!cell?.open || !cell?.close) continue
+    raw.push({ days: WEEKDAY_NAMES[wi], open: cell.open, close: cell.close })
+  }
+  return groupHoursPeriods(raw) || []
+}
+
 /**
  * @param {string} csv
+ * @param {{ now?: Date }} [opts]
  */
-export function parseHoursFromCsv(csv) {
+export function parseHoursFromCsv(csv, opts = {}) {
+  const now = opts.now instanceof Date ? opts.now : new Date()
   const { header, rows } = parseCsv(csv)
   const dateCol = pickScheduleDateColumn(header)
   if (!dateCol) {
@@ -158,6 +240,10 @@ export function parseHoursFromCsv(csv) {
     else slopes.push(entry)
   }
 
+  const weekCols = pickWeekDateColumns(header, now)
+  /** @type {{ name: string, periods: { days: string, open: string, close: string }[] }[]} */
+  const facilities = []
+  /** @type {{ days: string, open: string, close: string }[]} */
   const periods = []
   const bits = []
   // Daytime open/close or «открыт(а)» on a lift/slope = working alpine.
@@ -177,26 +263,30 @@ export function parseHoursFromCsv(csv) {
     (e) => !e.val || /закрыт|выход/i.test(e.val),
   )
 
-  for (const e of lifts.slice(0, 6)) {
-    const oc = e.val.match(/(\d{1,2}[:.]\d{2})\s*[-–—]\s*(\d{1,2}[:.]\d{2})/)
-    if (oc) {
-      const open = oc[1].replace('.', ':')
-      const close = oc[2].replace('.', ':')
-      periods.push({ days: `${e.name} (${dateCol})`, open, close })
-      bits.push(`${e.name}: ${open}–${close}`)
-    } else if (e.val) {
-      bits.push(`${e.name}: ${e.val}`)
+  for (const e of [...lifts, ...slopes].slice(0, 8)) {
+    if (e.val) bits.push(`${e.name}: ${e.val}`)
+  }
+
+  for (const r of skiRows) {
+    const name = cleanText(r['Наименование'] || '')
+    if (!weekCols.length) continue
+    const bands = krasnoeFacilityWeekPeriods(name, r, weekCols)
+    if (!bands.length) continue
+    facilities.push({ name, periods: bands })
+    for (const p of bands) {
+      periods.push({ days: `${name} · ${p.days}`, open: p.open, close: p.close })
     }
   }
 
-  if (!bits.length && slopes.length) {
-    const sample = slopes[0]
-    bits.push(`Трассы: ${sample.val || 'нет данных'} (${dateCol})`)
-  }
+  const cardPeriods = mergeIgoraSlopeHoursForCard(facilities)
 
-  // Closed-until-season → slopesOpen / badge; keep schedule bits in summary when present.
-  // No real times → plain «нет данных» phrasing (never bare «График на DATE»).
-  let summary = bits.slice(0, 4).join('\n') || 'Нет данных о режиме склонов'
+  let summary = cardPeriods?.length
+    ? formatCardHoursFromPeriods(cardPeriods) ||
+      cardPeriods.map((p) => `${p.days}: ${p.open}–${p.close}`).join('\n')
+    : bits.slice(0, 4).join('\n') || 'Нет данных о режиме склонов'
+  if (!cardPeriods?.length && allClosed && /закрыт/i.test(bits.join(' '))) {
+    summary = bits.slice(0, 4).join('\n') || 'Закрыто'
+  }
 
   const pack = {
     closedUntilSeason,
@@ -215,7 +305,8 @@ export function parseHoursFromCsv(csv) {
       sourceUrl: HOURS_PAGE_URL,
       summary,
       periods,
-      status: bits.length || closedUntilSeason ? 'ok' : 'partial',
+      cardPeriods: cardPeriods || undefined,
+      status: periods.length || bits.length || closedUntilSeason ? 'ok' : 'partial',
       slopesOpen: slopeStatus.slopesOpen,
     }),
     important,

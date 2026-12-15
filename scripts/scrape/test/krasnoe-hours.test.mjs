@@ -3,6 +3,11 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
+import {
+  facilityHoursPillLabel,
+  formatCardHoursFromPeriods,
+  formatFacilityHoursCards,
+} from '../lib/card-hours-format.mjs'
 import { detectKrasnoeImportantFromFlags } from '../lib/important.mjs'
 import {
   KRASNOE_HOURS_CSV_URL,
@@ -10,6 +15,9 @@ import {
 } from '../resorts/krasnoe-ozero.mjs'
 
 const fixturesDir = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
+
+/** Mid-week anchor so week columns 14.12–20.12.2026 resolve in fixtures. */
+const MID_DEC_2026 = new Date('2026-12-16T12:00:00+03:00')
 
 /**
  * Minimal grafik CSV: some trails still «закрыта до сезона», main slope open,
@@ -92,13 +100,15 @@ describe('Krasnoe hours CSV → slopesOpen', () => {
       join(fixturesDir, 'krasnoe-hours-staff.csv'),
       'utf8',
     )
-    const { hours, important } = parseHoursFromCsv(csv)
+    const { hours, important } = parseHoursFromCsv(csv, {
+      now: new Date('2020-01-01T12:00:00+03:00'),
+    })
     assert.equal(hours.slopesOpen, true)
     assert.equal(important.length, 0)
     assert.ok(
       hours.periods.some(
         (p) =>
-          /Кресельный подъемник №1/i.test(p.days) &&
+          /Кресельный подъемник №1 ·/i.test(p.days) &&
           p.open === '11:00' &&
           p.close === '17:45',
       ),
@@ -107,7 +117,7 @@ describe('Krasnoe hours CSV → slopesOpen', () => {
     assert.ok(
       hours.periods.some(
         (p) =>
-          /Ленточный подъемник №6/i.test(p.days) &&
+          /Ленточный подъемник №6 ·/i.test(p.days) &&
           p.open === '11:00' &&
           p.close === '17:45',
       ),
@@ -136,5 +146,46 @@ describe('Krasnoe hours CSV → slopesOpen', () => {
       'weekday Закрыто must not become until_season',
     )
     assert.match(hours.summary, /Закрыто/i)
+  })
+})
+
+describe('Krasnoe weekly schedule from grafik CSV', () => {
+  it('parses lifts and trails into Igora-style bands (no dates in pills)', () => {
+    const csv = readFileSync(join(fixturesDir, 'krasnoe-hours-week.csv'), 'utf8')
+    const { hours, important } = parseHoursFromCsv(csv, { now: MID_DEC_2026 })
+    assert.equal(important.length, 0)
+    assert.equal(hours.slopesOpen, true)
+    assert.ok(hours.periods.length >= 8)
+    assert.ok(hours.periods.every((p) => p.days.includes('·')))
+    assert.doesNotMatch(
+      hours.periods.map((p) => p.days).join('\n'),
+      /\d{1,2}\.\d{1,2}/,
+    )
+
+    const trail4 = hours.periods.filter((p) => /^Трасса №4 ·/.test(p.days))
+    assert.deepEqual(trail4, [
+      { days: 'Трасса №4 · пн–чт', open: '11:00', close: '19:45' },
+      { days: 'Трасса №4 · пт', open: '11:00', close: '20:45' },
+      { days: 'Трасса №4 · сб', open: '10:00', close: '21:45' },
+      { days: 'Трасса №4 · вс', open: '10:00', close: '20:45' },
+    ])
+
+    assert.ok(hours.cardPeriods?.length >= 4)
+    const card = formatCardHoursFromPeriods(hours.cardPeriods)
+  // Card = intersection of hours across facilities that work that day (Игора #203).
+    assert.match(card, /пн.*11:00–19:45/)
+    assert.match(card, /пт.*11:00–20:45/)
+    assert.match(card, /сб.*11:00–20:00/)
+    assert.match(card, /вс.*11:00–19:00/)
+
+    const rows = formatFacilityHoursCards(hours.periods)
+    const t4 = rows?.find((c) => c.name === 'Трасса №4')
+    assert.ok(t4)
+    assert.equal(
+      facilityHoursPillLabel(t4.slots[0].days, t4.slots[0].open, t4.slots[0].close),
+      'Пн–Чт 11:00–19:45',
+    )
+    assert.ok(rows?.some((c) => /Ленточный подъемник №6/i.test(c.name)))
+    assert.ok(rows?.some((c) => /Кресельный подъемник №1/i.test(c.name)))
   })
 })
