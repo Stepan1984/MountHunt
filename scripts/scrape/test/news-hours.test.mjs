@@ -533,12 +533,12 @@ describe('news-hours wiring', () => {
     // Home cards never show «из новости»; news hours use highlighted extra line.
     assert.doesNotMatch(cardSrc, /resort-card__hours-note/)
     assert.doesNotMatch(cardSrc, /h\?\.hoursNote|hours\.hoursNote/)
-    assert.match(cardSrc, /cardNewsHoursText/)
+    assert.match(cardSrc, /cardNewsHoursOverlayText/)
     assert.match(cardSrc, /resort-card__hours-extra/)
     const pageSrc = readFileSync(join(root, 'src/pages/ResortPage.tsx'), 'utf8')
     assert.doesNotMatch(pageSrc, /hours\?\.hoursNote/)
     assert.match(pageSrc, /detail-hours-extra/)
-    assert.match(pageSrc, /cardNewsHoursText/)
+    assert.match(pageSrc, /cardNewsHoursOverlayText/)
   })
 
   it('no active resort has news wiping primary (hoursNote / TG-only periods)', () => {
