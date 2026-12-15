@@ -1176,6 +1176,84 @@ main {
   margin-top: 1.75rem;
 }
 
+/* Igora-style facility hours: one card row per slope, day bands as pills. */
+.facility-hours-cards {
+  list-style: none;
+  margin: 0.4rem 0 0.8rem;
+  padding: 0;
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(242, 247, 249, 0.88));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+}
+
+.facility-hours-cards__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.facility-hours-cards__row:last-child {
+  border-bottom: 0;
+}
+
+.facility-hours-cards__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 600;
+  color: var(--graphite);
+  overflow-wrap: anywhere;
+}
+
+.facility-hours-cards__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.5rem;
+  justify-content: flex-end;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.facility-hours-cards__pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 90, 74, 0.2);
+  background: rgba(143, 184, 201, 0.16);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--graphite);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .facility-hours-cards__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .facility-hours-cards__name {
+    flex: none;
+  }
+
+  .facility-hours-cards__pills {
+    flex: none;
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
 /* Shared pine/ice data tables (skipass, flat prices, hours). */
 .mh-table-wrap {
   display: block;

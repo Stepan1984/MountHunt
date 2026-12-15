@@ -375,6 +375,67 @@ export type HoursTablePeriod = {
   close: string
 }
 
+export type FacilityHoursCard = {
+  name: string
+  slots: HoursTablePeriod[]
+}
+
+const FACILITY_DAY_BAND_SEP = '·'
+
+/** Igora detail: «Склон №4 · пн–пт» rows (one band per period). */
+export function isFacilityDayBandHoursSchedule(
+  periods: HoursPeriod[] | undefined,
+): boolean {
+  if (!periods?.length) return false
+  return periods.every((p) => String(p.days || '').includes(FACILITY_DAY_BAND_SEP))
+}
+
+/** Title-case weekday abbrs in day bands («пн–пт» → «Пн–Пт»). */
+export function displayDayBandLabel(days: string): string {
+  const stripped = stripWeekdayAbbrDots(days)
+  return stripped.replace(/(пн|вт|ср|чт|пт|сб|вс)/gi, (m) => {
+    const lower = m.toLowerCase()
+    return lower.charAt(0).toUpperCase() + lower.slice(1)
+  })
+}
+
+export function facilityHoursPillLabel(
+  days: string,
+  open: string,
+  close: string,
+): string {
+  return `${displayDayBandLabel(days)} ${hoursPeriodDisplayValue(open, close)}`
+}
+
+/**
+ * Group Igora per-slope × day-band periods into one card row per slope.
+ * Returns null for non–day-band facility schedules (e.g. Krasnoe lifts).
+ */
+export function formatFacilityHoursCards(
+  periods: HoursPeriod[] | undefined,
+): FacilityHoursCard[] | null {
+  if (!isFacilityDayBandHoursSchedule(periods)) return null
+  const order: string[] = []
+  const map = new Map<string, HoursTablePeriod[]>()
+  for (const p of periods!) {
+    const raw = String(p.days || '').trim()
+    const sep = raw.indexOf(FACILITY_DAY_BAND_SEP)
+    if (sep < 0) return null
+    const name = raw.slice(0, sep).trim()
+    const days = stripWeekdayAbbrDots(raw.slice(sep + 1).trim())
+    const open = normalizeCardTime(p.open)
+    const close = normalizeCardTime(p.close)
+    if (!name || !days) continue
+    if (!map.has(name)) {
+      order.push(name)
+      map.set(name, [])
+    }
+    map.get(name)!.push({ days, open, close })
+  }
+  if (!order.length) return null
+  return order.map((name) => ({ name, slots: map.get(name)! }))
+}
+
 /** Date or date-range label: «30.11–06.12», «25.11.2026». */
 const DATE_OR_RANGE_LABEL =
   /^\d{1,2}\.\d{1,2}(?:\.\d{2,4})?(?:\s*[–\-−—]\s*\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)?$/

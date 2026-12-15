@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url'
 import {
   aggregateFacilityHoursForCard,
   formatCardHoursFromPeriods,
+  formatFacilityHoursCards,
+  facilityHoursPillLabel,
   formatHoursTablePeriods,
   groupHoursPeriods,
   groupPeriodsByIdenticalHours,
@@ -443,6 +445,30 @@ describe('card hours UI helpers', () => {
     )
   })
 
+  it('groups Igora facility × day bands into card rows with pills', () => {
+    const periods = [
+      { days: 'Склон №1 · пн–пт', open: '11:00', close: '22:00' },
+      { days: 'Склон №4 · пн–пт', open: '11:00', close: '22:00' },
+      { days: 'Склон №4 · сб', open: '10:00', close: '23:00' },
+      { days: 'Склон №4 · вс', open: '10:00', close: '21:00' },
+      { days: 'Инструкторский склон · пн–пт', open: '11:00', close: '22:00' },
+      { days: 'Инструкторский склон · сб', open: '10:00', close: '23:00' },
+      { days: 'Инструкторский склон · вс', open: '10:00', close: '21:00' },
+    ]
+    const cards = formatFacilityHoursCards(periods)
+    assert.ok(cards)
+    assert.equal(cards.length, 3)
+    assert.equal(cards[0].name, 'Склон №1')
+    assert.equal(cards[0].slots.length, 1)
+    assert.equal(cards[1].name, 'Склон №4')
+    assert.equal(cards[1].slots.length, 3)
+    assert.equal(
+      facilityHoursPillLabel('пн–пт', '11:00', '22:00'),
+      'Пн–Пт 11:00–22:00',
+    )
+    assert.equal(formatFacilityHoursCards([{ days: 'пн–пт', open: '11:00', close: '22:00' }]), null)
+  })
+
   it('groups identical facility hours into one table row (dates stripped)', () => {
     assert.deepEqual(groupPeriodsByIdenticalHours(KRASNOE_SAME_HOURS), [
       {
@@ -598,6 +624,8 @@ describe('card hours UI helpers', () => {
     assert.match(pageSrc, /detail-hours-extra/)
     assert.doesNotMatch(pageSrc, /hours\?\.hoursNote|hours\.hoursNote/)
     assert.match(pageSrc, /formatHoursTablePeriods/)
+    assert.match(pageSrc, /formatFacilityHoursCards/)
+    assert.match(pageSrc, /FacilityHoursCards/)
     assert.match(pageSrc, /hoursPeriodDisplayValue/)
     assert.match(pageSrc, /hoursTableLabelColumn/)
     assert.match(cssSrc, /\.resort-card__hours-extra/)
@@ -611,6 +639,7 @@ describe('card hours UI helpers', () => {
     assert.match(dataSrc, /isNewsHoursRedundantWithPrimary/)
     assert.match(dataSrc, /stripWeekdayAbbrDots/)
     assert.match(dataSrc, /formatHoursTablePeriods/)
+    assert.match(dataSrc, /formatFacilityHoursCards/)
     assert.match(dataSrc, /groupHoursPeriods/)
     assert.match(dataSrc, /formatDayIndices/)
     assert.match(dataSrc, /aggregateFacilityHoursForCard/)
@@ -625,5 +654,6 @@ describe('card hours UI helpers', () => {
     // formatHoursTablePeriods groups facility schedules.
     assert.match(dataSrc, /formatHoursTablePeriods[\s\S]*groupPeriodsByIdenticalHours/)
     assert.match(cssSrc, /\.resort-card__hours[\s\S]*white-space:\s*pre-line/)
+    assert.match(cssSrc, /\.facility-hours-cards__pill/)
   })
 })
