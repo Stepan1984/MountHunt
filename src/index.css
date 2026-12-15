@@ -112,46 +112,55 @@ img {
 
 main {
   flex: 1;
+  position: relative;
+  z-index: 1;
 }
 
 /* Wide-gutter compass: north ↑ when resort grids read top → bottom. */
 .page-margin-compass {
-  display: none;
-  position: fixed;
-  top: 50%;
-  left: max(0.65rem, calc((100% - 1120px) / 2 - 2.35rem));
-  z-index: 1;
-  transform: translateY(-50%);
-  color: var(--muted);
   pointer-events: none;
   user-select: none;
 }
 
-.page-margin-compass__svg {
-  display: block;
+.page-margin-compass__rose {
+  display: none;
+  position: fixed;
+  top: 50%;
+  z-index: 0;
+  transform: translateY(-50%);
+  opacity: 0.34;
 }
 
-.page-margin-compass__ring {
-  stroke: var(--pine-mid);
-  stroke-width: 1;
-  opacity: 0.38;
+.page-margin-compass__rose--start {
+  left: max(0.65rem, calc((100% - 1120px) / 2 - 3.25rem));
+}
+
+.page-margin-compass__rose--end {
+  right: max(0.65rem, calc((100% - 1120px) / 2 - 3.25rem));
+}
+
+/* ~one resort card tall (padding + title + facts block). */
+.page-margin-compass__svg {
+  display: block;
+  height: 11rem;
+  width: auto;
 }
 
 .page-margin-compass__diamond {
   stroke: var(--pine-mid);
   stroke-width: 1;
   fill: none;
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 .page-margin-compass__facet--north {
   fill: var(--pine);
-  opacity: 0.9;
+  opacity: 0.72;
 }
 
 .page-margin-compass__facet--south {
   fill: var(--pine-mid);
-  opacity: 0.22;
+  opacity: 0.18;
 }
 
 .page-margin-compass__north-label {
@@ -160,10 +169,11 @@ main {
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.06em;
+  opacity: 0.75;
 }
 
 @media (min-width: 1240px) {
-  .page-margin-compass {
+  .page-margin-compass__rose {
     display: block;
   }
 }
