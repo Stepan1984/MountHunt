@@ -269,7 +269,7 @@ export function groupHoursPeriods(periods, options = undefined) {
  * @returns {string | null}
  */
 export function formatCardHoursFromPeriods(periods) {
-  const rows = groupHoursPeriods(periods, { perDay: true })
+  const rows = groupHoursPeriods(periods)
   if (!rows?.length) return null
   return rows.map((r) => `${r.days}: ${hoursValue(r)}`).join('\n')
 }
