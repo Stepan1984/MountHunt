@@ -191,6 +191,57 @@ describe('facility-status mapping (okhta-park)', () => {
   })
 })
 
+describe('facility-status mapping (krasnoe-ozero)', () => {
+  /** Live TG daily schedule shape (redlakeclub/1927), no open verbs. */
+  const KRASNOE_TG_DAILY =
+    'График работы горнолыжного курорта «Красное Озеро» на 15 декабря ' +
+    'Время работы: с 11:00 до 19:45 ' +
+    'Трассы: 🟢 Учебная (№10) 🔵 Основной склон (№4) ' +
+    'Подъёмники: 6⃣ Бугельный подъемник №2 8⃣ Ленточный №6 (учебный склон) ' +
+    '✅ Основной прокат горнолыжного оборудования ✅ Служба инструкторов ✅ Кафе'
+
+  /** Site grafik summary lines (hours.json), mixed open hours + closed. */
+  const KRASNOE_GRAFIK_SUMMARY =
+    'Ленточный подъемник №6: 11:00–19:45\n' +
+    'Кресельный подъемник №1: Закрыто\n' +
+    'Бугельный подъемник №2: 11:00–19:45'
+
+  it('maps emoji TG daily listing → open subset; partial vs full intermap catalog', () => {
+    const status = inferResortFacilityStatus('krasnoe-ozero', KRASNOE_TG_DAILY, {
+      updatedAt: '2026-12-15T07:30:01Z',
+    })
+    assert.ok(status)
+    assert.equal(status.slopes?.['trail-10'], 'open')
+    assert.equal(status.slopes?.['trail-4'], 'open')
+    assert.equal(status.lifts?.['tow-2'], 'open')
+    assert.equal(status.lifts?.['magic-carpet-6'], 'open')
+    assert.ok(isPartialFacilityStatus(status, getResortFacilities('krasnoe-ozero')))
+    const detail = facilityStatusDetail(status, getResortFacilities('krasnoe-ozero'))
+    assert.match(detail || '', /трасс|№\s*4|учебн|№\s*10/i)
+    assert.match(detail || '', /подъ[её]мник\s*№\s*2/i)
+    assert.match(detail || '', /ленточн[а-я]*\s+подъ[её]мник\s*№\s*6/i)
+  })
+
+  it('maps site grafik summary → open lifts with hours + closed chair; partial', () => {
+    const status = inferResortFacilityStatus('krasnoe-ozero', KRASNOE_GRAFIK_SUMMARY, {
+      updatedAt: '2026-12-15T14:33:27Z',
+    })
+    assert.equal(status?.lifts?.['magic-carpet-6'], 'open')
+    assert.equal(status?.lifts?.['tow-2'], 'open')
+    assert.equal(status?.lifts?.['chair-1'], 'closed')
+    assert.ok(isPartialFacilityStatus(status, getResortFacilities('krasnoe-ozero')))
+  })
+
+  it('does not treat bare «учебный склон» under carpet №6 as trail-10 open alone', () => {
+    const text = 'Работает ленточный №6 (учебный склон). Остальные трассы закрыты.'
+    const status = inferResortFacilityStatus('krasnoe-ozero', text, {
+      updatedAt: '2026-12-15T12:00:00Z',
+    })
+    assert.equal(status?.slopes?.['trail-10'], undefined)
+    assert.notEqual(status?.slopes?.['trail-10'], 'open')
+  })
+})
+
 describe('facility-status guards', () => {
   it('empty catalog resorts skip (no status / not partial)', () => {
     const status = inferResortFacilityStatus('severny-sklon', 'открыт учебный склон', {
@@ -247,6 +298,43 @@ describe('facility-status → card-tags wiring', () => {
     assert.equal(tag.detail, 'работают только склон №4 и инструкторский')
     assert.equal(tag.facilities?.slopes?.['slope-4'], 'open')
     assert.equal(tag.facilities?.slopes?.['slope-1'], 'open')
+  })
+
+  it('Krasnoe emoji TG daily → restriction.partial + open trails/lifts (sticky)', () => {
+    const notice = {
+      id: 'krasnoe-tg-1927',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро: График работы горнолыжного курорта «Красное Озеро» на 15 декабря',
+      body:
+        'Время работы: с 11:00 до 19:45 Трассы: 🟢 Учебная (№10) 🔵 Основной склон (№4) ' +
+        'Подъёмники: 6⃣ Бугельный подъемник №2 8⃣ Ленточный №6 (учебный склон) ' +
+        '✅ Основной прокат горнолыжного оборудования ✅ Служба инструкторов ✅ Кафе',
+      severity: 'warn',
+      publishedAt: '2026-12-15T07:30:01Z',
+      sourceUrl: 'https://t.me/redlakeclub/1927',
+    }
+    assert.deepEqual(classifyItem(notice, 'krasnoe-ozero'), ['restriction.partial'])
+    const live = buildResortTags(
+      'krasnoe-ozero',
+      [notice],
+      new Date('2026-12-15T18:00:00+03:00'),
+    )
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
+    assert.equal(tag.facilities?.slopes?.['trail-10'], 'open')
+    assert.equal(tag.facilities?.slopes?.['trail-4'], 'open')
+    assert.equal(tag.facilities?.lifts?.['tow-2'], 'open')
+    assert.equal(tag.facilities?.lifts?.['magic-carpet-6'], 'open')
+    assert.match(tag.detail || '', /трасс|№\s*4|учебн|№\s*10/i)
+    assert.match(tag.detail || '', /подъ[её]мник\s*№\s*2/i)
+    assert.match(tag.detail || '', /ленточн[а-я]*\s+подъ[её]мник\s*№\s*6/i)
+    const later = buildResortTags(
+      'krasnoe-ozero',
+      [notice],
+      new Date('2026-12-25T12:00:00+03:00'),
+    )
+    assert.ok(later.find((t) => t.id === 'restriction.partial'), 'flag partial stays sticky')
   })
 
   it('Tuutari training-only flags keep partial even without PARTIAL_RE-style filler', () => {

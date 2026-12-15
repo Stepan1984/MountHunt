@@ -753,6 +753,47 @@ describe('card-tags expiry', () => {
     assert.ok(later.find((t) => t.id === 'restriction.partial'), 'flag partial stays sticky')
   })
 
+  it('open-ended Krasnoe TG daily listing is sticky (not end of «15 декабря» / publishedAt)', () => {
+    // OPEN_ENDED_SLOPE_REGIME_RE: «Трассы:» / «Подъёмники:» — regime day in the title
+    // must not become eventDate / end-of-pub-day expiry (AGENTS TTL).
+    const notice = {
+      id: 'krasnoe-tg-1927',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро: График работы горнолыжного курорта «Красное Озеро» на 15 декабря',
+      body:
+        'Время работы: с 11:00 до 19:45 Трассы: 🟢 Учебная (№10) 🔵 Основной склон (№4) ' +
+        'Подъёмники: 6⃣ Бугельный подъемник №2 8⃣ Ленточный №6 (учебный склон) ' +
+        '✅ Основной прокат горнолыжного оборудования ✅ Служба инструкторов ✅ Кафе',
+      severity: 'warn',
+      publishedAt: '2026-12-15T07:30:01Z',
+      sourceUrl: 'https://t.me/redlakeclub/1927',
+    }
+    assert.deepEqual(classifyItem(notice, 'krasnoe-ozero'), ['restriction.partial'])
+    const live = buildResortTags(
+      'krasnoe-ozero',
+      [notice],
+      new Date('2026-12-15T18:00:00+03:00'),
+    )
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.equal(tag.eventDate, undefined)
+    assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
+    assert.equal(tag.facilities?.slopes?.['trail-10'], 'open')
+    assert.equal(tag.facilities?.slopes?.['trail-4'], 'open')
+    assert.equal(tag.facilities?.lifts?.['tow-2'], 'open')
+    assert.equal(tag.facilities?.lifts?.['magic-carpet-6'], 'open')
+    assert.match(tag.detail || '', /ленточн[а-я]*\s+подъ[её]мник\s*№\s*6/i)
+    const nextWeek = buildResortTags(
+      'krasnoe-ozero',
+      [notice],
+      new Date('2026-12-22T12:00:00+03:00'),
+    )
+    assert.ok(
+      nextWeek.find((t) => t.id === 'restriction.partial'),
+      'daily listing partial must remain until superseded',
+    )
+  })
+
   it('facility-flag subset open still sticky when PARTIAL_RE would not match alone', () => {
     const notice = {
       id: 'okhta-trail1-open',
