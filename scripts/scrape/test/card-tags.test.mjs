@@ -259,6 +259,54 @@ describe('card-tags expiry', () => {
     assert.deepEqual(classifyItem(notice, 'okhta-park'), ['restriction.partial'])
   })
 
+  it('Okhta VK partial detail names the subset, not the generic «склоны открыты» headline', () => {
+    const notice = {
+      id: 'okhta-vk-31619',
+      resortId: 'okhta-park',
+      title:
+        'Охта-Парк: Склоны открыты, катание продолжается! На улице плюсовая температура, но это не значит…',
+      body:
+        'Склоны открыты, катание продолжается! На улице плюсовая температура, но это не значит, что горнолыжный сезон в «Охта Парке» поставлен на паузу. Снега достаточно, и две трассы продолжают работу.',
+      severity: 'info',
+      publishedAt: '2026-12-08T00:00:00Z',
+      sourceUrl: 'https://vk.com/wall-80896849_31619',
+    }
+    const live = buildResortTags('okhta-park', [notice], new Date('2026-12-16T00:20:00+03:00'))
+    const tag = live.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.match(tag.detail, /две\s+трасс/i)
+    assert.doesNotMatch(tag.detail, /^склоны\s+открыты,\s*катание\s+продолжается/i)
+  })
+
+  it('Yukki: учебный склон opening drops stale managed off-season from tag merge', () => {
+    const offSeason = {
+      id: 'yukki-off-season',
+      resortId: 'yukki',
+      title: 'Юкки: сезон закрыт',
+      body: 'Сезон закрыт / закрыто до сезона. Горнолыжные склоны Юкки вне сезона; ждём новость об открытии.',
+      severity: 'warn',
+      publishedAt: '2026-12-15T21:05:00Z',
+      sourceUrl: 'https://vk.com/skyukki',
+    }
+    const training = {
+      id: 'yukki-vk-3007',
+      resortId: 'yukki',
+      title:
+        'Открытие учебного склона! Сегодня в 15:00 мы открываем учебный склон в СК «Юкки»!',
+      body: 'Открытие учебного склона! Сегодня в 15:00 мы открываем учебный склон в СК «Юкки»!',
+      severity: 'info',
+      publishedAt: '2026-12-14T00:00:00Z',
+      sourceUrl: 'https://vk.com/wall-210315202_3007',
+    }
+    const now = new Date('2026-12-16T00:20:00+03:00')
+    const tags = buildResortTags('yukki', [offSeason, training], now)
+    assert.deepEqual(
+      tags.map((t) => t.id),
+      ['restriction.partial'],
+    )
+    assert.equal(tags[0].sourceItemIds[0], 'yukki-vk-3007')
+  })
+
   it('open-ended Okhta partial is sticky (no «с 28 ноября» eventDate; survives past publishedAt day)', () => {
     const notice = {
       id: 'okhta-slopes-partial',
