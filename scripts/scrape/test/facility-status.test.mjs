@@ -218,7 +218,8 @@ describe('facility-status mapping (krasnoe-ozero)', () => {
     assert.ok(isPartialFacilityStatus(status, getResortFacilities('krasnoe-ozero')))
     const detail = facilityStatusDetail(status, getResortFacilities('krasnoe-ozero'))
     assert.match(detail || '', /трасс|№\s*4|учебн|№\s*10/i)
-    assert.match(detail || '', /подъ[её]мник|№\s*2|ленточн|№\s*6/i)
+    assert.match(detail || '', /подъ[её]мник\s*№\s*2/i)
+    assert.match(detail || '', /ленточн[а-я]*\s+подъ[её]мник\s*№\s*6/i)
   })
 
   it('maps site grafik summary → open lifts with hours + closed chair; partial', () => {
@@ -326,7 +327,8 @@ describe('facility-status → card-tags wiring', () => {
     assert.equal(tag.facilities?.lifts?.['tow-2'], 'open')
     assert.equal(tag.facilities?.lifts?.['magic-carpet-6'], 'open')
     assert.match(tag.detail || '', /трасс|№\s*4|учебн|№\s*10/i)
-    assert.match(tag.detail || '', /подъ[её]мник|№\s*2|ленточн|№\s*6/i)
+    assert.match(tag.detail || '', /подъ[её]мник\s*№\s*2/i)
+    assert.match(tag.detail || '', /ленточн[а-я]*\s+подъ[её]мник\s*№\s*6/i)
     const later = buildResortTags(
       'krasnoe-ozero',
       [notice],

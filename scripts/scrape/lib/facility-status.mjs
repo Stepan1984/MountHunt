@@ -586,7 +586,11 @@ export function facilityStatusDetail(status, catalog) {
   const shortLift = (l) => {
     const n = l.match(/№\s*(\d+)/)
     if (n) return `подъёмник №${n[1]}`
-    if (/ленточн/i.test(l)) return 'ленточный подъёмник'
+    // Catalog may omit «№» («Ленточный подъёмник 6»).
+    if (/ленточн/i.test(l)) {
+      const carpetN = l.match(/(\d+)/)
+      return carpetN ? `ленточный подъёмник №${carpetN[1]}` : 'ленточный подъёмник'
+    }
     if (/учебн/i.test(l)) return 'учебный подъёмник'
     return l.toLowerCase()
   }
