@@ -582,3 +582,70 @@ export function reformatCardHoursSummaryText(text) {
   parts.push(...opaque)
   return joinCardHoursParts(parts)
 }
+
+/**
+ * @param {{ days: string, open: string, close: string }} row
+ */
+function periodRowKey(row) {
+  return `${row.days}\t${normalizeCardTime(row.open)}\t${normalizeCardTime(row.close)}`
+}
+
+/**
+ * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} newsPeriods
+ * @param {string | null | undefined} newsSummary
+ */
+function groupedNewsScheduleRows(newsPeriods, newsSummary) {
+  const fromPeriods = groupHoursPeriods(newsPeriods)
+  if (fromPeriods?.length) return fromPeriods
+  const raw = (newsSummary || '').trim()
+  if (!raw) return null
+  /** @type {{ days: string, open: string, close: string }[]} */
+  const parsed = []
+  for (const seg of raw.split(/\n+/).flatMap((line) => line.split(/\s*;\s*/))) {
+    const trimmed = seg.trim()
+    if (!trimmed) continue
+    const m = trimmed.match(/^(.+?):\s*(.+)$/)
+    if (!m) continue
+    const days = m[1].trim()
+    let rest = m[2].trim()
+    rest = rest.replace(/^(\d{1,2}:\d{2}\s*[–\-−—]\s*\d{1,2}:\d{2}).*$/, '$1')
+    const oc = rest.match(/^(\d{1,2}:\d{2})\s*[–\-−—]\s*(\d{1,2}:\d{2})$/)
+    if (oc) parsed.push({ days, open: oc[1], close: oc[2] })
+  }
+  return groupHoursPeriods(parsed)
+}
+
+/**
+ * True when additive news-hours repeat the site schedule already shown in `periods`.
+ * Keep in sync with src/lib/data.ts `isNewsHoursRedundantWithPrimary`.
+ * @param {{ periods?: { days?: string, open?: string | null, close?: string | null }[], newsPeriods?: { days?: string, open?: string | null, close?: string | null }[], newsSummary?: string | null } | null | undefined} hours
+ */
+export function isNewsHoursRedundantWithPrimary(hours) {
+  if (!hours) return false
+  const primaryRows = groupHoursPeriods(hours.periods)
+  if (!primaryRows?.length) return false
+
+  const newsRows = groupedNewsScheduleRows(hours.newsPeriods, hours.newsSummary)
+  if (!newsRows?.length) return false
+
+  const primaryKeys = new Set(primaryRows.map((row) => periodRowKey(row)))
+  if (newsRows.every((row) => primaryKeys.has(periodRowKey(row)))) {
+    return true
+  }
+
+  const openPrimaryValues = new Set(
+    primaryRows.filter((row) => row.open && row.close).map((row) => hoursValue(row)),
+  )
+  if (openPrimaryValues.size !== 1) return false
+
+  const newsValues = new Set(newsRows.map((row) => hoursValue(row)))
+  if (newsValues.size !== 1) return false
+  const [newsSlot] = [...newsValues]
+  if (newsSlot === 'выходной') return false
+
+  if (!newsRows.every((row) => DATE_OR_RANGE_LABEL.test(row.days.trim()))) {
+    return false
+  }
+
+  return openPrimaryValues.has(newsSlot)
+}

@@ -870,6 +870,86 @@ export function cardNewsHoursText(hours: HoursSnapshot | undefined): string | nu
   return cleaned || null
 }
 
+function newsHoursPeriodRowKey(row: { days: string; open: string; close: string }): string {
+  return `${row.days}\t${normalizeCardTime(row.open)}\t${normalizeCardTime(row.close)}`
+}
+
+function groupedNewsScheduleRows(
+  newsPeriods: HoursSnapshot['newsPeriods'],
+  newsSummary: string | null | undefined,
+): { days: string; open: string; close: string }[] | null {
+  const fromPeriods = groupHoursPeriods(newsPeriods)
+  if (fromPeriods?.length) return fromPeriods
+  const raw = (newsSummary || '').trim()
+  if (!raw) return null
+  const parsed: HoursPeriod[] = []
+  for (const seg of raw.split(/\n+/).flatMap((line) => line.split(/\s*;\s*/))) {
+    const trimmed = seg.trim()
+    if (!trimmed) continue
+    const m = trimmed.match(/^(.+?):\s*(.+)$/)
+    if (!m) continue
+    const days = m[1].trim()
+    let rest = m[2].trim()
+    rest = rest.replace(/^(\d{1,2}:\d{2}\s*[–\-−—]\s*\d{1,2}:\d{2}).*$/, '$1')
+    const oc = rest.match(/^(\d{1,2}:\d{2})\s*[–\-−—]\s*(\d{1,2}:\d{2})$/)
+    if (oc) parsed.push({ days, open: oc[1], close: oc[2] })
+  }
+  return groupHoursPeriods(parsed)
+}
+
+/**
+ * True when additive news-hours repeat the site schedule already shown in `periods`.
+ * Keep in sync with scripts/scrape/lib/card-hours-format.mjs.
+ */
+export function isNewsHoursRedundantWithPrimary(hours: HoursSnapshot | undefined): boolean {
+  if (!hours) return false
+  const primaryRows = groupHoursPeriods(hours.periods)
+  if (!primaryRows?.length) return false
+
+  const newsRows = groupedNewsScheduleRows(hours.newsPeriods, hours.newsSummary)
+  if (!newsRows?.length) return false
+
+  const primaryKeys = new Set(primaryRows.map((row) => newsHoursPeriodRowKey(row)))
+  if (newsRows.every((row) => primaryKeys.has(newsHoursPeriodRowKey(row)))) {
+    return true
+  }
+
+  const openPrimaryValues = new Set(
+    primaryRows
+      .filter((row) => row.open && row.close)
+      .map((row) => cardHoursSlotValue(row.open, row.close)),
+  )
+  if (openPrimaryValues.size !== 1) return false
+
+  const newsValues = new Set(
+    newsRows.map((row) => cardHoursSlotValue(row.open, row.close)),
+  )
+  if (newsValues.size !== 1) return false
+  const newsSlot = [...newsValues][0]
+  if (newsSlot === 'выходной') return false
+
+  if (!newsRows.every((row) => DATE_OR_RANGE_LABEL.test(row.days.trim()))) {
+    return false
+  }
+
+  return openPrimaryValues.has(newsSlot)
+}
+
+/** Hide «открытые dd.mm» on detail when scrape already shows open hours in `periods`. */
+export function isOpeningDayNoteRedundant(hours: HoursSnapshot | undefined): boolean {
+  if (!hours || hours.slopesOpen !== true) return false
+  const rows = groupHoursPeriods(hours.periods)
+  return Boolean(rows?.some((row) => row.open && row.close))
+}
+
+/** Highlighted news-hours line when it adds information beyond the main schedule. */
+export function cardNewsHoursOverlayText(hours: HoursSnapshot | undefined): string | null {
+  const text = cardNewsHoursText(hours)
+  if (!text) return null
+  if (isNewsHoursRedundantWithPrimary(hours)) return null
+  return text
+}
+
 export function pricesFor(resortId: string, prices: PriceSnapshot[]): PriceSnapshot | undefined {
   return prices.find((p) => p.resortId === resortId)
 }

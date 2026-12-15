@@ -20,6 +20,7 @@ import {
   reformatCardHoursSummaryText,
   stripWeekdayAbbrDots,
   hoursLeadText,
+  isNewsHoursRedundantWithPrimary,
   stripPeriodScheduleFromLead,
   trimFacilityHoursLead,
 } from '../lib/card-hours-format.mjs'
@@ -538,13 +539,52 @@ describe('card hours UI helpers', () => {
     assert.equal(hoursTableLabelColumn([{ days: 'ежедневно', open: '10:00', close: '18:00' }]), 'Дни')
   })
 
+  it('isNewsHoursRedundantWithPrimary hides overlay when news matches site schedule', () => {
+  const tuutari = {
+    periods: [
+      { days: 'будни', open: '12:00', close: '21:00' },
+      { days: 'выходные', open: '10:00', close: '21:00' },
+    ],
+    newsPeriods: [{ days: 'пн–пт', open: '12:00', close: '21:00' }],
+    newsSummary: 'пн–пт: 12:00–21:00',
+  }
+  assert.equal(isNewsHoursRedundantWithPrimary(tuutari), true)
+
+  const igora = {
+    periods: [{ days: 'Пн–Пт', open: '11:00', close: '22:00' }],
+    newsPeriods: [{ days: '14.12–20.12', open: '11:00', close: '22:00' }],
+    newsSummary: '14.12–20.12: 11:00–22:00',
+  }
+  assert.equal(isNewsHoursRedundantWithPrimary(igora), true)
+
+  const krasnoe = {
+    periods: [
+      { days: 'Ленточный подъемник №6 (15.12.2026)', open: '11:00', close: '19:45' },
+      { days: 'Бугельный подъемник №2 (15.12.2026)', open: '11:00', close: '19:45' },
+    ],
+    newsPeriods: [{ days: '15.12', open: '11:00', close: '19:45' }],
+    newsSummary: '15.12: 11:00–19:45',
+  }
+  assert.equal(isNewsHoursRedundantWithPrimary(krasnoe), true)
+
+  const freshNews = {
+    periods: [
+      { days: 'пн–пт', open: '11:00', close: '22:00' },
+      { days: 'сб–вс', open: '9:00', close: '22:30' },
+    ],
+    newsPeriods: [{ days: '28.11', open: '9:00', close: '22:30' }],
+    newsSummary: '28.11: 9:00–22:30',
+  }
+  assert.equal(isNewsHoursRedundantWithPrimary(freshNews), false)
+})
+
   it('ResortCard wires cardHoursText + resort-card__hours + pre-line', () => {
     const cardSrc = readFileSync(join(root, 'src/components/ResortCard.tsx'), 'utf8')
     const pageSrc = readFileSync(join(root, 'src/pages/ResortPage.tsx'), 'utf8')
     const dataSrc = readFileSync(join(root, 'src/lib/data.ts'), 'utf8')
     const cssSrc = readFileSync(join(root, 'src/index.css'), 'utf8')
     assert.match(cardSrc, /cardHoursText/)
-    assert.match(cardSrc, /cardNewsHoursText/)
+    assert.match(cardSrc, /cardNewsHoursOverlayText/)
     assert.doesNotMatch(cardSrc, /<dt>Часы<\/dt>/)
     assert.match(cardSrc, /resort-card__hours/)
     assert.match(cardSrc, /resort-card__hours-extra/)
@@ -553,6 +593,7 @@ describe('card hours UI helpers', () => {
     // «из новости» label is never shown — news hours are a highlighted extra line.
     assert.doesNotMatch(cardSrc, /resort-card__hours-note/)
     assert.doesNotMatch(cardSrc, /h\?\.hoursNote|hours\.hoursNote/)
+    assert.match(pageSrc, /cardNewsHoursOverlayText/)
     assert.match(pageSrc, /detail-lead resort-card__hours/)
     assert.match(pageSrc, /detail-hours-extra/)
     assert.doesNotMatch(pageSrc, /hours\?\.hoursNote|hours\.hoursNote/)
@@ -566,6 +607,8 @@ describe('card hours UI helpers', () => {
     assert.match(dataSrc, /stripSlopeStatusFromCardHours/)
     assert.match(dataSrc, /formatCardHoursFromPeriods/)
     assert.match(dataSrc, /cardNewsHoursText/)
+    assert.match(dataSrc, /cardNewsHoursOverlayText/)
+    assert.match(dataSrc, /isNewsHoursRedundantWithPrimary/)
     assert.match(dataSrc, /stripWeekdayAbbrDots/)
     assert.match(dataSrc, /formatHoursTablePeriods/)
     assert.match(dataSrc, /groupHoursPeriods/)

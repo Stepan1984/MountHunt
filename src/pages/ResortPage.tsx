@@ -7,7 +7,7 @@ import { SkipassTables } from '../components/SkipassTables'
 import { WebcamSection } from '../components/WebcamPlayer'
 import { liveCardTags, resolveActiveCardStatus } from '../lib/card-tags'
 import {
-  cardNewsHoursText,
+  cardNewsHoursOverlayText,
   formatUpdatedAt,
   formatHoursTablePeriods,
   hoursFor,
@@ -19,6 +19,7 @@ import {
   publicImportantBody,
   publicPriceNote,
   resortAddressQuery,
+  isOpeningDayNoteRedundant,
   resortOpeningDayNote,
   scrapeStatusLabel,
   yandexMapsUrl,
@@ -102,13 +103,15 @@ export function ResortPage({ data }: { data: SiteData }) {
     !inactive && hours?.summary ? localizePublicText(hours.summary) : null
   const hoursLead = hoursLeadText(hoursSummaryRaw, hours?.periods)
   // Additive news overlay — above the main table, highlighted (no «из новости» label).
-  const newsHoursRaw = inactive ? null : cardNewsHoursText(hours)
+  const newsHoursRaw = inactive ? null : cardNewsHoursOverlayText(hours)
   // A «Нет данных…» stub must not sit above real news hours, and an identical
   // news line must not repeat the main schedule.
   // Opening-day note for the detail page (even when the card has no «Работает»).
-  const openingDayNote = !inactive
+  const openingDayNoteRaw = !inactive
     ? resortOpeningDayNote(resort.id, data.important)
     : null
+  const openingDayNote =
+    openingDayNoteRaw && !isOpeningDayNoteRedundant(hours) ? openingDayNoteRaw : null
   const hoursLeadIsStub = Boolean(hoursLead && /^нет\s+данных(?:\s|$)/i.test(hoursLead))
   // Suppress the stub when news hours or an opening-day note already inform the visitor.
   const effectiveHoursLead =
