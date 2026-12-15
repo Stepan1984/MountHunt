@@ -1301,7 +1301,12 @@ export function yukkiSeasonOpenMatch(text) {
   if (!t) return false
   if (yukkiOffSeasonMatch(t)) return false
   // Snowmaking / prep alone must not invent open.
-  if (/оснежен|снежн\w+\s+пушк|готовим\s+склон/i.test(t) && !/сезон\s+открыт|открываем\s+сезон|склон[ыа]?\s+открыт/i.test(t)) {
+  if (
+    /оснежен|снежн\w+\s+пушк|готовим\s+склон/i.test(t) &&
+    !/сезон\s+открыт|открываем\s+сезон|склон[ыа]?\s+открыт|открываем\s+(?:\S+\s+){0,2}склон|открытие\s+(?:\S+\s+){0,2}склон/i.test(
+      t,
+    )
+  ) {
     return false
   }
   return (
@@ -1309,7 +1314,9 @@ export function yukkiSeasonOpenMatch(text) {
     /открываем\s+(?:горнолыжн\S*\s+)?сезон/i.test(t) ||
     /открытие\s+(?:горнолыжн\S*\s+|зимн\S*\s+)?сезон/i.test(t) ||
     /стартует\s+(?:\S+\s+){0,2}сезон/i.test(t) ||
-    /открываем\s+(?:горнолыжн\S*\s+)?склон/i.test(t) ||
+    // «открываем учебный склон» / «Открытие учебного склона» (live wall-3007).
+    /открываем\s+(?:\S+\s+){0,2}склон/i.test(t) ||
+    /открытие\s+(?:\S+\s+){0,2}склон/i.test(t) ||
     /склон[ыа]?\s+открыт/i.test(t)
   )
 }
