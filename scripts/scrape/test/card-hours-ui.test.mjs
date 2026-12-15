@@ -121,10 +121,10 @@ function normalizeCardHoursSummary(text) {
 
 function cardHoursText(hours) {
   if (!hours) return 'нет данных'
-  // Prefer aggregate «общее время» for named-facility schedules (Krasnoe-style).
-  const aggregated = aggregateFacilityHoursForCard(hours.periods)
+  const cardLinePeriods = hours.cardPeriods?.length ? hours.cardPeriods : hours.periods
+  const aggregated = aggregateFacilityHoursForCard(cardLinePeriods)
   if (aggregated) return aggregated
-  const fromPeriods = formatCardHoursFromPeriods(hours.periods)
+  const fromPeriods = formatCardHoursFromPeriods(cardLinePeriods)
   if (fromPeriods) return fromPeriods
   const raw = (hours.summary || '').trim()
   if (!raw) return 'нет данных'
@@ -359,6 +359,39 @@ describe('card hours UI helpers', () => {
   it('aggregates different facility open/close to min open–max close', () => {
     assert.equal(aggregateFacilityHoursForCard(KRASNOE_DIFF_HOURS), '10:00–18:00')
     assert.equal(cardHoursText({ periods: KRASNOE_DIFF_HOURS, summary: '' }), '10:00–18:00')
+  })
+
+  it('cardHoursText uses cardPeriods (merged slopes), not lift aggregate', () => {
+    const igoraCard = {
+      cardPeriods: [
+        { days: 'пн–пт', open: '11:00', close: '22:00' },
+        { days: 'сб', open: '10:00', close: '23:00' },
+        { days: 'вс', open: '10:00', close: '21:00' },
+      ],
+      periods: [{ days: 'Склон №1 · пн–пт', open: '11:00', close: '22:00' }],
+      summary: '',
+    }
+    const line = cardHoursText(igoraCard)
+    assert.match(line, /пн–пт: 11:00–22:00/)
+    assert.match(line, /сб: 10:00–23:00/)
+    assert.match(line, /вс: 10:00–21:00/)
+
+    const krasnoeCard = {
+      cardPeriods: [
+        { days: 'пн–чт', open: '11:00', close: '19:45' },
+        { days: 'пт', open: '11:00', close: '20:45' },
+        { days: 'сб', open: '11:00', close: '20:00' },
+        { days: 'вс', open: '11:00', close: '19:00' },
+      ],
+      periods: [
+        { days: 'Ленточный подъемник №6 (15.12.2026)', open: '11:00', close: '19:45' },
+      ],
+      summary: '',
+    }
+    const kLine = cardHoursText(krasnoeCard)
+    assert.match(kLine, /пн–чт: 11:00–19:45/)
+    assert.match(kLine, /пт: 11:00–20:45/)
+    assert.doesNotMatch(kLine, /^11:00–/m)
   })
 
   it('weekday periods stay formatted as before (no facility aggregate)', () => {
