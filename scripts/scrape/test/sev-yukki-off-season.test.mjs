@@ -219,3 +219,23 @@ describe('Yukki off-season (MH-433)', () => {
     assert.deepEqual(classifyItem(off, 'yukki'), ['closure.until_season'])
   })
 })
+
+describe('MH-458: daily scrapers do not wipe hourly off-season stickies', () => {
+  it('Severny daily pack marks importantInconclusive (channel owns sticky)', () => {
+    const src = readFileSync(join(root, 'scripts/scrape/resorts/severny-sklon.mjs'), 'utf8')
+    assert.match(
+      src,
+      /importantInconclusive:\s*true/,
+      'daily site scrape must not clear severny-off-season',
+    )
+  })
+
+  it('Yukki daily pack marks importantInconclusive (channel owns sticky)', () => {
+    const src = readFileSync(join(root, 'scripts/scrape/resorts/yukki.mjs'), 'utf8')
+    assert.match(
+      src,
+      /importantInconclusive:\s*true/,
+      'daily site scrape must not clear yukki-off-season',
+    )
+  })
+})

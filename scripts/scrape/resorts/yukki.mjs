@@ -257,6 +257,8 @@ export async function scrapeYukki() {
         status: hoursStatus,
         slopesOpen: detectGenericSlopeStatus(pageHtml).slopesOpen,
       }),
+      // Daily site pack never fetches TG/VK off-season detectors; keep hourly sticky.
+      importantInconclusive: true,
     }
   } catch (err) {
     return {

@@ -1,3 +1,4 @@
+import { isEvergreenOffSeasonImportantId } from './important-feed.ts'
 import type { CardTag, CardTagsDocument, ImportantItem } from '../types'
 
 /** Retired brush badge ids — drop even if still present in stale card-tags.json. */
@@ -463,7 +464,8 @@ export function collectSlopeSignals(
 
 /**
  * Slopes status from the signals: the newest one wins. No signal → no status
- * (never invent open or closed).
+ * (never invent open or closed). Card-level fallback for scrape
+ * slopesOpen===false lives in resolveActiveCardStatus, not here.
  */
 export function resolveSlopesStatus(signals: SlopeSignal[]): SlopesLabel | null {
   let winner: SlopeSignal | null = null
@@ -472,6 +474,67 @@ export function resolveSlopesStatus(signals: SlopeSignal[]): SlopesLabel | null 
   }
   if (!winner) return null
   return winner.open ? 'Работает' : 'Склоны закрыты'
+}
+
+export type ActiveCardStatus = {
+  label: 'Работает' | 'Склоны закрыты' | 'Закрыто до сезона'
+  className: string
+  untilSeason: boolean
+} | null
+
+/**
+ * Active-card status badge. Prefer live until_season, then evergreen
+ * off-season sticky, then slopes signals, then scrape slopesOpen false.
+ * Unknown / no signal → null (do not invent).
+ */
+export function resolveActiveCardStatus(input: {
+  resortId: string
+  untilSeasonTag: { label: string } | null | undefined
+  hours: { scrapedAt?: string | null; slopesOpen?: boolean } | null | undefined
+  important: ImportantItem[]
+  now?: Date
+}): ActiveCardStatus {
+  const { resortId, untilSeasonTag, hours, important, now = new Date() } = input
+  if (untilSeasonTag) {
+    const untilLabel =
+      typeof untilSeasonTag.label === 'string' && untilSeasonTag.label.trim()
+        ? untilSeasonTag.label.trim()
+        : 'Закрыто до сезона'
+    return {
+      label: untilLabel as 'Закрыто до сезона',
+      className: 'badge badge--warn',
+      untilSeason: true,
+    }
+  }
+  const hasEvergreenOffSeason = important.some(
+    (item) =>
+      item.resortId === resortId && isEvergreenOffSeasonImportantId(item.id),
+  )
+  if (hasEvergreenOffSeason) {
+    return {
+      label: 'Закрыто до сезона',
+      className: 'badge badge--warn',
+      untilSeason: true,
+    }
+  }
+  const slopesBadge = resolveSlopesStatus(
+    collectSlopeSignals(resortId, hours, important, now),
+  )
+  if (slopesBadge) {
+    return {
+      label: slopesBadge,
+      className: `badge ${slopesBadge === 'Склоны закрыты' ? 'badge--warn' : 'badge--open'}`,
+      untilSeason: false,
+    }
+  }
+  if (hours?.slopesOpen === false) {
+    return {
+      label: 'Склоны закрыты',
+      className: 'badge badge--warn',
+      untilSeason: false,
+    }
+  }
+  return null
 }
 
 export type CardBadgeSlot = {

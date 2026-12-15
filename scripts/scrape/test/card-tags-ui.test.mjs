@@ -17,6 +17,7 @@ import {
   nextCardTagExpiryDelayMs,
   openingDayLabel,
   parseOpeningDayYmd,
+  resolveActiveCardStatus,
   resolveSlopesStatus,
   resortOpeningDayNote,
 } from '../../../src/lib/card-tags.ts'
@@ -296,6 +297,150 @@ describe('slopes signals: scrape false is not a closure', () => {
       { ...importantItem('closed-news', 'Склоны закрыты', { severity: 'warn' }), resortId: 'snezhny' },
     ]
     assert.deepEqual(collectSlopeSignals(ALPINE, undefined, important), [])
+  })
+})
+
+/**
+ * MH-458: every active card must show a status badge.
+ * Live until_season OR evergreen off-season sticky → «Закрыто до сезона»;
+ * else slopes signals; else scrape slopesOpen false → «Склоны закрыты».
+ * Status must not depend on short-lived until_season card-tag alone.
+ */
+describe('resolveActiveCardStatus (always a status when known)', () => {
+  const hoursClosed = { scrapedAt: '2026-12-15T10:00:00Z', slopesOpen: false }
+  const hoursOpen = { scrapedAt: '2026-12-15T10:00:00Z', slopesOpen: true }
+  const untilTag = {
+    id: 'closure.until_season',
+    kind: 'closure',
+    label: 'Закрыто до сезона',
+    severity: 'warn',
+    expiresAt: '2026-12-15T20:59:59.999Z',
+  }
+
+  it('prefers live until_season over slopes open', () => {
+    const status = resolveActiveCardStatus({
+      resortId: 'putilovo-park',
+      untilSeasonTag: untilTag,
+      hours: hoursOpen,
+      important: [],
+    })
+    assert.deepEqual(status, {
+      label: 'Закрыто до сезона',
+      className: 'badge badge--warn',
+      untilSeason: true,
+    })
+  })
+
+  it('evergreen off-season sticky → «Закрыто до сезона» without live card-tag', () => {
+    // Daily wipe / EOD TTL dropped until_season; managed sticky still in important.
+    const status = resolveActiveCardStatus({
+      resortId: 'severny-sklon',
+      untilSeasonTag: null,
+      hours: hoursClosed,
+      important: [
+        {
+          id: 'severny-off-season',
+          resortId: 'severny-sklon',
+          title: 'Северный склон: сезон закрыт',
+          body: 'Горнолыжный сезон пока закрыт.',
+          severity: 'warn',
+          updatedAt: '2026-12-14T13:01:49Z',
+          publishedAt: '2026-12-14T13:01:49Z',
+        },
+      ],
+    })
+    assert.deepEqual(status, {
+      label: 'Закрыто до сезона',
+      className: 'badge badge--warn',
+      untilSeason: true,
+    })
+  })
+
+  it('lazurnye-season-closed id is evergreen until_season', () => {
+    const status = resolveActiveCardStatus({
+      resortId: 'lazurnye-ozera',
+      untilSeasonTag: null,
+      hours: hoursClosed,
+      important: [
+        {
+          id: 'lazurnye-season-closed',
+          resortId: 'lazurnye-ozera',
+          title: 'Лазурные озёра: сезон закрыт',
+          body: 'Склоны закрыты до сезона.',
+          severity: 'warn',
+          updatedAt: '2026-12-01T00:00:00Z',
+          publishedAt: '2026-12-01T00:00:00Z',
+        },
+      ],
+    })
+    assert.equal(status?.label, 'Закрыто до сезона')
+    assert.equal(status?.untilSeason, true)
+  })
+
+  it('scrape slopesOpen false with no other signal → «Склоны закрыты» (never empty)', () => {
+    // Live gap: yukki / lazurnye with slopesOpen false and no sticky / news.
+    const status = resolveActiveCardStatus({
+      resortId: 'yukki',
+      untilSeasonTag: null,
+      hours: hoursClosed,
+      important: [],
+    })
+    assert.deepEqual(status, {
+      label: 'Склоны закрыты',
+      className: 'badge badge--warn',
+      untilSeason: false,
+    })
+  })
+
+  it('opening sticky still → «Работает» when slopesOpen is false', () => {
+    const status = resolveActiveCardStatus({
+      resortId: 'drop-park',
+      untilSeasonTag: null,
+      hours: hoursClosed,
+      important: [
+        {
+          id: 'drop-season-open',
+          resortId: 'drop-park',
+          title: 'Drop Park: открытие сезона',
+          body: '',
+          severity: 'info',
+          updatedAt: '2026-11-27T00:00:00Z',
+          publishedAt: '2026-11-27T00:00:00Z',
+        },
+      ],
+    })
+    assert.deepEqual(status, {
+      label: 'Работает',
+      className: 'badge badge--open',
+      untilSeason: false,
+    })
+  })
+
+  it('unknown slopesOpen with no signals stays null (do not invent)', () => {
+    const status = resolveActiveCardStatus({
+      resortId: 'unknown-resort',
+      untilSeasonTag: null,
+      hours: { scrapedAt: '2026-12-15T10:00:00Z' },
+      important: [],
+    })
+    assert.equal(status, null)
+  })
+
+  it('feeds cardBadgeSlots so active closed cards are never badge-empty', () => {
+    const status = resolveActiveCardStatus({
+      resortId: 'lazurnye-ozera',
+      untilSeasonTag: null,
+      hours: hoursClosed,
+      important: [],
+    })
+    assert.deepEqual(
+      cardBadgeSlots({
+        status,
+        partialLabel: 'Частичное ограничение',
+        untilSeason: Boolean(status?.untilSeason),
+      }).map((s) => s.label),
+      ['Склоны закрыты'],
+    )
   })
 })
 

@@ -281,7 +281,7 @@ describe('card hours UI helpers', () => {
     assert.ok(p)
     assert.deepEqual(
       p.periods.map((row) => row.days),
-      ['ср, чт, пт', 'сб, вс', 'пн, вт'],
+      ['Среда, Четверг', 'Пятница', 'Суббота'],
     )
     assert.doesNotMatch(p.periods.map((row) => row.days).join(' '), /\bпн\.|\bвт\.|\bср\./)
     assert.equal(formatCardHoursFromPeriods(p.periods), p.summary)

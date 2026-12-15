@@ -5,7 +5,7 @@ import { ExternalLink, LinkedText } from '../components/LinkedText'
 import { ResortMap } from '../components/ResortMap'
 import { SkipassTables } from '../components/SkipassTables'
 import { WebcamSection } from '../components/WebcamPlayer'
-import { liveCardTags } from '../lib/card-tags'
+import { liveCardTags, resolveActiveCardStatus } from '../lib/card-tags'
 import {
   cardNewsHoursText,
   formatUpdatedAt,
@@ -21,7 +21,6 @@ import {
   resortAddressQuery,
   resortOpeningDayNote,
   scrapeStatusLabel,
-  slopesBadgeLabel,
   yandexMapsUrl,
 } from '../lib/data'
 import {
@@ -124,13 +123,19 @@ export function ResortPage({ data }: { data: SiteData }) {
   const liveTags = !inactive ? liveCardTags(data.cardTags, resort.id, tagClock) : []
   const untilSeasonTag = liveTags.find((tag) => tag.id === 'closure.until_season')
   const restrictionNotes = restrictionNoteRows(liveTags, data.important, resort.id)
-  // Prefer live «Закрыто до сезона» over slopes warn derived from the same sticky.
-  const badge = untilSeasonTag
-    ? untilSeasonTag.label
-    : !inactive
-      ? slopesBadgeLabel(resort.id, hours, data.important)
-      : null
-  const closed = Boolean(untilSeasonTag) || badge === 'Склоны закрыты'
+  // Prefer live «Закрыто до сезона» / evergreen sticky over slopes warn.
+  const activeStatus = !inactive
+    ? resolveActiveCardStatus({
+        resortId: resort.id,
+        untilSeasonTag,
+        hours,
+        important: data.important,
+        now: tagClock,
+      })
+    : null
+  const badge = activeStatus?.label ?? null
+  const closed =
+    Boolean(activeStatus?.untilSeason) || badge === 'Склоны закрыты'
   const visitorPriceNote = inactive || hasBookingLink ? null : publicPriceNote(prices?.note)
   const priceItems = hasBookingLink ? [] : (prices?.items ?? [])
   const priceGroups = hasBookingLink ? [] : (prices?.groups ?? [])

@@ -687,6 +687,47 @@ describe('mergeImportantFromDailyScrape', () => {
     ])
     assert.equal(next.filter((i) => i.id === 'krasnoe-tg-1901').length, 0)
   })
+
+  it('MH-458: importantInconclusive keeps Severny/Yukki hourly off-season stickies', () => {
+    // Daily site scrapers do not own channel off-season detectors; without
+    // importantInconclusive they wipe stickies and cards lose until_season.
+    const prev = [
+      {
+        id: 'severny-off-season',
+        resortId: 'severny-sklon',
+        title: 'Северный склон: сезон закрыт',
+        severity: 'warn',
+        updatedAt: '2026-12-14T13:01:49Z',
+        publishedAt: '2026-12-14T13:01:49Z',
+      },
+      {
+        id: 'yukki-off-season',
+        resortId: 'yukki',
+        title: 'Юкки: сезон закрыт',
+        severity: 'warn',
+        updatedAt: '2026-12-14T13:02:08Z',
+        publishedAt: '2026-12-14T13:02:08Z',
+      },
+    ]
+    const next = mergeImportantFromDailyScrape(prev, [], [
+      {
+        id: 'severny-sklon',
+        error: null,
+        prices: 'ok',
+        hours: 'ok',
+        importantInconclusive: true,
+      },
+      {
+        id: 'yukki',
+        error: null,
+        prices: 'ok',
+        hours: 'ok',
+        importantInconclusive: true,
+      },
+    ])
+    assert.ok(next.find((i) => i.id === 'severny-off-season'), 'severny sticky must survive')
+    assert.ok(next.find((i) => i.id === 'yukki-off-season'), 'yukki sticky must survive')
+  })
 })
 
 describe('important workflow wiring', () => {

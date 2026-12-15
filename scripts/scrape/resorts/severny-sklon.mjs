@@ -494,6 +494,8 @@ export async function scrapeSevernySklon() {
       webcamUrl: null,
       // Hint for seed patch in scrape.mjs
       website: SITE_URL,
+      // Daily site pack never fetches TG/VK off-season detectors; keep hourly sticky.
+      importantInconclusive: true,
     }
   } catch (err) {
     return {
