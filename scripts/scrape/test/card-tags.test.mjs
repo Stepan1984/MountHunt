@@ -235,6 +235,30 @@ describe('card-tags expiry', () => {
     assert.deepEqual(classifyItem(notice, 'okhta-park'), ['restriction.partial'])
   })
 
+  it('classifies Okhta «открыты 1 и 2 склоны» as partial', () => {
+    const notice = {
+      id: 'okhta-slopes-partial',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк',
+      body: 'Уважаемые гости. Сегодня открыты 1 и 2 склоны',
+      severity: 'warn',
+      publishedAt: '2026-12-15T14:34:19Z',
+    }
+    assert.deepEqual(classifyItem(notice, 'okhta-park'), ['restriction.partial'])
+  })
+
+  it('classifies Okhta «две трассы продолжают работу» as partial', () => {
+    const notice = {
+      id: 'okhta-vk-31619',
+      resortId: 'okhta-park',
+      title: 'Охта-Парк',
+      body: 'две трассы продолжают работу',
+      severity: 'info',
+      publishedAt: '2026-12-08T12:00:00Z',
+    }
+    assert.deepEqual(classifyItem(notice, 'okhta-park'), ['restriction.partial'])
+  })
+
   it('open-ended Okhta partial is sticky (no «с 28 ноября» eventDate; survives past publishedAt day)', () => {
     const notice = {
       id: 'okhta-slopes-partial',
