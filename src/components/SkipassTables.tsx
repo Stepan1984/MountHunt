@@ -58,13 +58,17 @@ function isDurationBandWrap(label: string): boolean {
   return /^(После\s+\d+\s+час(?:а|ов))\s+(каждые\s+30\s+минут)$/iu.test(label.trim())
 }
 
-/** Show row-name column only when names distinguish rows (not redundant «Ски-пасс»). */
+/** Hide row-name column only when every name is a redundant skipass stub. */
+function isRedundantSkipassName(name: string): boolean {
+  return /^ски-?пасс$/i.test(name.trim())
+}
+
 function shouldShowNameColumn(group: SkipassGroup, nested: boolean, showDuration: boolean): boolean {
   if (nested) return true
   if (!showDuration) return true
-  const names = group.rows.map((r) => r.name.trim())
+  const names = group.rows.map((r) => r.name.trim()).filter(Boolean)
   if (!names.length) return false
-  return names.some((n) => n !== names[0])
+  return !names.every((n) => isRedundantSkipassName(n))
 }
 
 type Props = {
