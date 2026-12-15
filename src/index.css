@@ -129,20 +129,37 @@ main {
 
 .page-margin-compass__svg {
   display: block;
-  opacity: 0.62;
 }
 
-.page-margin-compass__label {
-  fill: currentColor;
-  font-family: var(--font-body);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  opacity: 0.85;
+.page-margin-compass__ring {
+  stroke: var(--pine-mid);
+  stroke-width: 1;
+  opacity: 0.38;
 }
 
-.page-margin-compass__label--south {
-  opacity: 0.65;
+.page-margin-compass__diamond {
+  stroke: var(--pine-mid);
+  stroke-width: 1;
+  fill: none;
+  opacity: 0.55;
+}
+
+.page-margin-compass__facet--north {
+  fill: var(--pine);
+  opacity: 0.9;
+}
+
+.page-margin-compass__facet--south {
+  fill: var(--pine-mid);
+  opacity: 0.22;
+}
+
+.page-margin-compass__north-label {
+  fill: var(--pine);
+  font-family: var(--font-display);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 @media (min-width: 1240px) {
