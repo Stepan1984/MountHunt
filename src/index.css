@@ -129,21 +129,25 @@ main {
   z-index: 0;
   transform: translateY(-50%);
   opacity: 0.34;
+  /* Fit square rose inside side gutter (never over the 1120px column). */
+  --gutter-half: max(0px, calc((100vw - 1120px) / 2));
+  --rose-size: min(11rem, max(2.25rem, calc(var(--gutter-half) - 1.5rem)));
+  width: var(--rose-size);
 }
 
 .page-margin-compass__rose--start {
-  left: max(0.65rem, calc((100% - 1120px) / 2 - 3.25rem));
+  /* Inner edge of rose stays left of the content column. */
+  left: max(0.5rem, calc(var(--gutter-half) - var(--rose-size) - 0.85rem));
 }
 
 .page-margin-compass__rose--end {
-  right: max(0.65rem, calc((100% - 1120px) / 2 - 3.25rem));
+  right: max(0.5rem, calc(var(--gutter-half) - var(--rose-size) - 0.85rem));
 }
 
-/* ~one resort card tall (padding + title + facts block). */
 .page-margin-compass__svg {
   display: block;
-  height: 11rem;
-  width: auto;
+  width: 100%;
+  height: auto;
 }
 
 .page-margin-compass__diamond {
