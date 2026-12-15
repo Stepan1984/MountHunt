@@ -519,10 +519,8 @@ export function formatHoursTablePeriods(
     open: p.open ?? '',
     close: p.close ?? '',
   }))
-  const hasFullWeekday = stripped.some((p) =>
-    /понедельник|вторник|среда|четверг|пятница|суббота|воскресенье/i.test(p.days),
-  )
-  if (hasFullWeekday) return groupHoursPeriods(stripped) ?? stripped
+  const daily = groupHoursPeriods(stripped, { perDay: true })
+  if (daily?.length) return daily
   return stripped
 }
 
@@ -532,8 +530,10 @@ export function formatHoursTablePeriods(
  */
 export function groupHoursPeriods(
   periods: HoursPeriod[] | undefined,
+  options?: { perDay?: boolean },
 ): HoursTablePeriod[] | null {
   if (!periods?.length) return null
+  const perDay = options?.perDay ?? false
 
   type DaySlot = {
     open: string
@@ -566,7 +566,45 @@ export function groupHoursPeriods(
     }
   }
 
+  if (perDay) {
+    for (const ex of extras) {
+      if (/^ежедневно$/i.test(ex.label)) {
+        const slot = {
+          open: ex.open,
+          close: ex.close,
+          note: '',
+          holidayExtra: '',
+        }
+        for (let d = 0; d < 7; d++) {
+          if (!daySlots[d]) daySlots[d] = slot
+        }
+      }
+    }
+  }
+
+  const hasWeekdaySlots = daySlots.some((s) => s != null)
   const rows: HoursTablePeriod[] = []
+
+  if (perDay && hasWeekdaySlots) {
+    for (let i = 0; i < 7; i++) {
+      const slot = daySlots[i]
+      let days: string = WEEKDAY_NAMES[i]
+      if (slot?.holidayExtra && (i === 5 || i === 6)) days += slot.holidayExtra
+      const note = slot?.note || ''
+      if (note) days = `${days} ${note}`
+      if (slot) {
+        rows.push({ days, open: slot.open, close: slot.close })
+      } else {
+        rows.push({ days, open: '', close: '' })
+      }
+    }
+    for (const ex of extras) {
+      if (/^ежедневно$/i.test(ex.label)) continue
+      rows.push({ days: ex.label, open: ex.open, close: ex.close })
+    }
+    return rows
+  }
+
   let i = 0
   while (i < 7) {
     const slot = daySlots[i]
@@ -617,7 +655,7 @@ export function hoursPeriodDisplayValue(open: string, close: string): string {
  * (line break between groups, no `;`, Mon-first, abbr + consecutive grouping).
  */
 export function formatCardHoursFromPeriods(periods: HoursPeriod[] | undefined): string | null {
-  const rows = groupHoursPeriods(periods)
+  const rows = groupHoursPeriods(periods, { perDay: true })
   if (!rows?.length) return null
   return rows.map((r) => `${r.days}: ${cardHoursSlotValue(r.open, r.close)}`).join('\n')
 }
