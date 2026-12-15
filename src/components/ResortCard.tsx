@@ -86,20 +86,17 @@ export function ResortCard({
       </div>
       <p className="resort-card__area">{resort.city_or_district || resort.area}</p>
       {showHours ? (
-        <dl className="resort-card__facts">
-          <div>
-            <dt>Часы</dt>
-            <dd className="resort-card__hours">
-              {hasPrimaryHours ? hoursText : null}
-              {newsHoursText ? (
-                <>
-                  {hasPrimaryHours ? '\n' : null}
-                  <span className="resort-card__hours-extra">{newsHoursText}</span>
-                </>
-              ) : null}
-            </dd>
+        <div className="resort-card__facts">
+          <div className="resort-card__hours">
+            {hasPrimaryHours ? hoursText : null}
+            {newsHoursText ? (
+              <>
+                {hasPrimaryHours ? '\n' : null}
+                <span className="resort-card__hours-extra">{newsHoursText}</span>
+              </>
+            ) : null}
           </div>
-        </dl>
+        </div>
       ) : null}
     </article>
   )
