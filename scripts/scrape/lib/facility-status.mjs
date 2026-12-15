@@ -103,7 +103,11 @@ const FACILITY_ALIASES = Object.freeze({
       'tow-3': [/бугельн[а-я]*.{0,20}№\s*3\b/],
       'tow-4': [/бугельн[а-я]*.{0,20}№\s*4\b/],
       'baby-5': [/б[эе]би-?лифт[а-я]*\s*№?\s*5\b/],
-      'magic-carpet-6': [/ленточн[а-я]*\s+подъемник[а-я]*\s*№?\s*6\b/],
+      // TG daily often omits «подъёмник»: «Ленточный №6 (учебный склон)».
+      'magic-carpet-6': [
+        /ленточн[а-я]*\s+подъемник[а-я]*\s*№?\s*6\b/,
+        /ленточн[а-я]*\s*№\s*6\b/,
+      ],
       'tow-7': [/бугельн[а-я]*.{0,20}№\s*7\b/],
       'tow-8': [/бугельн[а-я]*.{0,20}№\s*8\b/],
       'baby-9': [/б[эе]би-?лифт[а-я]*\s*№?\s*9\b/, /лисенок/],
@@ -119,7 +123,8 @@ const FACILITY_ALIASES = Object.freeze({
       'trail-7': [/трасс[а-я]*\s*№\s*7\b/, /могул/],
       'trail-8': [/слалом\s*№\s*8\b/, /трасс[а-я]*\s*№\s*8\b/],
       'trail-9': [/трасс[а-я]*\s*№\s*9\b/, /биг-?эйр/],
-      'trail-10': [/трасс[а-я]*\s*№\s*10\b/, /учебн[а-я]*\s+трасс/],
+      // TG daily: «🟢 Учебная (№10)» — not «учебная трасса» / bare «учебный склон».
+      'trail-10': [/трасс[а-я]*\s*№\s*10\b/, /учебн[а-я]*\s+трасс/, /учебн[а-я]*\s*\(?№\s*10\b/],
       'trail-11': [/трасс[а-я]*\s*№\s*11\b/, /новы[йго]\s+кулуар/],
       'trail-12': [/трасс[а-я]*\s*№\s*12\b/, /лесна[яю]/],
       'trail-13': [/трасс[а-я]*\s*№\s*13\b/, /спортивн[а-я]*.{0,20}слалом/],
@@ -446,6 +451,49 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
     }
   }
 
+  // Krasnoe daily TG: «Трассы: 🟢 Учебная (№10) …» / «Подъёмники: … №2 … №6»
+  // — listing without open verbs. Site grafik: «№6: 11:00–19:45» / «№1: Закрыто»
+  // (local colon status; do not let a later line's «Закрыто» paint earlier lifts).
+  if (resortId === 'krasnoe-ozero') {
+    const dailyListing =
+      /трассы\s*:/.test(t) || (/подъемники\s*:/.test(t) && /№\s*\d/.test(t))
+    if (dailyListing) {
+      for (const id of Object.keys(slopes)) {
+        if (slopes[id] !== 'closed') slopes[id] = 'open'
+      }
+      for (const id of Object.keys(lifts)) {
+        if (lifts[id] !== 'closed') lifts[id] = 'open'
+      }
+    }
+    /** @param {RegExp[]} patterns */
+    const applyGrafikColonStatus = (patterns, bucket, id) => {
+      if (!patterns?.length) return
+      for (const re of patterns) {
+        const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`
+        const globalRe = new RegExp(re.source, flags)
+        let m
+        while ((m = globalRe.exec(t)) !== null) {
+          const after = t.slice(m.index + m[0].length, m.index + m[0].length + 28)
+          if (/^[\s:.\-–—]*закрыт/.test(after)) {
+            bucket[id] = 'closed'
+            return
+          }
+          // Local «№N: 11:00» wins over a later line's «Закрыто» in the cue window.
+          if (/^[\s:.\-–—]*\d{1,2}:\d{2}/.test(after)) {
+            bucket[id] = 'open'
+            return
+          }
+        }
+      }
+    }
+    for (const entity of catalog.lifts) {
+      applyGrafikColonStatus(aliases.lifts?.[entity.id], lifts, entity.id)
+    }
+    for (const entity of catalog.slopes) {
+      applyGrafikColonStatus(aliases.slopes?.[entity.id], slopes, entity.id)
+    }
+  }
+
   if (!Object.keys(lifts).length && !Object.keys(slopes).length) return null
 
   /** @type {ResortFacilityStatus} */
@@ -570,11 +618,15 @@ export function facilityStatusDetail(status, catalog) {
     // Slope-open + demand-closed lifts (Tuutari №3/№4): slope-only text would
     // hide the lift regime. Pure open lifts alongside slopes (Igora chair) stay
     // slope-focused — the closed list is the signal that lifts matter here.
+    // Krasnoe daily lists both trails and lifts as the open subset.
     if (closedLiftLabels.length) {
       const openBits = openLiftLabels.length
         ? joinRu([...only, ...openLiftLabels.map(shortLift)])
         : joinRu(only)
       return `работают только ${openBits}; закрыты ${joinRu(closedLiftLabels.map(shortLift))}`
+    }
+    if (status.resortId === 'krasnoe-ozero' && openLiftLabels.length) {
+      return `работают только ${joinRu([...only, ...openLiftLabels.map(shortLift)])}`
     }
     return `работают только ${joinRu(only)}`
   }
