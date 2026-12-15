@@ -45,7 +45,7 @@
   },
   {
     "resortId": "tuutari-park",
-    "scrapedAt": "2026-12-15T02:57:13Z",
+    "scrapedAt": "2026-12-15T14:49:00Z",
     "sourceUrl": "https://www.2-park.ru/",
     "summary": "пн–пт: 12:00–21:00\nсб–вс: 10:00–21:00",
     "periods": [
@@ -60,7 +60,7 @@
         "close": "21:00"
       }
     ],
-    "status": "failed",
+    "status": "ok",
     "slopesOpen": false,
     "newsPeriods": [
       {

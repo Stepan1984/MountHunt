@@ -409,7 +409,7 @@ export function ResortPage({ data }: { data: SiteData }) {
                 <DataTable aria-label={`Цены: ${feature.title}`}>
                   <thead>
                     <tr>
-                      <th scope="col">Тариф</th>
+                      <th scope="col" />
                       <th scope="col" className="mh-table__num">
                         Цена
                       </th>

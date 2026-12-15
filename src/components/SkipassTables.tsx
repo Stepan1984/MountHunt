@@ -58,6 +58,19 @@ function isDurationBandWrap(label: string): boolean {
   return /^(После\s+\d+\s+час(?:а|ов))\s+(каждые\s+30\s+минут)$/iu.test(label.trim())
 }
 
+/** Hide row-name column only when every name is a redundant skipass stub. */
+function isRedundantSkipassName(name: string): boolean {
+  return /^ски-?пасс$/i.test(name.trim())
+}
+
+function shouldShowNameColumn(group: SkipassGroup, nested: boolean, showDuration: boolean): boolean {
+  if (nested) return true
+  if (!showDuration) return true
+  const names = group.rows.map((r) => r.name.trim()).filter(Boolean)
+  if (!names.length) return false
+  return !names.every((n) => isRedundantSkipassName(n))
+}
+
 type Props = {
   groups: SkipassGroup[]
   /** Flat fallback when groups are empty. */
@@ -82,6 +95,7 @@ export function SkipassTables({
         {structured.map((group, groupIdx) => {
           const nested = hasNestedColumnGroups(group)
           const showDuration = !nested && hasDurationColumn(group)
+          const showName = shouldShowNameColumn(group, nested, showDuration)
           const singleCol = isSinglePriceColumn(group)
           const title = displayCategory(group.category)
           return (
@@ -95,9 +109,7 @@ export function SkipassTables({
                   <>
                     <thead>
                       <tr>
-                        <th scope="col" rowSpan={2}>
-                          Тариф
-                        </th>
+                        {showName ? <th scope="col" rowSpan={2} /> : null}
                         {group.columnGroups!.map((cg) => (
                           <th
                             key={cg.label}
@@ -124,12 +136,14 @@ export function SkipassTables({
                     <tbody>
                       {group.rows.map((row, idx) => (
                         <tr key={`${row.name}-${idx}`}>
-                          <th scope="row">
-                            {row.name}
-                            {visitorNote(row.note) ? (
-                              <span className="mh-table__note">{visitorNote(row.note)}</span>
-                            ) : null}
-                          </th>
+                          {showName ? (
+                            <th scope="row">
+                              {row.name}
+                              {visitorNote(row.note) ? (
+                                <span className="mh-table__note">{visitorNote(row.note)}</span>
+                              ) : null}
+                            </th>
+                          ) : null}
                           {group.columns.map((col, ci) => {
                             const cell = row.prices[ci]
                             const cellNote = visitorNote(cell?.note)
@@ -148,7 +162,7 @@ export function SkipassTables({
                   <>
                     <thead>
                       <tr>
-                        <th scope="col">Тариф</th>
+                        {showName ? <th scope="col" /> : null}
                         {showDuration ? <th scope="col">Длительность</th> : null}
                         {singleCol ? (
                           <th scope="col" className="mh-table__num">
@@ -174,13 +188,17 @@ export function SkipassTables({
                     <tbody>
                       {group.rows.map((row, idx) => (
                         <tr key={`${row.name}-${row.duration ?? ''}-${idx}`}>
-                          <th scope="row">
-                            {row.name}
-                            {visitorNote(row.note) ? (
-                              <span className="mh-table__note">{visitorNote(row.note)}</span>
-                            ) : null}
-                          </th>
-                          {showDuration ? <td>{row.duration || '—'}</td> : null}
+                          {showName ? (
+                            <th scope="row">
+                              {row.name}
+                              {visitorNote(row.note) ? (
+                                <span className="mh-table__note">{visitorNote(row.note)}</span>
+                              ) : null}
+                            </th>
+                          ) : showDuration ? (
+                            <th scope="row">{row.duration || '—'}</th>
+                          ) : null}
+                          {showDuration && showName ? <td>{row.duration || '—'}</td> : null}
                           {(singleCol ? [group.columns[0]] : group.columns).map((col, ci) => {
                             const cell = row.prices[ci]
                             const cellNote = visitorNote(cell?.note)
@@ -213,7 +231,7 @@ export function SkipassTables({
       <DataTable aria-label="Цены">
         <thead>
           <tr>
-            <th scope="col">Тариф</th>
+            <th scope="col" />
             <th scope="col" className="mh-table__num">
               Цена
             </th>

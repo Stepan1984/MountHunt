@@ -19,7 +19,10 @@ import {
 } from '../resorts/igora.mjs'
 import { parseDropParkPriceList } from '../resorts/drop-park.mjs'
 import { parsePuhtolovaPriceGroups } from '../resorts/puhtolova-gora.mjs'
-import { parseTuutariPriceGroups } from '../resorts/tuutari-park.mjs'
+import {
+  mergeTuutariPriceGroups,
+  parseTuutariPriceGroups,
+} from '../resorts/tuutari-park.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -703,15 +706,88 @@ describe('skipass groups', () => {
   it('Tuutari rent-card lift board yields weekend/weekday skipass groups', () => {
     const html = readFileSync(join(root, 'scripts/scrape/test/fixtures/tuutari-lift-prices.html'), 'utf8')
     const groups = parseTuutariPriceGroups(html)
-    assert.ok(groups.length >= 2, 'weekend + weekday groups')
-    const weekend = groups.find((g) => /выходн/i.test(g.category))
-    const weekday = groups.find((g) => /будн/i.test(g.category))
+    const hourly = groups.filter((g) => !/разов|подъ[её]м/i.test(g.category))
+    assert.ok(hourly.length >= 2, 'weekend + weekday hourly groups')
+    const weekend = hourly.find((g) => /выходн/i.test(g.category))
+    const weekday = hourly.find((g) => /будн/i.test(g.category))
     assert.ok(weekend, 'weekend/holiday group')
     assert.ok(weekday, 'weekday group')
     assert.deepEqual(weekend.columns, ['Взрослый', 'Детский (до 12 лет)'])
+    assert.deepEqual(weekday.columns, ['Взрослый', 'Льготный*', 'Детский (до 12 лет)'])
     assert.ok(weekend.rows.some((r) => r.duration === '1 час' && r.prices[0]?.price === 1500))
     assert.ok(weekend.rows.some((r) => r.duration === '1 час' && r.prices[1]?.price === 1200))
+    assert.ok(weekend.rows.some((r) => r.duration === '4 часа' && r.prices[0]?.price === 3100 && r.prices[1]?.price === 2200))
     assert.ok(weekday.rows.some((r) => r.duration === '1 час' && r.prices[0]?.price === 1200))
+    assert.ok(weekday.rows.some((r) => r.duration === '1 час' && r.prices[1]?.price === 1100))
+    assert.ok(weekday.rows.some((r) => r.duration === '1 час' && r.prices[2]?.price === 1000))
+    assert.ok(weekday.rows.some((r) => r.duration === '4 часа' && r.prices[0]?.price === 2200 && r.prices[1]?.price === 2000 && r.prices[2]?.price === 1500))
+  })
+
+  it('Tuutari rent-card fixture yields per-ride groups with OCR prices', () => {
+    const html = readFileSync(join(root, 'scripts/scrape/test/fixtures/tuutari-lift-prices.html'), 'utf8')
+    const groups = parseTuutariPriceGroups(html)
+    const rides = groups.filter((g) => /разов/i.test(g.category))
+    assert.ok(rides.length >= 2, 'weekday + weekend ride groups')
+    const weekday = rides.find((g) => /будн/i.test(g.category))
+    const weekend = rides.find((g) => /выходн/i.test(g.category))
+    assert.ok(weekday, 'rides weekday')
+    assert.ok(weekend, 'rides weekend')
+    assert.deepEqual(weekday.columns, ['Взрослый', 'Детский (до 12 лет)'])
+    assert.deepEqual(weekend.columns, ['Взрослый', 'Детский (до 12 лет)'])
+    assert.match(weekday.note || '', /день покупки/i)
+    assert.match(weekday.note || '', /все подъ[её]мник/i)
+    assert.ok(weekday.rows.some((r) => r.duration === '1 подъём' && r.prices[0]?.price === 250 && r.prices[1]?.price === 200))
+    assert.ok(weekday.rows.some((r) => r.duration === '7 подъёмов' && r.prices[0]?.price === 1300 && r.prices[1]?.price === 1100))
+    assert.ok(weekend.rows.some((r) => r.duration === '1 подъём' && r.prices[0]?.price === 300 && r.prices[1]?.price === 250))
+    assert.ok(weekend.rows.some((r) => r.duration === '7 подъёмов' && r.prices[0]?.price === 1500 && r.prices[1]?.price === 1300))
+  })
+
+  it('mergeTuutariPriceGroups keeps live hourly and fills rides from fixture', () => {
+    const fixtureHtml = readFileSync(
+      join(root, 'scripts/scrape/test/fixtures/tuutari-lift-prices.html'),
+      'utf8',
+    )
+    const fixtureGroups = parseTuutariPriceGroups(fixtureHtml)
+    const liveHourlyOnly = [
+      {
+        category: 'Выходной/праздник',
+        columns: ['Взрослый', 'Детский (до 12 лет)'],
+        rows: [
+          {
+            name: 'Ски-пасс',
+            duration: '1 час',
+            prices: [
+              { price: 1500, rawText: '1500 ₽' },
+              { price: 1200, rawText: '1200 ₽' },
+            ],
+          },
+        ],
+      },
+      {
+        category: 'Будни',
+        columns: ['Взрослый', 'Льготный*', 'Детский (до 12 лет)'],
+        rows: [
+          {
+            name: 'Ски-пасс',
+            duration: '1 час',
+            prices: [
+              { price: 9999, rawText: '9999 ₽' },
+              { price: 1100, rawText: '1100 ₽' },
+              { price: 1000, rawText: '1000 ₽' },
+            ],
+          },
+        ],
+      },
+    ]
+    const merged = mergeTuutariPriceGroups(liveHourlyOnly, fixtureGroups)
+    const hourly = merged.filter((g) => !/разов/i.test(g.category))
+    const rides = merged.filter((g) => /разов/i.test(g.category))
+    assert.equal(hourly.length, 2)
+    const liveWeekday = hourly.find((g) => g.category === 'Будни')
+    assert.equal(liveWeekday?.rows[0]?.prices[0]?.price, 9999, 'prefer live hourly over fixture')
+    assert.ok(rides.length >= 2, 'fixture rides merged in')
+    const weekdayRides = rides.find((g) => /будн/i.test(g.category))
+    assert.ok(weekdayRides?.rows.some((r) => r.duration === '1 подъём' && r.prices[0]?.price === 250))
   })
 
   it('Drop Park snapshot yields site sections (ски-пасс / инструктор / сезон)', () => {
