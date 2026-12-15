@@ -71,7 +71,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "пн–пт",
+        "open": "12:00",
+        "close": "21:00"
+      }
+    ],
+    "newsSummary": "пн–пт: 12:00–21:00",
+    "newsSourceUrl": "https://t.me/tuutaripark/886"
   },
   {
     "resortId": "krasnoe-ozero",
@@ -91,7 +100,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "15.12",
+        "open": "11:00",
+        "close": "19:45"
+      }
+    ],
+    "newsSummary": "15.12: 11:00–19:45",
+    "newsSourceUrl": "https://t.me/redlakeclub/1927"
   },
   {
     "resortId": "progression-spot",

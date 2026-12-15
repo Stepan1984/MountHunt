@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T04:36:45.665Z",
+  "updatedAt": "2026-12-15T10:47:40.895Z",
   "mode": "rules",
   "resorts": {
     "igora": [
@@ -48,6 +48,19 @@
         "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
+    "severny-sklon": [
+      {
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
+        "severity": "warn",
+        "sourceItemIds": [
+          "severny-off-season"
+        ],
+        "sourceUrl": "https://t.me/Sev_sklon/2021",
+        "expiresAt": "2026-12-15T20:59:59.999Z"
+      }
+    ],
     "puhtolova-gora": [
       {
         "id": "closure.until_season",
@@ -58,6 +71,32 @@
           "puhtolova-off-season"
         ],
         "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
+        "expiresAt": "2026-12-15T20:59:59.999Z"
+      }
+    ],
+    "yukki": [
+      {
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
+        "severity": "warn",
+        "sourceItemIds": [
+          "yukki-off-season"
+        ],
+        "sourceUrl": "https://vk.com/skyukki",
+        "expiresAt": "2026-12-15T20:59:59.999Z"
+      }
+    ],
+    "jib-palace": [
+      {
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
+        "severity": "warn",
+        "sourceItemIds": [
+          "jib-palace-off-season"
+        ],
+        "sourceUrl": "https://t.me/jibpalas/113",
         "expiresAt": "2026-12-15T20:59:59.999Z"
       }
     ],
@@ -96,7 +135,7 @@
         "slope-2": "open",
         "slope-4": "open"
       },
-      "updatedAt": "2026-12-15T04:36:45.665Z"
+      "updatedAt": "2026-12-15T10:47:40.895Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -109,7 +148,7 @@
         "tow-2": "open",
         "tow-4": "closed"
       },
-      "updatedAt": "2026-12-15T04:36:45.665Z"
+      "updatedAt": "2026-12-15T10:47:40.895Z"
     }
   }
 }
