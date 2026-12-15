@@ -30,8 +30,16 @@ describe('resort-card-sort latitude', () => {
     const home = readFileSync(join(root, 'src/pages/HomePage.tsx'), 'utf8')
     assert.match(home, /sortResortsForCards/)
     assert.match(home, /from ['"]\.\.\/lib\/resort-card-sort['"]/)
+    assert.match(home, /status !== 'active'/)
     const sortSrc = readFileSync(join(root, 'src/lib/resort-card-sort.ts'), 'utf8')
     assert.match(sortSrc, /lat/)
     assert.match(sortSrc, /lb - la/)
+  })
+
+  it('HomePage margin compasses wrap active block and secondary section', () => {
+    const home = readFileSync(join(root, 'src/pages/HomePage.tsx'), 'utf8')
+    assert.equal((home.match(/home-page__compass-anchor/g) ?? []).length, 2)
+    assert.equal((home.match(/<PageMarginCompass/g) ?? []).length, 2)
+    assert.match(home, /resorts--secondary[\s\S]*PageMarginCompass|PageMarginCompass[\s\S]*resorts--secondary/)
   })
 })
