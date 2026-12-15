@@ -19,6 +19,7 @@ import {
   krasnoeTelegramPostRelevant,
   mergeImportantFailSoft,
   mergeImportantFromDailyScrape,
+  okhtaPartialSlopesMatch,
   parseKrasnoeSiteNewsTexts,
   putilovoOffSeasonMatch,
   putilovoTelegramPostRelevant,
@@ -240,6 +241,16 @@ describe('important detectors', () => {
     assert.equal(items[0].publishedAt, '2026-11-22T06:05:00Z')
   })
 
+  it('okhtaPartialSlopesMatch covers word, digit and count formulations', () => {
+    assert.equal(
+      okhtaPartialSlopesMatch('С 28 ноября будут работать первый и второй склоны'),
+      true,
+    )
+    assert.equal(okhtaPartialSlopesMatch('Сегодня открыты 1 и 2 склоны'), true)
+    assert.equal(okhtaPartialSlopesMatch('две трассы продолжают работу'), true)
+    assert.equal(okhtaPartialSlopesMatch('Горнолыжный сезон открыт'), false)
+  })
+
   it('emits Okhta partial restriction from trails guest push (fixture)', () => {
     const trails = readFileSync(okhtaTrailsPartialFixture, 'utf8')
     const trailsUrl = 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/'
@@ -259,6 +270,29 @@ describe('important detectors', () => {
     assert.match(partial.title, /ограничен|частичн|склон/i)
     assert.match(partial.body, /С 28 ноября будут работать первый и второй склоны/)
     assert.match(partial.body, /Уважаемые гости/)
+  })
+
+  it('emits Okhta partial from guest push «открыты 1 и 2 склоны»', () => {
+    const trails = `<html><body>
+      <p class="service_widget_cost_caption">Горнолыжные трассы</p>
+      <div class="service_widget_status service_widget_status--open"><p>Открыто</p></div>
+      <div class="service_widget_push">
+        <p class="service_widget_push_caption">Уважаемые гости</p>
+        <p class="service_widget_push_description">Сегодня открыты 1 и 2 склоны</p>
+      </div>
+      <p>Горнолыжный сезон открыт</p>
+    </body></html>`
+    const trailsUrl = 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/'
+    const scrapedAt = '2026-12-15T14:34:19Z'
+    const items = detectOkhtaImportant(
+      { trailsHtml: trails, lentaHtml: '' },
+      trailsUrl,
+      { trailsUrl, scrapedAt },
+    )
+    const partial = items.find((i) => i.id === 'okhta-slopes-partial')
+    assert.ok(partial, 'managed okhta-slopes-partial must emit for digit slope notice')
+    assert.equal(partial.publishedAt, scrapedAt)
+    assert.match(partial.body, /открыты 1 и 2 склоны/i)
   })
 
   it('refreshes Okhta partial publishedAt on each successful scrape while notice hangs', () => {
