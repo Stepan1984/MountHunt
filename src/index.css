@@ -131,17 +131,16 @@ main {
   opacity: 0.34;
   /* Fit square rose inside side gutter (never over the 1120px column). */
   --gutter-half: max(0px, calc((100vw - 1120px) / 2));
-  --rose-size: min(11rem, max(2.25rem, calc(var(--gutter-half) - 1.5rem)));
+  --rose-size: min(11rem, max(2.25rem, calc(var(--gutter-half) - 1.35rem)));
   width: var(--rose-size);
 }
 
 .page-margin-compass__rose--start {
-  /* Inner edge of rose stays left of the content column. */
-  left: max(0.5rem, calc(var(--gutter-half) - var(--rose-size) - 0.85rem));
+  left: max(0.5rem, min(0.75rem, calc(var(--gutter-half) - var(--rose-size) - 1rem)));
 }
 
 .page-margin-compass__rose--end {
-  right: max(0.5rem, calc(var(--gutter-half) - var(--rose-size) - 0.85rem));
+  right: max(0.5rem, min(0.75rem, calc(var(--gutter-half) - var(--rose-size) - 1rem)));
 }
 
 .page-margin-compass__svg {
