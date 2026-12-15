@@ -9,6 +9,10 @@
  * - group consecutive same-hours days (пн–пт, сб–вс) or comma for gaps
  */
 
+import { filterLiveNewsHours, newsDayLabelToUtcMs } from './news-hours.mjs'
+
+export { filterLiveNewsHours } from './news-hours.mjs'
+
 export const WEEKDAY_NAMES = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
 
 const DAY_INDEX = {
@@ -730,6 +734,44 @@ function periodRowKey(row) {
   return `${row.days}\t${normalizeCardTime(row.open)}\t${normalizeCardTime(row.close)}`
 }
 
+/** @param {number} dayMs UTC midnight ms */
+function weekdayIndexFromUtcDayMs(dayMs) {
+  const dow = new Date(dayMs).getUTCDay()
+  return dow === 0 ? 6 : dow - 1
+}
+
+/**
+ * @param {{ cardPeriods?: { days?: string, open?: string, close?: string }[], periods?: { days?: string, open?: string | null, close?: string | null }[] }} hours
+ */
+function primaryScheduleRowsForNewsCompare(hours) {
+  if (hours.cardPeriods?.length) return hours.cardPeriods
+  if (hours.periods?.some((p) => String(p.days || '').includes(FACILITY_DAY_BAND_SEP))) {
+    const seen = new Set()
+    /** @type {{ days: string, open: string, close: string }[]} */
+    const bands = []
+    for (const p of hours.periods) {
+      const raw = String(p.days || '')
+      const sep = raw.indexOf(FACILITY_DAY_BAND_SEP)
+      if (sep < 0) continue
+      const dayPart = stripWeekdayAbbrDots(raw.slice(sep + 1).trim())
+      const open = normalizeCardTime(p.open)
+      const close = normalizeCardTime(p.close)
+      const key = `${dayPart}|${open}|${close}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      bands.push({ days: dayPart, open, close })
+    }
+    return groupHoursPeriods(bands) || bands
+  }
+  return groupHoursPeriods(hours.periods)
+}
+
+/** @param {{ days: string, open: string, close: string }} row @param {number} wi */
+function primaryRowCoversWeekday(row, wi) {
+  const parsed = parseCardDaysLabel(row.days || '')
+  return Boolean(parsed.indices?.includes(wi))
+}
+
 /**
  * @param {{ days?: string, open?: string | null, close?: string | null }[] | undefined} newsPeriods
  * @param {string | null | undefined} newsSummary
@@ -762,7 +804,7 @@ function groupedNewsScheduleRows(newsPeriods, newsSummary) {
  */
 export function isNewsHoursRedundantWithPrimary(hours) {
   if (!hours) return false
-  const primaryRows = groupHoursPeriods(hours.periods)
+  const primaryRows = primaryScheduleRowsForNewsCompare(hours)
   if (!primaryRows?.length) return false
 
   const newsRows = groupedNewsScheduleRows(hours.newsPeriods, hours.newsSummary)
@@ -773,19 +815,62 @@ export function isNewsHoursRedundantWithPrimary(hours) {
     return true
   }
 
+  const publishedAt = hours.scrapedAt || null
+  const matchDateToPrimaryBands =
+    Boolean(hours.cardPeriods?.length) ||
+    Boolean(hours.periods?.some((p) => String(p.days || '').includes(FACILITY_DAY_BAND_SEP)))
+  const dateMatch =
+    matchDateToPrimaryBands &&
+    newsRows.every((newsRow) => {
+    if (primaryKeys.has(periodRowKey(newsRow))) return true
+    const dayLabel = String(newsRow.days || '').trim()
+    if (!DATE_OR_RANGE_LABEL.test(dayLabel)) return false
+    const dayMs = newsDayLabelToUtcMs(dayLabel, publishedAt)
+    if (dayMs == null) return false
+    const wi = weekdayIndexFromUtcDayMs(dayMs)
+    const newsSlot = hoursValue(newsRow)
+    if (newsSlot === 'выходной') return false
+    return primaryRows.some(
+      (row) => primaryRowCoversWeekday(row, wi) && hoursValue(row) === newsSlot,
+    )
+  })
+  if (dateMatch) return true
+
   const openPrimaryValues = new Set(
     primaryRows.filter((row) => row.open && row.close).map((row) => hoursValue(row)),
   )
   if (openPrimaryValues.size !== 1) return false
-
   const newsValues = new Set(newsRows.map((row) => hoursValue(row)))
   if (newsValues.size !== 1) return false
   const [newsSlot] = [...newsValues]
   if (newsSlot === 'выходной') return false
-
-  if (!newsRows.every((row) => DATE_OR_RANGE_LABEL.test(row.days.trim()))) {
+  if (!newsRows.every((row) => DATE_OR_RANGE_LABEL.test(String(row.days || '').trim()))) {
     return false
   }
-
   return openPrimaryValues.has(newsSlot)
+}
+
+/**
+ * @param {object | null | undefined} hours
+ */
+function cardNewsHoursText(hours) {
+  if (!hours) return null
+  const fromPeriods = formatCardHoursFromPeriods(hours.newsPeriods)
+  if (fromPeriods) return fromPeriods
+  const raw = (hours.newsSummary || '').trim()
+  if (!raw) return null
+  const cleaned = reformatCardHoursSummaryText(raw)
+  return cleaned || null
+}
+
+/**
+ * @param {object | null | undefined} hours
+ * @param {number} [nowMs]
+ */
+export function cardNewsHoursOverlayText(hours, nowMs = Date.now()) {
+  const live = filterLiveNewsHours(hours, nowMs)
+  const text = cardNewsHoursText(live)
+  if (!text) return null
+  if (isNewsHoursRedundantWithPrimary(live)) return null
+  return text
 }

@@ -313,7 +313,7 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
  * @param {string | null | undefined} publishedAt
  * @returns {number | null} epoch ms at UTC midnight of that calendar day
  */
-function newsDayLabelToUtcMs(label, publishedAt) {
+export function newsDayLabelToUtcMs(label, publishedAt) {
   const dates = [...String(label || '').matchAll(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/g)]
   if (!dates.length) return null
   const last = dates[dates.length - 1]
@@ -534,15 +534,52 @@ export function applyNewsHoursToSnapshot(prev, newsPack, resortId) {
  * @param {object[]} important
  * @param {{ nowMs?: number, maxAgeDays?: number }} [opts]
  */
+/**
+ * Drop past named-day overlays (MSK «today»).
+ * @param {object | null | undefined} hours
+ * @param {number} [nowMs]
+ */
+export function filterLiveNewsHours(hours, nowMs = Date.now()) {
+  if (!hours) return hours
+  const publishedAt = hours.scrapedAt || null
+  const newsPeriods = hours.newsPeriods
+  if (Array.isArray(newsPeriods) && newsPeriods.length) {
+    const live = newsPeriods.filter(
+      (p) => !newsHoursDayIsPast(p.days, publishedAt, nowMs),
+    )
+    if (!live.length) {
+      return stripNewsOverlayFields(hours)
+    }
+    if (live.length !== newsPeriods.length) {
+      return {
+        ...hours,
+        newsPeriods: live,
+        newsSummary: live.map((p) => `${p.days}: ${p.open}–${p.close}`).join('\n'),
+      }
+    }
+    return hours
+  }
+  if (hours.newsSummary?.trim()) {
+    const head = hours.newsSummary.trim().split(/\n+/)[0]
+    const m = head.match(/^(.+?):\s*\d{1,2}:\d{2}/)
+    const days = m?.[1]?.trim()
+    if (days && newsHoursDayIsPast(days, publishedAt, nowMs)) {
+      return stripNewsOverlayFields(hours)
+    }
+  }
+  return hours
+}
+
 export function enrichHoursFromImportant(hoursList, important, opts = {}) {
   const list = Array.isArray(hoursList) ? hoursList.map((h) => ({ ...h })) : []
   const byId = new Map(list.map((h) => [h.resortId, h]))
   const newsByResort = collectNewsHoursByResort(important, opts)
+  const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now()
 
   for (const [resortId, pack] of newsByResort) {
     const prev = byId.get(resortId)
     const next = applyNewsHoursToSnapshot(prev, pack, resortId)
-    byId.set(resortId, next)
+    byId.set(resortId, filterLiveNewsHours(next, nowMs))
   }
 
   // Drop stale news overlays when no fresh applicable post remains.
@@ -550,6 +587,11 @@ export function enrichHoursFromImportant(hoursList, important, opts = {}) {
     if (newsByResort.has(resortId)) continue
     if (!h?.newsPeriods && !h?.newsSummary && !h?.hoursNote) continue
     byId.set(resortId, stripNewsOverlayFields(h))
+  }
+
+  // Expire dated overlays on resorts that were not re-touched this run.
+  for (const [resortId, h] of byId) {
+    byId.set(resortId, filterLiveNewsHours(h, nowMs))
   }
 
   // Preserve original order; append any new resort ids at the end.

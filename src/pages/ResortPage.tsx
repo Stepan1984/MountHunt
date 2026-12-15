@@ -105,7 +105,7 @@ export function ResortPage({ data }: { data: SiteData }) {
     !inactive && hours?.summary ? localizePublicText(hours.summary) : null
   const hoursLead = hoursLeadText(hoursSummaryRaw, hours?.periods)
   // Additive news overlay — above the main table, highlighted (no «из новости» label).
-  const newsHoursRaw = inactive ? null : cardNewsHoursOverlayText(hours)
+  const newsHoursRaw = inactive ? null : cardNewsHoursOverlayText(hours, tagClock.getTime())
   // A «Нет данных…» stub must not sit above real news hours, and an identical
   // news line must not repeat the main schedule.
   // Opening-day note for the detail page (even when the card has no «Работает»).
