@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { fetchUrl, sleep } from '../lib/http.mjs'
 import { detectTuutariImportant } from '../lib/important.mjs'
 import { formatCardHoursFromPeriods } from '../lib/card-hours-format.mjs'
@@ -24,6 +27,15 @@ const HOURS_URL = TUUTARI_HOURS_URL
 const WEBCAM_URL = TUUTARI_WEBCAM_URL
 const NEWS_URL = TUUTARI_NEWS_URL
 
+/** Offline OCR board for per-ride tariffs (not on live 2-park.ru). */
+const TUUTARI_LIFT_FIXTURE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '../test/fixtures/tuutari-lift-prices.html',
+)
+
+const RIDES_NOTE =
+  'Действует только в день покупки. Билет действителен на все подъёмники.'
+
 /**
  * Day label from section heading / nearby copy around a price board.
  * @param {string} blob
@@ -37,12 +49,38 @@ function tuutariDayLabel(blob, fallbackIndex = 0) {
 }
 
 /**
+ * @param {{ category?: string, rows?: { duration?: string }[] } | null | undefined} group
+ */
+export function isTuutariRideGroup(group) {
+  if (!group) return false
+  if (/разов/i.test(group.category || '')) return true
+  return (group.rows || []).some((r) => /подъ[её]м/i.test(r.duration || ''))
+}
+
+/**
+ * Prefer live hourly; fill per-ride boards from fixture when live lacks them.
+ * @param {{ category: string, columns: string[], rows: object[], note?: string }[]} live
+ * @param {{ category: string, columns: string[], rows: object[], note?: string }[]} fixture
+ */
+export function mergeTuutariPriceGroups(live, fixture) {
+  const liveGroups = Array.isArray(live) ? live : []
+  const fixtureGroups = Array.isArray(fixture) ? fixture : []
+  const liveHourly = liveGroups.filter((g) => !isTuutariRideGroup(g))
+  const liveRides = liveGroups.filter((g) => isTuutariRideGroup(g))
+  const fixtureHourly = fixtureGroups.filter((g) => !isTuutariRideGroup(g))
+  const fixtureRides = fixtureGroups.filter((g) => isTuutariRideGroup(g))
+  const hourly = liveHourly.length ? liveHourly : fixtureHourly
+  const rides = liveRides.length ? liveRides : fixtureRides
+  return [...hourly, ...rides]
+}
+
+/**
  * Current 2-park.ru lift board: `.rent-card` grids (no HTML tables).
  * @param {import('cheerio').CheerioAPI} $
- * @returns {{ category: string, columns: string[], rows: object[] }[]}
+ * @returns {{ category: string, columns: string[], rows: object[], note?: string }[]}
  */
 function parseTuutariRentCardGroups($) {
-  /** @type {{ category: string, columns: string[], rows: object[] }[]} */
+  /** @type {{ category: string, columns: string[], rows: object[], note?: string }[]} */
   const groups = []
   const grids = $('.rent-card-grid').toArray()
   for (let gi = 0; gi < grids.length; gi++) {
@@ -54,6 +92,9 @@ function parseTuutariRentCardGroups($) {
     )
     const extra = cleanText($grid.prevAll('.rent-extra-info,p').first().text())
     const dayLabel = tuutariDayLabel(`${heading} ${extra}`, gi)
+    const isRides =
+      /разов/i.test(heading) ||
+      $grid.find('.rent-price-row span').toArray().some((el) => /подъ[её]м/i.test(cleanText($(el).text())))
 
     /** @type {string[]} */
     const columns = []
@@ -99,7 +140,14 @@ function parseTuutariRentCardGroups($) {
       })
     }
     if (skipassRows.length) {
-      groups.push({ category: dayLabel, columns, rows: skipassRows })
+      /** @type {{ category: string, columns: string[], rows: object[], note?: string }} */
+      const group = {
+        category: isRides ? `Разовые подъёмы · ${dayLabel}` : dayLabel,
+        columns,
+        rows: skipassRows,
+      }
+      if (isRides) group.note = RIDES_NOTE
+      groups.push(group)
     }
   }
   return groups
@@ -212,7 +260,13 @@ export async function scrapeTuutari() {
       camHtml = await fetchUrl('https://tuutari.ru/webcam.html')
     }
 
-    const groups = parseTuutariPriceGroups(pricesHtml)
+    let groups = parseTuutariPriceGroups(pricesHtml)
+    try {
+      const fixtureHtml = readFileSync(TUUTARI_LIFT_FIXTURE, 'utf8')
+      groups = mergeTuutariPriceGroups(groups, parseTuutariPriceGroups(fixtureHtml))
+    } catch {
+      // Fixture missing — keep live parse only.
+    }
 
     const $h = loadHtml(hoursHtml)
     const body = cleanText($h('body').text())
