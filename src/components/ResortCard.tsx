@@ -54,7 +54,7 @@ export function ResortCard({
   // Primary + news share one <dd> so the news line is the same text flow /
   // left edge as «пн–пт» (separate <dd> + highlight chrome was shifting ink).
   const hoursText = !inactive ? cardHoursText(h) : null
-  const newsHoursRaw = !inactive ? cardNewsHoursOverlayText(h) : null
+  const newsHoursRaw = !inactive ? cardNewsHoursOverlayText(h, tagClock.getTime()) : null
   const isExactNoData = hoursText === 'нет данных'
   const isNoDataStub = Boolean(hoursText && /^нет\s+данных(?:\s|$)/i.test(hoursText))
   const hasPrimaryHours = Boolean(

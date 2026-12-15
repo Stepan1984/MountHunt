@@ -23,6 +23,7 @@ import {
   stripWeekdayAbbrDots,
   hoursLeadText,
   isNewsHoursRedundantWithPrimary,
+  cardNewsHoursOverlayText,
   stripPeriodScheduleFromLead,
   trimFacilityHoursLead,
 } from '../lib/card-hours-format.mjs'
@@ -584,12 +585,19 @@ describe('card hours UI helpers', () => {
   assert.equal(isNewsHoursRedundantWithPrimary(igora), true)
 
   const krasnoe = {
+    cardPeriods: [
+      { days: 'пн–чт', open: '11:00', close: '19:45' },
+      { days: 'пт', open: '11:00', close: '20:45' },
+      { days: 'сб', open: '11:00', close: '20:00' },
+      { days: 'вс', open: '11:00', close: '19:00' },
+    ],
     periods: [
-      { days: 'Ленточный подъемник №6 (15.12.2026)', open: '11:00', close: '19:45' },
-      { days: 'Бугельный подъемник №2 (15.12.2026)', open: '11:00', close: '19:45' },
+      { days: 'Трасса №4 · пн–чт', open: '11:00', close: '19:45' },
+      { days: 'Трасса №4 · пт', open: '11:00', close: '20:45' },
     ],
     newsPeriods: [{ days: '15.12', open: '11:00', close: '19:45' }],
     newsSummary: '15.12: 11:00–19:45',
+    scrapedAt: '2026-12-15T10:00:00Z',
   }
   assert.equal(isNewsHoursRedundantWithPrimary(krasnoe), true)
 
@@ -603,6 +611,23 @@ describe('card hours UI helpers', () => {
   }
   assert.equal(isNewsHoursRedundantWithPrimary(freshNews), false)
 })
+
+  it('cardNewsHoursOverlayText hides past TG day and duplicate of weekly grafik', () => {
+    const krasnoe = {
+      cardPeriods: [
+        { days: 'пн–чт', open: '11:00', close: '19:45' },
+        { days: 'пт', open: '11:00', close: '20:45' },
+      ],
+      periods: [{ days: 'Трасса №4 · пн–чт', open: '11:00', close: '19:45' }],
+      newsPeriods: [{ days: '15.12', open: '11:00', close: '19:45' }],
+      newsSummary: '15.12: 11:00–19:45',
+      scrapedAt: '2026-12-15T10:00:00Z',
+    }
+    const dec16 = Date.parse('2026-12-16T10:00:00+03:00')
+    assert.equal(cardNewsHoursOverlayText(krasnoe, dec16), null)
+    const dec15 = Date.parse('2026-12-15T18:00:00+03:00')
+    assert.equal(cardNewsHoursOverlayText(krasnoe, dec15), null)
+  })
 
   it('ResortCard wires cardHoursText + resort-card__hours + pre-line', () => {
     const cardSrc = readFileSync(join(root, 'src/components/ResortCard.tsx'), 'utf8')
