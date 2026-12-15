@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T13:02:25.174Z",
+  "updatedAt": "2026-12-15T04:36:45.665Z",
   "mode": "rules",
   "resorts": {
     "igora": [
@@ -9,14 +9,15 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "igora-season-open"
+          "igora-slopes-partial"
         ],
         "sourceUrl": "https://igora.ru/slopes/",
-        "detail": "работают только склон №2 и инструкторский",
+        "detail": "работают только склон №2, склон №4 и инструкторский",
         "facilities": {
           "slopes": {
             "slope-1": "open",
-            "slope-2": "open"
+            "slope-2": "open",
+            "slope-4": "open"
           }
         },
         "expiresAt": "9999-12-31T20:59:59.999Z"
@@ -29,29 +30,22 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "tuutari-tg-882"
+          "tuutari-lifts-partial"
         ],
-        "sourceUrl": "https://t.me/tuutaripark/882",
-        "detail": "работают только учебный склон",
+        "sourceUrl": "https://www.2-park.ru/prices/lift/",
+        "detail": "работают только учебный склон, подъёмник №1 и подъёмник №2; закрыты подъёмник №3 и подъёмник №4",
         "facilities": {
           "slopes": {
             "training": "open"
+          },
+          "lifts": {
+            "tow-1": "open",
+            "tow-3": "closed",
+            "tow-2": "open",
+            "tow-4": "closed"
           }
         },
         "expiresAt": "9999-12-31T20:59:59.999Z"
-      }
-    ],
-    "severny-sklon": [
-      {
-        "id": "closure.until_season",
-        "kind": "closure",
-        "label": "Закрыто до сезона",
-        "severity": "warn",
-        "sourceItemIds": [
-          "severny-off-season"
-        ],
-        "sourceUrl": "https://t.me/Sev_sklon/2021",
-        "expiresAt": "2026-12-14T20:59:59.999Z"
       }
     ],
     "puhtolova-gora": [
@@ -64,33 +58,7 @@
           "puhtolova-off-season"
         ],
         "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
-        "expiresAt": "2026-12-14T20:59:59.999Z"
-      }
-    ],
-    "yukki": [
-      {
-        "id": "closure.until_season",
-        "kind": "closure",
-        "label": "Закрыто до сезона",
-        "severity": "warn",
-        "sourceItemIds": [
-          "yukki-off-season"
-        ],
-        "sourceUrl": "https://vk.com/skyukki",
-        "expiresAt": "2026-12-14T20:59:59.999Z"
-      }
-    ],
-    "jib-palace": [
-      {
-        "id": "closure.until_season",
-        "kind": "closure",
-        "label": "Закрыто до сезона",
-        "severity": "warn",
-        "sourceItemIds": [
-          "jib-palace-off-season"
-        ],
-        "sourceUrl": "https://t.me/jibpalas/113",
-        "expiresAt": "2026-12-14T20:59:59.999Z"
+        "expiresAt": "2026-12-15T20:59:59.999Z"
       }
     ],
     "putilovo-park": [
@@ -103,7 +71,7 @@
           "putilovo-off-season"
         ],
         "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/30",
-        "expiresAt": "2026-12-14T20:59:59.999Z"
+        "expiresAt": "2026-12-15T20:59:59.999Z"
       }
     ],
     "krestovsky": [
@@ -116,7 +84,7 @@
           "krestovsky-off-season"
         ],
         "sourceUrl": "https://t.me/spotkrestovskiy/48",
-        "expiresAt": "2026-12-14T20:59:59.999Z"
+        "expiresAt": "2026-12-15T20:59:59.999Z"
       }
     ]
   },
@@ -125,16 +93,23 @@
       "resortId": "igora",
       "slopes": {
         "slope-1": "open",
-        "slope-2": "open"
+        "slope-2": "open",
+        "slope-4": "open"
       },
-      "updatedAt": "2026-12-14T13:02:25.174Z"
+      "updatedAt": "2026-12-15T04:36:45.665Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
       "slopes": {
         "training": "open"
       },
-      "updatedAt": "2026-12-14T13:02:25.174Z"
+      "lifts": {
+        "tow-1": "open",
+        "tow-3": "closed",
+        "tow-2": "open",
+        "tow-4": "closed"
+      },
+      "updatedAt": "2026-12-15T04:36:45.665Z"
     }
   }
 }
