@@ -377,9 +377,20 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
     if (best) slopes[entity.id] = best
   }
 
-  // Igora «открываем склоны №4 и инструкторский» / weekly listing.
+  // Igora «открываем склоны №4 и инструкторский» / weekly listing /
+  // «открыты склоны №2, №4 и инструкторский» (comma list — №N after the first
+  // has no local «склон» token for per-entity aliases).
   // Do not overwrite a local closed cue (e.g. инструкторский open + №4 закрыт).
   if (resortId === 'igora' && /открываем|открыт[аы]?|инструкторск[а-я]*\s+склон/.test(t)) {
+    const openList = t.match(
+      /(?:открываем|открыт[аы]?)\s+склон[а-я]*\s*((?:№\s*\d+\s*(?:[,и]\s*)*)+)/,
+    )
+    if (openList) {
+      for (const m of openList[1].matchAll(/№\s*(\d+)/g)) {
+        const id = `slope-${m[1]}`
+        if (slopes[id] !== 'closed') slopes[id] = 'open'
+      }
+    }
     if (mentionsEntity('slopes', 'slope-4', t, aliases.slopes) && slopes['slope-4'] !== 'closed') {
       slopes['slope-4'] = 'open'
     }
@@ -523,6 +534,15 @@ export function facilityStatusDetail(status, catalog) {
     else if (st === 'closed') closedLiftLabels.push(e.label)
   }
 
+  /** @param {string} l */
+  const shortLift = (l) => {
+    const n = l.match(/№\s*(\d+)/)
+    if (n) return `подъёмник №${n[1]}`
+    if (/ленточн/i.test(l)) return 'ленточный подъёмник'
+    if (/учебн/i.test(l)) return 'учебный подъёмник'
+    return l.toLowerCase()
+  }
+
   if (openSlopeLabels.length) {
     const only = openSlopeLabels.map((l) => {
       // Prefer short Igora-style «склон №4» / bare «инструкторский».
@@ -547,17 +567,26 @@ export function facilityStatusDetail(status, catalog) {
       if (na && nb) return Number(na[1]) - Number(nb[1])
       return a.localeCompare(b, 'ru')
     })
+    // Slope-open + demand-closed lifts (Tuutari №3/№4): slope-only text would
+    // hide the lift regime. Pure open lifts alongside slopes (Igora chair) stay
+    // slope-focused — the closed list is the signal that lifts matter here.
+    if (closedLiftLabels.length) {
+      const openBits = openLiftLabels.length
+        ? joinRu([...only, ...openLiftLabels.map(shortLift)])
+        : joinRu(only)
+      return `работают только ${openBits}; закрыты ${joinRu(closedLiftLabels.map(shortLift))}`
+    }
     return `работают только ${joinRu(only)}`
   }
 
   if (closedLiftLabels.length && openLiftLabels.length) {
-    return `закрыты ${joinRu(closedLiftLabels.map((l) => l.toLowerCase()))}`
+    return `закрыты ${joinRu(closedLiftLabels.map(shortLift))}`
   }
   if (closedSlopeLabels.length && !openSlopeLabels.length) {
     return `закрыты ${joinRu(closedSlopeLabels.map((l) => l.toLowerCase()))}`
   }
   if (openLiftLabels.length) {
-    return `работают только ${joinRu(openLiftLabels.map((l) => l.toLowerCase()))}`
+    return `работают только ${joinRu(openLiftLabels.map(shortLift))}`
   }
   return null
 }

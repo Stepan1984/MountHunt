@@ -147,7 +147,7 @@ const SKI_CONTEXT_RE = /лыж|сноуборд|склон|трасс|горно
 const FESTIVAL_RE = /фестиваль/
 const HOLIDAY_RE = /праздник|новый\s+год|новогодн|день\s+матери|банкет|маслениц/
 const OPENING_RE =
-  /склон[а-я]*\s+открыт|трасс[а-я]*\s+открыт|сезон\s+открыт|открываемс|стартует\s+(?:\S+\s+){0,3}сезон|открытие\s+сезон|открываем\s+(?:склон|трасс|сезон)|запускаем\s+(?:склон|трасс|сезон)/
+  /склон[а-я]*\s+открыт|трасс[а-я]*\s+открыт|сезон\s+(?:\S+\s+){0,2}открыт|открываемс|стартует\s+(?:\S+\s+){0,3}сезон|открытие\s+сезон|открытие\s+центральн|открываем\s+(?:склон|трасс|сезон)|открываем\s+(?:\S+\s+){0,3}сезон|запускаем\s+(?:склон|трасс|сезон)/
 /** Training / kids slope alone is a partial regime, not a full-resort opening. */
 const TRAINING_ONLY_OPEN_RE =
   /(?:открыт[аы]?\s+)?(?:учебн|детск)[а-я]*\s+склон|открываем\s+(?:учебн|детск)|запускаем\s+(?:учебн|детск)/
@@ -193,18 +193,32 @@ const PARTIAL_DETAIL_MAX = 140
  * @param {string} text
  * @returns {string | null}
  */
+/** @param {string[]} labels */
+function joinRuLabels(labels) {
+  if (labels.length <= 1) return labels[0] || ''
+  if (labels.length === 2) return `${labels[0]} и ${labels[1]}`
+  return `${labels.slice(0, -1).join(', ')} и ${labels[labels.length - 1]}`
+}
+
 function igoraOnlySlopesDetail(text) {
-  const openSlopes = text.match(
-    /(?:открываем|открыт[аы]?)\s+склон[а-я]*\s*(№\s*\d+)(\s+и\s+инструкторск[а-я]*)?\.?$/i,
+  // «Открыты склоны №2, №4 и инструкторский» / «открываем склоны №4 и инструкторский».
+  const openList = text.match(
+    /(?:открываем|открыт[аы]?)\s+склон[а-я]*\s*((?:№\s*\d+\s*(?:[,и]\s*)*)+)(\s*и\s+инструкторск[а-я]*)?\.?/i,
   )
-  if (openSlopes) {
-    const num = openSlopes[1].replace(/\s+/g, '')
-    const instructor = openSlopes[2] ? ' и инструкторский' : ''
-    return `работают только склон ${num}${instructor}`
+  if (openList) {
+    const nums = [...openList[1].matchAll(/№\s*(\d+)/gi)].map((m) => `склон №${m[1]}`)
+    if (nums.length) {
+      const parts =
+        openList[2] || /инструкторск/i.test(text) ? [...nums, 'инструкторский'] : nums
+      return `работают только ${joinRuLabels(parts)}`
+    }
   }
+  // Weekly TG: «инструкторский склон, склон № 2, склон № 4».
   if (/инструкторск/i.test(text) && /склон\s*№\s*\d+/i.test(text)) {
-    const num = text.match(/склон\s*№\s*(\d+)/i)
-    if (num) return `работают только склон №${num[1]} и инструкторский`
+    const nums = [...text.matchAll(/склон\s*№\s*(\d+)/gi)].map((m) => `склон №${m[1]}`)
+    if (nums.length) {
+      return `работают только ${joinRuLabels([...nums, 'инструкторский'])}`
+    }
   }
   return null
 }
@@ -603,7 +617,12 @@ export function buildResortTags(resortId, items, now = new Date()) {
     const t = itemText(item)
     if (!OPENING_RE.test(t)) continue
     // «открыт учебный склон» is partial ops, not «все склоны открыты».
-    if (TRAINING_ONLY_OPEN_RE.test(t) && !/сезон\s+открыт|открытие\s+сезон|открываемс/i.test(t)) {
+    if (
+      TRAINING_ONLY_OPEN_RE.test(t) &&
+      !/сезон\s+(?:\S+\s+){0,2}открыт|открытие\s+сезон|открытие\s+центральн|открываем\s+(?:\S+\s+){0,3}сезон|открываемс/i.test(
+        t,
+      )
+    ) {
       continue
     }
     if (CONTEST_RE.test(t) && !/стартует|открываемс|открытие\s+сезон/i.test(t)) continue
