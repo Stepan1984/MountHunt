@@ -1,54 +1,37 @@
 /**
- * Active resort card list order: open → not open.
+ * Resort card grid order: north → south (latitude descending).
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
-import {
-  resortCardSortTier,
-  sortByResortCardTiers,
-} from '../lib/resort-card-sort.mjs'
+import { sortResortsForCards } from '../lib/resort-card-sort.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
-describe('resort-card-sort tiers', () => {
-  it('ranks open before everything else', () => {
-    assert.equal(resortCardSortTier('Работает'), 0)
-    assert.equal(resortCardSortTier('Склоны закрыты'), 1)
-    assert.equal(resortCardSortTier(null), 1)
-  })
-
-  it('sorts open before closed and stays stable within a tier', () => {
+describe('resort-card-sort latitude', () => {
+  it('sorts north before south and stays stable when lat ties', () => {
     const items = [
-      { id: 'closed-a' },
-      { id: 'open-b' },
-      { id: 'closed-c' },
-      { id: 'open-d' },
-      { id: 'unknown-e' },
+      { id: 'south', lat: 59.5 },
+      { id: 'north', lat: 60.5 },
+      { id: 'mid-a', lat: 60.0 },
+      { id: 'mid-b', lat: 60.0 },
+      { id: 'no-coords', lat: null },
     ]
-    const badges = {
-      'closed-a': { slopesBadge: 'Склоны закрыты' },
-      'open-b': { slopesBadge: 'Работает' },
-      'closed-c': { slopesBadge: 'Склоны закрыты' },
-      'open-d': { slopesBadge: 'Работает' },
-      'unknown-e': { slopesBadge: null },
-    }
-    const sorted = sortByResortCardTiers(items, (item) => badges[item.id])
+    const sorted = sortResortsForCards(items)
     assert.deepEqual(
       sorted.map((r) => r.id),
-      ['open-b', 'open-d', 'closed-a', 'closed-c', 'unknown-e'],
+      ['north', 'mid-a', 'mid-b', 'south', 'no-coords'],
     )
   })
 
-  it('HomePage wires sortResortsForCards for the active grid', () => {
+  it('HomePage wires sortResortsForCards for both grids', () => {
     const home = readFileSync(join(root, 'src/pages/HomePage.tsx'), 'utf8')
     assert.match(home, /sortResortsForCards/)
     assert.match(home, /from ['"]\.\.\/lib\/resort-card-sort['"]/)
     const sortSrc = readFileSync(join(root, 'src/lib/resort-card-sort.ts'), 'utf8')
-    assert.match(sortSrc, /resolveActiveCardStatus/)
-    assert.match(sortSrc, /Работает/)
-    assert.match(sortSrc, /closure\.until_season/)
+    assert.match(sortSrc, /lat/)
+    assert.match(sortSrc, /lb - la/)
   })
 })

@@ -5,14 +5,8 @@ import { sortResortsForCards } from '../lib/resort-card-sort'
 import type { SiteData } from '../types'
 
 export function HomePage({ data }: { data: SiteData }) {
-  const active = sortResortsForCards(
-    data.resorts.filter((r) => r.status === 'active'),
-    data.hours,
-    data.important,
-    undefined,
-    data.cardTags,
-  )
-  const secondary = data.resorts.filter((r) => r.status !== 'active')
+  const active = sortResortsForCards(data.resorts.filter((r) => r.status === 'active'))
+  const secondary = sortResortsForCards(data.resorts.filter((r) => r.status !== 'active'))
 
   return (
     <>
