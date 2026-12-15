@@ -326,6 +326,23 @@ describe('card hours UI helpers', () => {
     assert.equal(formatCardHoursFromPeriods(p.periods), p.summary)
   })
 
+  it('committed Игора / Красное have merged cardPeriods from weekly scrape (#203 #207)', () => {
+    const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
+    const igora = hours.find((h) => h.resortId === 'igora')
+    const kras = hours.find((h) => h.resortId === 'krasnoe-ozero')
+    assert.ok(igora?.cardPeriods?.length >= 3, 'igora cardPeriods')
+    assert.ok(kras?.cardPeriods?.length >= 4, 'krasnoe cardPeriods')
+    assert.doesNotMatch(
+      kras.periods.map((p) => p.days).join('\n'),
+      /\d{1,2}\.\d{1,2}\.\d{4}/,
+      'krasnoe periods must not use single-day date headers',
+    )
+    assert.match(cardHoursText(igora), /пн.*11:00–22:00/)
+    assert.match(cardHoursText(igora), /сб.*10:00–23:00/)
+    assert.match(cardHoursText(kras), /пн.*11:00–19:45/)
+    assert.match(cardHoursText(kras), /пт.*11:00–20:45/)
+  })
+
   it('active committed hours have no status-leak on the card line', () => {
     const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
     const resorts = JSON.parse(readFileSync(join(root, 'public/data/resorts.json'), 'utf8'))
@@ -539,7 +556,12 @@ describe('card hours UI helpers', () => {
   assert.equal(isNewsHoursRedundantWithPrimary(tuutari), true)
 
   const igora = {
-    periods: [{ days: 'Пн–Пт', open: '11:00', close: '22:00' }],
+    cardPeriods: [
+      { days: 'пн–пт', open: '11:00', close: '22:00' },
+      { days: 'сб', open: '10:00', close: '23:00' },
+      { days: 'вс', open: '10:00', close: '21:00' },
+    ],
+    periods: [{ days: 'Склон №4 · Пн–Пт', open: '11:00', close: '22:00' }],
     newsPeriods: [{ days: '14.12–20.12', open: '11:00', close: '22:00' }],
     newsSummary: '14.12–20.12: 11:00–22:00',
   }

@@ -7,7 +7,11 @@
  * («дд.мм» or «дд.мм–дд.мм»), never an opaque «по новости».
  */
 import { isFreshPublishedAt } from './important.mjs'
-import { normalizeCardTime } from './card-hours-format.mjs'
+import {
+  groupHoursPeriods,
+  isNewsHoursRedundantWithPrimary,
+  normalizeCardTime,
+} from './card-hours-format.mjs'
 import { cleanText, hoursSnapshot, nowIso } from './parse.mjs'
 
 /** @deprecated No longer written into hours.json or shown in UI. */
@@ -162,6 +166,34 @@ export function extractDatedDayPeriodsFromNewsText(text) {
     periods.push({ days, open: clock.open, close: clock.close })
   }
   return periods
+}
+
+/**
+ * «Пн–Пт: 11:00–22:00» / «Сб: 10:00–23:00» bullets (Игора weekly TG posts).
+ * @param {string} text
+ * @returns {{ days: string, open: string, close: string }[]}
+ */
+export function extractWeekdayBulletPeriodsFromNewsText(text) {
+  const t = cleanText(text)
+  if (!t) return []
+
+  const re =
+    /((?:пн|вт|ср|чт|пт|сб|вс)(?:\s*[–\-—,]\s*(?:пн|вт|ср|чт|пт|сб|вс))*)\s*[:：]?\s*(\d{1,2})[.:](\d{2})\s*[-–—]\s*(\d{1,2})[.:](\d{2})/gi
+  /** @type {{ days: string, open: string, close: string }[]} */
+  const raw = []
+  const seen = new Set()
+  for (const m of t.matchAll(re)) {
+    if (isAmenityAdjacent(t, m.index ?? 0)) continue
+    const days = m[1].replace(/\s+/g, ' ').trim()
+    const clock = normClock(m[2], m[3], m[4], m[5])
+    if (!clock) continue
+    const key = `${days}|${clock.open}|${clock.close}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    raw.push({ days, open: clock.open, close: clock.close })
+  }
+  if (raw.length < 2) return []
+  return groupHoursPeriods(raw) || raw
 }
 
 /** Calendar day (дд.мм) of the news post in Moscow time. */
@@ -414,10 +446,26 @@ export function parseHoursFromImportantItem(item, opts = {}) {
     }
   }
 
+  const daysLabel = extractNewsHoursDaysLabel(text, publishedAt)
+  const hasCalendarRangeLabel =
+    typeof daysLabel === 'string' && /\d{1,2}\.\d{1,2}\s*[–-]\s*\d{1,2}\.\d{1,2}/.test(daysLabel)
+  const weekdayPeriods = extractWeekdayBulletPeriodsFromNewsText(text)
+  if (weekdayPeriods.length && !hasCalendarRangeLabel) {
+    const summary = weekdayPeriods
+      .map((p) => `${p.days}: ${p.open}–${p.close}`)
+      .join('\n')
+    return {
+      summary,
+      periods: weekdayPeriods,
+      sourceUrl: item.sourceUrl || null,
+      publishedAt,
+    }
+  }
+
   const clock = extractOperatingClockFromNewsText(text)
   if (!clock) return null
 
-  const days = extractNewsHoursDaysLabel(text, publishedAt)
+  const days = daysLabel ?? extractNewsHoursDaysLabel(text, publishedAt)
   // No date in text and no publication date → no honest label to show.
   if (!days) return null
   if (newsHoursDayIsPast(days, publishedAt, nowMs)) return null
@@ -510,6 +558,10 @@ export function applyNewsHoursToSnapshot(prev, newsPack, resortId) {
   const primarySourceUrl = wiped ? null : (prev?.sourceUrl ?? null)
   const primaryStatus = wiped ? 'partial' : (prev?.status ?? 'ok')
   const primaryScrapedAt = wiped ? null : (prev?.scrapedAt ?? null)
+  const cardPeriods =
+    wiped || !Array.isArray(prev?.cardPeriods) || !prev.cardPeriods.length
+      ? undefined
+      : prev.cardPeriods
 
   const snap = hoursSnapshot({
     resortId,
@@ -520,6 +572,7 @@ export function applyNewsHoursToSnapshot(prev, newsPack, resortId) {
     status: primaryStatus,
     slopesOpen,
     brushesOpen,
+    cardPeriods,
     newsSummary: newsPack.summary,
     newsPeriods: newsPack.periods,
     newsSourceUrl: newsPack.sourceUrl || null,
@@ -570,6 +623,22 @@ export function filterLiveNewsHours(hours, nowMs = Date.now()) {
   return hours
 }
 
+/**
+ * Drop overlay fields when clocks repeat the site schedule or are past (MSK).
+ * @param {object | null | undefined} hours
+ * @param {number} [nowMs]
+ */
+export function finalizeNewsHoursOverlay(hours, nowMs = Date.now()) {
+  const live = filterLiveNewsHours(hours, nowMs)
+  if (
+    (live?.newsPeriods?.length || live?.newsSummary?.trim()) &&
+    isNewsHoursRedundantWithPrimary(live)
+  ) {
+    return stripNewsOverlayFields(live)
+  }
+  return live
+}
+
 export function enrichHoursFromImportant(hoursList, important, opts = {}) {
   const list = Array.isArray(hoursList) ? hoursList.map((h) => ({ ...h })) : []
   const byId = new Map(list.map((h) => [h.resortId, h]))
@@ -579,7 +648,7 @@ export function enrichHoursFromImportant(hoursList, important, opts = {}) {
   for (const [resortId, pack] of newsByResort) {
     const prev = byId.get(resortId)
     const next = applyNewsHoursToSnapshot(prev, pack, resortId)
-    byId.set(resortId, filterLiveNewsHours(next, nowMs))
+    byId.set(resortId, finalizeNewsHoursOverlay(next, nowMs))
   }
 
   // Drop stale news overlays when no fresh applicable post remains.
@@ -591,7 +660,7 @@ export function enrichHoursFromImportant(hoursList, important, opts = {}) {
 
   // Expire dated overlays on resorts that were not re-touched this run.
   for (const [resortId, h] of byId) {
-    byId.set(resortId, filterLiveNewsHours(h, nowMs))
+    byId.set(resortId, finalizeNewsHoursOverlay(h, nowMs))
   }
 
   // Preserve original order; append any new resort ids at the end.

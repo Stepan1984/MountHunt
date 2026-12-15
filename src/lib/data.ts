@@ -1093,6 +1093,15 @@ export function isNewsHoursRedundantWithPrimary(hours: HoursSnapshot | undefined
   const newsRows = groupedNewsScheduleRows(hours.newsPeriods, hours.newsSummary)
   if (!newsRows?.length) return false
 
+  const weeklyRange = newsRows[0]?.days?.trim() ?? ''
+  if (
+    hours.cardPeriods?.length &&
+    newsRows.length === 1 &&
+    /^\d{1,2}\.\d{1,2}\s*[–-]\s*\d{1,2}\.\d{1,2}$/.test(weeklyRange)
+  ) {
+    return true
+  }
+
   const primaryKeys = new Set(primaryRows.map((row) => newsHoursPeriodRowKey(row)))
   if (newsRows.every((row) => primaryKeys.has(newsHoursPeriodRowKey(row)))) {
     return true

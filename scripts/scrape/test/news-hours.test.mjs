@@ -9,6 +9,7 @@ import {
   extractDatedDayPeriodsFromNewsText,
   extractOperatingClockFromNewsText,
   extractNewsHoursDaysLabel,
+  extractWeekdayBulletPeriodsFromNewsText,
   isLegacyNewsWipedSnapshot,
   newsHoursDayIsPast,
   newsTextHasOperatingHours,
@@ -21,6 +22,22 @@ const snezhnyOpening = JSON.parse(
 )
 
 describe('news → hours extractors', () => {
+  it('parses Игора weekly TG slope bullets (Пн–Пт / Сб / Вс)', () => {
+    const item = JSON.parse(
+      readFileSync(join(root, 'public/data/important.json'), 'utf8'),
+    ).find((i) => i.id === 'igora-tg-5145')
+    assert.ok(item)
+    const bullets = extractWeekdayBulletPeriodsFromNewsText(`${item.title}\n${item.body}`)
+    assert.ok(bullets.length >= 3)
+    assert.ok(bullets.some((p) => /пн/i.test(p.days) && p.open === '11:00'))
+    assert.ok(bullets.some((p) => /сб/i.test(p.days) && p.open === '10:00'))
+    const pack = parseHoursFromImportantItem(item, {
+      nowMs: Date.parse('2026-12-16T10:00:00+03:00'),
+    })
+    assert.ok(pack)
+    assert.match(pack.periods[0].days, /14\.12–20\.12/)
+  })
+
   it('parses Krasnoe TG slope schedule clocks', () => {
     const text =
       'Завтра, 28.11 открывается УЧЕБНЫЙ СКЛОН №10 и ленточный подъемник! График работы: 12.00 - 21.45 Мы очень хотели вас порадовать'
@@ -515,6 +532,102 @@ describe('enrichHoursFromImportant', () => {
     )
     assert.equal(map.get('okhta-park').periods[0].open, '9:00')
   })
+
+  it('preserves cardPeriods when applying additive news overlay (Игора #203)', () => {
+    const important = [
+      JSON.parse(
+        readFileSync(join(root, 'public/data/important.json'), 'utf8'),
+      ).find((i) => i.id === 'igora-tg-5145'),
+    ]
+    const prev = [
+      {
+        resortId: 'igora',
+        scrapedAt: '2026-12-15T14:34:58Z',
+        sourceUrl: 'https://igora.ru/work/',
+        summary: 'пн–пт: 11:00–22:00\nсб: 10:00–23:00\nвс: 10:00–21:00',
+        cardPeriods: [
+          { days: 'пн–пт', open: '11:00', close: '22:00' },
+          { days: 'сб', open: '10:00', close: '23:00' },
+          { days: 'вс', open: '10:00', close: '21:00' },
+        ],
+        periods: [
+          { days: 'Склон №4 · Пн–Пт', open: '11:00', close: '22:00' },
+          { days: 'Склон №4 · Сб', open: '10:00', close: '23:00' },
+        ],
+        status: 'ok',
+        slopesOpen: true,
+      },
+    ]
+    const next = enrichHoursFromImportant(prev, important, {
+      nowMs: Date.parse('2026-12-16T10:00:00+03:00'),
+    })
+    const h = next.find((x) => x.resortId === 'igora')
+    assert.ok(h?.cardPeriods?.length >= 3)
+    assert.equal(h.cardPeriods[0].days, 'пн–пт')
+  })
+
+  it('drops redundant igora news overlay when cardPeriods already cover it (#204)', () => {
+    const important = [
+      JSON.parse(
+        readFileSync(join(root, 'public/data/important.json'), 'utf8'),
+      ).find((i) => i.id === 'igora-tg-5145'),
+    ]
+    const prev = [
+      {
+        resortId: 'igora',
+        scrapedAt: '2026-12-15T14:34:58Z',
+        sourceUrl: 'https://igora.ru/work/',
+        summary: 'пн–пт: 11:00–22:00\nсб: 10:00–23:00\nвс: 10:00–21:00',
+        cardPeriods: [
+          { days: 'пн–пт', open: '11:00', close: '22:00' },
+          { days: 'сб', open: '10:00', close: '23:00' },
+          { days: 'вс', open: '10:00', close: '21:00' },
+        ],
+        periods: [{ days: 'Склон №4 · Пн–Пт', open: '11:00', close: '22:00' }],
+        status: 'ok',
+      },
+    ]
+    const next = enrichHoursFromImportant(prev, important, {
+      nowMs: Date.parse('2026-12-16T10:00:00+03:00'),
+    })
+    const h = next.find((x) => x.resortId === 'igora')
+    assert.equal(h.newsSummary, undefined)
+    assert.equal(h.newsPeriods, undefined)
+  })
+
+  it('drops past / redundant krasnoe TG overlay when weekly cardPeriods match (#207)', () => {
+    const important = [
+      JSON.parse(
+        readFileSync(join(root, 'public/data/important.json'), 'utf8'),
+      ).find((i) => i.id === 'krasnoe-tg-1927'),
+    ]
+    const prev = [
+      {
+        resortId: 'krasnoe-ozero',
+        scrapedAt: '2026-12-15T14:33:27Z',
+        sourceUrl: 'https://krasnoeozero.ru/grafik/',
+        summary: 'пн–чт: 11:00–19:45\nпт: 11:00–20:45',
+        cardPeriods: [
+          { days: 'пн–чт', open: '11:00', close: '19:45' },
+          { days: 'пт', open: '11:00', close: '20:45' },
+          { days: 'сб', open: '11:00', close: '20:00' },
+          { days: 'вс', open: '11:00', close: '19:00' },
+        ],
+        periods: [
+          { days: 'Трасса №4 · пн–чт', open: '11:00', close: '19:45' },
+        ],
+        status: 'ok',
+        slopesOpen: true,
+      },
+    ]
+    const next = enrichHoursFromImportant(prev, important, {
+      nowMs: Date.parse('2026-12-16T10:00:00+03:00'),
+    })
+    const h = next.find((x) => x.resortId === 'krasnoe-ozero')
+    assert.ok(h?.cardPeriods?.length >= 4)
+    assert.equal(h.newsSummary, undefined)
+    assert.equal(h.newsPeriods, undefined)
+  })
 })
 
 describe('news-hours wiring', () => {
@@ -573,7 +686,8 @@ describe('news-hours wiring', () => {
     // leave no live news overlay (same as Okhta) — do not require newsPeriods.
     assert.ok(kras)
     assert.match(kras.sourceUrl || '', /krasnoeozero\.ru/i)
-    assert.match(kras.summary || '', /подъемник|подъёмник/i)
+    assert.ok(kras.cardPeriods?.length >= 4, 'weekly grafik → cardPeriods')
+    assert.match(kras.summary || '', /пн|11:00/)
     if (kras.newsPeriods?.length) {
       assert.ok(Array.isArray(kras.periods))
       assert.ok(kras.newsSummary)
