@@ -438,6 +438,7 @@ describe('card hours UI helpers', () => {
     const cssSrc = readFileSync(join(root, 'src/index.css'), 'utf8')
     assert.match(cardSrc, /cardHoursText/)
     assert.match(cardSrc, /cardNewsHoursText/)
+    assert.doesNotMatch(cardSrc, /<dt>Часы<\/dt>/)
     assert.match(cardSrc, /resort-card__hours/)
     assert.match(cardSrc, /resort-card__hours-extra/)
     // News hours live in the same <dd> as primary (shared text-flow left edge).

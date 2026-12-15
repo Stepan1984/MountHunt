@@ -730,7 +730,8 @@ main {
   color: var(--muted);
 }
 
-.resort-card__facts dd {
+.resort-card__facts dd,
+.resort-card__facts > .resort-card__hours {
   margin: 0;
   font-size: 0.94rem;
   font-weight: 400;
