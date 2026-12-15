@@ -22,14 +22,6 @@ function CompassRose() {
         d="M26 5 L39.5 26 L26 47 L12.5 26 Z"
         className="page-margin-compass__diamond"
       />
-      <text
-        x="26"
-        y="8.5"
-        textAnchor="middle"
-        className="page-margin-compass__north-label"
-      >
-        N
-      </text>
     </svg>
   )
 }
