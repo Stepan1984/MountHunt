@@ -1,4 +1,5 @@
 import { Hero } from '../components/Hero'
+import { PageMarginCompass } from '../components/PageMarginCompass'
 import { ResortCard } from '../components/ResortCard'
 import { ResortMap } from '../components/ResortMap'
 import { sortResortsForCards } from '../lib/resort-card-sort'
@@ -9,7 +10,8 @@ export function HomePage({ data }: { data: SiteData }) {
   const secondary = sortResortsForCards(data.resorts.filter((r) => r.status !== 'active'))
 
   return (
-    <>
+    <div className="home-page__compass-anchor">
+      <PageMarginCompass />
       <Hero />
 
       <section className="section explore" id="explore" aria-labelledby="explore-title">
@@ -57,6 +59,6 @@ export function HomePage({ data }: { data: SiteData }) {
           </div>
         </section>
       )}
-    </>
+    </div>
   )
 }
