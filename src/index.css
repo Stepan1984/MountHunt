@@ -1330,14 +1330,13 @@ main {
   }
 }
 
+/* Opacity only — translateY left a seam of green ridge fill under the mountains. */
 @keyframes mist-drift {
   from {
     opacity: 0.75;
-    transform: translateY(0);
   }
   to {
     opacity: 1;
-    transform: translateY(-8px);
   }
 }
 
