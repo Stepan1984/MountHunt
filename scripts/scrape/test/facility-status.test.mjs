@@ -18,6 +18,8 @@ import {
   facilityStatusDetail,
   inferResortFacilityStatus,
   isPartialFacilityStatus,
+  mergeFacilityStatusFromImportantItems,
+  mergeFacilityStatusWithPrevious,
 } from '../lib/facility-status.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -426,5 +428,146 @@ describe('facility-status → card-tags wiring', () => {
     const igoraPartial = doc.resorts.igora.find((t) => t.id === 'restriction.partial')
     assert.equal(igoraPartial?.detail, 'работают только склон №4 и инструкторский')
     assert.ok(!JSON.stringify(igoraPartial?.detail || '').includes('Горнолыжная трасса'))
+  })
+})
+
+describe('facility-driven restriction.partial (FACILITY_CATALOG)', () => {
+  const KRASNOE_TG_ITEM = {
+    id: 'krasnoe-tg-1927',
+    resortId: 'krasnoe-ozero',
+    title: 'Красное озеро: график на 15 декабря',
+    body:
+      'Время работы: с 11:00 до 19:45 Трассы: 🟢 Учебная (№10) 🔵 Основной склон (№4) ' +
+      'Подъёмники: 6⃣ Бугельный подъемник №2 8⃣ Ленточный №6 (учебный склон)',
+    publishedAt: '2026-12-15T07:30:01Z',
+    sourceUrl: 'https://t.me/redlakeclub/1927',
+  }
+
+  const IGORA_MANAGED = {
+    id: 'igora-slopes-partial',
+    resortId: 'igora',
+    title: 'Игора: частичная работа склонов',
+    body: 'Открыты склоны №2, №4 и инструкторский.',
+    publishedAt: '2026-12-16T02:44:26Z',
+    sourceUrl: 'https://igora.ru/slopes/',
+  }
+
+  it('mergeFacilityStatusFromImportantItems reads open subset from TG listing', () => {
+    const pack = mergeFacilityStatusFromImportantItems('krasnoe-ozero', [KRASNOE_TG_ITEM])
+    assert.ok(pack)
+    assert.equal(pack.status.slopes?.['trail-4'], 'open')
+    assert.deepEqual(pack.sourceItemIds, ['krasnoe-tg-1927'])
+  })
+
+  it('buildResortTags keeps Krasnoe partial past dated-news TTL via facility flags', () => {
+    const weather = {
+      id: 'krasnoe-weather-old',
+      resortId: 'krasnoe-ozero',
+      title: 'погодные условия',
+      body: 'Завтра возможны ограничения по погодным условиям на склоне с 10:00 до 18:00',
+      publishedAt: '2026-11-27T12:00:00Z',
+    }
+    const tags = buildResortTags(
+      'krasnoe-ozero',
+      [weather, KRASNOE_TG_ITEM],
+      new Date('2026-12-22T12:00:00+03:00'),
+    )
+    const partial = tags.find((t) => t.id === 'restriction.partial')
+    assert.ok(partial)
+    assert.equal(partial.expiresAt, endOfMskDay('9999-12-31'))
+    assert.equal(partial.facilities?.slopes?.['trail-4'], 'open')
+    assert.match(partial.detail || '', /трасс|№\s*10|ленточн/i)
+  })
+
+  it('retains partial from previousFacilities when hourly drops news tags', () => {
+    const prevFac = {
+      slopes: { 'trail-4': 'open', 'trail-10': 'open' },
+      lifts: { 'tow-2': 'open', 'magic-carpet-6': 'open' },
+    }
+    const tags = buildResortTags('krasnoe-ozero', [], new Date('2026-12-22T12:00:00+03:00'), {
+      previousFacilities: { 'krasnoe-ozero': prevFac },
+    })
+    assert.ok(tags.find((t) => t.id === 'restriction.partial'))
+  })
+
+  it('mergeFacilityStatusWithPrevious keeps flags not mentioned in latest post', () => {
+    const newer = {
+      title: 'Игора',
+      body: 'Открыт склон №4.',
+      publishedAt: '2026-12-17T10:00:00Z',
+    }
+    const pack = mergeFacilityStatusFromImportantItems('igora', [newer])
+    const merged = mergeFacilityStatusWithPrevious('igora', pack?.status ?? null, {
+      slopes: { 'slope-2': 'open', 'slope-4': 'open', 'slope-1': 'open' },
+    })
+    assert.equal(merged?.slopes?.['slope-4'], 'open')
+    assert.equal(merged?.slopes?.['slope-2'], 'open')
+  })
+
+  it('Igora managed slopes partial maps to facility-driven tag with detail', () => {
+    const tags = buildResortTags(
+      'igora',
+      [IGORA_MANAGED],
+      new Date('2026-12-16T12:00:00+03:00'),
+    )
+    const partial = tags.find((t) => t.id === 'restriction.partial')
+    assert.ok(partial)
+    assert.match(partial.detail || '', /склон\s*№\s*2|№\s*4|инструкторск/i)
+    assert.equal(partial.facilities?.slopes?.['slope-4'], 'open')
+  })
+
+  it('Tuutari lifts partial stays on facility flags after post publication day', () => {
+    const notice = {
+      id: 'tuutari-lifts-partial',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: частичная работа подъёмников',
+      body:
+        'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон. ' +
+        'Подъёмники №3 и №4 будут включаться по мере наполняемости подъёмников №1 и №2.',
+      severity: 'warn',
+      publishedAt: '2026-12-05T10:00:00Z',
+      sourceUrl: 'https://www.2-park.ru/prices/lift/',
+    }
+    const tags = buildResortTags(
+      'tuutari-park',
+      [notice],
+      new Date('2026-12-20T12:00:00+03:00'),
+    )
+    const partial = tags.find((t) => t.id === 'restriction.partial')
+    assert.ok(partial)
+    assert.equal(partial.expiresAt, endOfMskDay('9999-12-31'))
+    assert.equal(partial.facilities?.lifts?.['tow-3'], 'closed')
+    assert.match(partial.detail || '', /подъ[её]мник/i)
+  })
+
+  it('Okhta: previousFacilities keep partial when important is empty', () => {
+    const prevFac = {
+      slopes: { 'trail-1': 'open', 'trail-2': 'open' },
+      lifts: { 'lift-chair-23': 'open', 'lift-chair-4': 'closed' },
+    }
+    const tags = buildResortTags('okhta-park', [], new Date('2026-12-20T12:00:00+03:00'), {
+      previousFacilities: { 'okhta-park': prevFac },
+    })
+    const partial = tags.find((t) => t.id === 'restriction.partial')
+    assert.ok(partial)
+    assert.equal(partial.facilities?.slopes?.['trail-1'], 'open')
+    assert.equal(partial.facilities?.lifts?.['lift-chair-4'], 'closed')
+  })
+
+  it('Zolotaya: facility flags yield partial, not full-catalog open only', () => {
+    const notice = {
+      id: 'zoldol-test-partial',
+      resortId: 'zolotaya-dolina',
+      title: 'Золотая Долина',
+      body: 'Открыты склоны: 2, учебный. Работают подъёмники: 2. Сноуборд парк: закрыт.',
+      severity: 'warn',
+      publishedAt: '2026-12-15T10:00:00Z',
+    }
+    const tags = buildResortTags(
+      'zolotaya-dolina',
+      [notice],
+      new Date('2026-12-20T12:00:00+03:00'),
+    )
+    assert.ok(tags.find((t) => t.id === 'restriction.partial'))
   })
 })

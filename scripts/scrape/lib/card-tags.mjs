@@ -27,8 +27,11 @@
 import { getResortFacilities } from './facility-catalog.mjs'
 import {
   facilityStatusDetail,
+  hasFacilityCatalog,
   inferResortFacilityStatus,
   isPartialFacilityStatus,
+  mergeFacilityStatusFromImportantItems,
+  mergeFacilityStatusWithPrevious,
 } from './facility-status.mjs'
 
 /** Sentinel expiresAt for sticky slope/lift partials (client still needs a parseable ISO). */
@@ -655,7 +658,13 @@ function filterRelevantImportantItems(resortId, items) {
   return relevant
 }
 
-export function buildResortTags(resortId, items, now = new Date()) {
+/**
+ * @param {string} resortId
+ * @param {object[]} items
+ * @param {Date} [now]
+ * @param {{ previousFacilities?: Record<string, { slopes?: Record<string, string>, lifts?: Record<string, string> }> }} [opts]
+ */
+export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
   if (!resortId || !Array.isArray(items)) return []
   const nowMs = now.getTime()
   const relevant = filterRelevantImportantItems(resortId, items)
@@ -803,6 +812,61 @@ export function buildResortTags(resortId, items, now = new Date()) {
   // «Закрыто до сезона» is the dominant state — it drops the partial warning.
   if (tags.some((tag) => tag.id === 'closure.until_season')) {
     tags = tags.filter((tag) => tag.id === 'closure.until_season')
+  } else if (hasFacilityCatalog(resortId)) {
+    const hadNewsPartial = tags.some((t) => t.id === 'restriction.partial')
+    const prevBlock = opts.previousFacilities?.[resortId]
+    const publishedRelevant = relevant.filter((item) => mskYmdFromIso(item.publishedAt))
+    const pack = mergeFacilityStatusFromImportantItems(resortId, publishedRelevant)
+    const openingSupersedesFac =
+      openedAt > 0 && pack?.newestTs != null && openedAt > pack.newestTs
+    if (!openingSupersedesFac) {
+      const status = mergeFacilityStatusWithPrevious(
+        resortId,
+        pack?.status ?? null,
+        prevBlock,
+      )
+      const catalog = getResortFacilities(resortId)
+      if (status && isPartialFacilityStatus(status, catalog)) {
+        const hasClosedEntity =
+          Object.values(status.slopes || {}).some((s) => s === 'closed') ||
+          Object.values(status.lifts || {}).some((s) => s === 'closed')
+        const canEmitNew =
+          Boolean(pack?.sourceItemIds?.length) || Boolean(prevBlock)
+        const openingOnlySubset =
+          openedAt > 0 && !hadNewsPartial && !hasClosedEntity && !prevBlock
+        if (!openingOnlySubset) {
+          const detail = facilityStatusDetail(status, catalog)
+          const meta = CARD_TAG_CATALOG['restriction.partial']
+          /** @type {{ slopes?: Record<string, string>, lifts?: Record<string, string> }} */
+          const facilitiesPayload = {}
+          if (status.slopes && Object.keys(status.slopes).length) {
+            facilitiesPayload.slopes = { ...status.slopes }
+          }
+          if (status.lifts && Object.keys(status.lifts).length) {
+            facilitiesPayload.lifts = { ...status.lifts }
+          }
+          const stickyPatch = {
+            expiresAt: endOfMskDay(STICKY_PARTIAL_EXPIRES_YMD),
+            ...(detail ? { detail } : {}),
+            ...(Object.keys(facilitiesPayload).length ? { facilities: facilitiesPayload } : {}),
+          }
+          const existingPartial = tags.find((t) => t.id === 'restriction.partial')
+          if (existingPartial) {
+            Object.assign(existingPartial, stickyPatch)
+          } else if (canEmitNew) {
+            tags.push({
+              id: 'restriction.partial',
+              kind: meta.kind,
+              label: meta.label,
+              severity: meta.severity,
+              sourceItemIds: pack?.sourceItemIds?.length ? pack.sourceItemIds : [],
+              ...(pack?.sourceUrl ? { sourceUrl: pack.sourceUrl } : {}),
+              ...stickyPatch,
+            })
+          }
+        }
+      }
+    }
   }
 
   tags.sort(
@@ -819,8 +883,81 @@ export function buildResortTags(resortId, items, now = new Date()) {
  *   important?: object[],
  *   resorts?: { id?: string, status?: string, features?: object[] }[],
  *   now?: Date,
+ *   previousFacilities?: Record<string, { slopes?: Record<string, string>, lifts?: Record<string, string> }>,
  * }} [input]
  */
+/**
+ * @param {object | null | undefined} tag
+ */
+function isStickyPartialTag(tag) {
+  return (
+    tag?.id === 'restriction.partial' &&
+    tag.expiresAt === endOfMskDay(STICKY_PARTIAL_EXPIRES_YMD)
+  )
+}
+
+/**
+ * Fail-soft: keep sticky slope/lift partials when a rebuild would drop them but
+ * their source «Важное» items are still present (hourly gap / classifier TTL).
+ * @param {ReturnType<typeof buildCardTagsDocument>} doc
+ * @param {ReturnType<typeof buildCardTagsDocument> | null | undefined} prevDoc
+ * @param {object[]} important
+ * @param {Date} [now]
+ */
+export function mergeStickyPartialsFromPreviousDocument(doc, prevDoc, important, now = new Date()) {
+  if (!prevDoc?.resorts || !doc?.resorts) return doc
+  const items = Array.isArray(important) ? important : []
+  const resorts = { ...doc.resorts }
+  /** @type {Record<string, object>} */
+  const facilities = doc.facilities ? { ...doc.facilities } : {}
+  let changed = false
+
+  for (const [resortId, prevTags] of Object.entries(prevDoc.resorts)) {
+    const prevPartial = prevTags.find(isStickyPartialTag)
+    if (!prevPartial) continue
+    if (resorts[resortId]?.some((t) => t.id === 'restriction.partial')) continue
+
+    const fresh = buildResortTags(resortId, items, now)
+    if (fresh.some((t) => t.id === 'closure.until_season')) continue
+    if (fresh.some((t) => t.id === 'restriction.partial')) {
+      resorts[resortId] = fresh
+      const partial = fresh.find((t) => t.id === 'restriction.partial' && t.facilities)
+      if (partial?.facilities) {
+        facilities[resortId] = {
+          resortId,
+          ...partial.facilities,
+          updatedAt: now.toISOString(),
+        }
+      }
+      changed = true
+      continue
+    }
+
+    const sourceIds = prevPartial.sourceItemIds || []
+    const sourceStillListed = sourceIds.some((id) => items.some((item) => item.id === id))
+    if (!sourceStillListed) continue
+
+    resorts[resortId] = [
+      ...(resorts[resortId] || []).filter((t) => t.id !== 'restriction.partial'),
+      prevPartial,
+    ].slice(0, CARD_TAGS_MAX_PER_RESORT)
+    if (prevDoc.facilities?.[resortId]) {
+      facilities[resortId] = {
+        ...prevDoc.facilities[resortId],
+        updatedAt: now.toISOString(),
+      }
+    }
+    changed = true
+  }
+
+  if (!changed) return doc
+  return {
+    ...doc,
+    resorts,
+    ...(Object.keys(facilities).length ? { facilities } : {}),
+  }
+}
+
 export function buildCardTagsDocument(input = {}) {
   const items = Array.isArray(input.important) ? input.important : []
   const now = input.now || new Date()
@@ -836,7 +973,9 @@ export function buildCardTagsDocument(input = {}) {
   /** @type {Record<string, object>} */
   const facilities = {}
   for (const resort of activeResorts) {
-    const tags = buildResortTags(resort.id, items, now)
+    const tags = buildResortTags(resort.id, items, now, {
+      previousFacilities: input.previousFacilities,
+    })
     if (tags.length) resorts[resort.id] = tags
     const partial = tags.find((t) => t.id === 'restriction.partial' && t.facilities)
     if (partial?.facilities) {

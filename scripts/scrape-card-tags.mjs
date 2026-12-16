@@ -12,7 +12,10 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildCardTagsDocument } from './scrape/lib/card-tags.mjs'
+import {
+  buildCardTagsDocument,
+  mergeStickyPartialsFromPreviousDocument,
+} from './scrape/lib/card-tags.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dataDir = join(root, 'public', 'data')
@@ -55,7 +58,13 @@ function main() {
     return
   }
 
-  const doc = buildCardTagsDocument({ important, resorts })
+  const prevCardTags = readJson(cardTagsPath)
+  let doc = buildCardTagsDocument({
+    important,
+    resorts,
+    previousFacilities: prevCardTags?.facilities,
+  })
+  doc = mergeStickyPartialsFromPreviousDocument(doc, prevCardTags, important)
 
   const resortCount = Object.keys(doc.resorts).length
   const tagCount = Object.values(doc.resorts).reduce((sum, tags) => sum + tags.length, 0)
