@@ -116,6 +116,16 @@ describe('important detectors', () => {
     assert.equal(items[0].id, 'lazurnye-season-closed')
   })
 
+  it('detects Lazurnye pre-season (скоро открытие) as season-closed sticky', () => {
+    const html =
+      '<html><body><h1>Горнолыжный склон Lazoorka</h1><p>Скоро открытие сезона 2026-2027</p></body></html>'
+    const scrapedAt = '2026-12-16T10:00:00Z'
+    const items = detectLazurnyeImportant(html, 'https://lazoorsnow.ru/', { scrapedAt })
+    assert.equal(items.length, 1)
+    assert.equal(items[0].id, 'lazurnye-season-closed')
+    assert.equal(items[0].publishedAt, scrapedAt)
+  })
+
   it('emits Lazurnye season-closed publishedAt from scrapedAt while banner hangs', () => {
     const html = '<html><body><h1>Сезон 2026 закрыт!</h1></body></html>'
     const scrapedAt = '2026-12-05T10:20:44Z'

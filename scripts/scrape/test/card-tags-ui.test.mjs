@@ -303,7 +303,8 @@ describe('slopes signals: scrape false is not a closure', () => {
 /**
  * MH-458: every active card must show a status badge.
  * Live until_season OR evergreen off-season sticky → «Закрыто до сезона»;
- * else slopes signals; else scrape slopesOpen false → «Склоны закрыты».
+ * else slopes signals; else scrape slopesOpen false → «Закрыто до сезона»
+ * (ops «склоны закрыты» during the season still come from slope signals).
  * Status must not depend on short-lived until_season card-tag alone.
  */
 describe('resolveActiveCardStatus (always a status when known)', () => {
@@ -377,19 +378,25 @@ describe('resolveActiveCardStatus (always a status when known)', () => {
     assert.equal(status?.untilSeason, true)
   })
 
-  it('scrape slopesOpen false with no other signal → «Склоны закрыты» (never empty)', () => {
-    // Live gap: yukki / lazurnye with slopesOpen false and no sticky / news.
-    const status = resolveActiveCardStatus({
-      resortId: 'yukki',
-      untilSeasonTag: null,
-      hours: hoursClosed,
-      important: [],
-    })
-    assert.deepEqual(status, {
-      label: 'Склоны закрыты',
-      className: 'badge badge--warn',
-      untilSeason: false,
-    })
+  it('scrape slopesOpen false with no other signal → «Закрыто до сезона» (never empty)', () => {
+    // Live gap: yukki / lazurnye / snezhny with slopesOpen false and no sticky / news.
+    for (const resortId of ['yukki', 'lazurnye-ozera', 'snezhny']) {
+      const status = resolveActiveCardStatus({
+        resortId,
+        untilSeasonTag: null,
+        hours: hoursClosed,
+        important: [],
+      })
+      assert.deepEqual(
+        status,
+        {
+          label: 'Закрыто до сезона',
+          className: 'badge badge--warn',
+          untilSeason: true,
+        },
+        resortId,
+      )
+    }
   })
 
   it('opening sticky still → «Работает» when slopesOpen is false', () => {
@@ -439,7 +446,7 @@ describe('resolveActiveCardStatus (always a status when known)', () => {
         partialLabel: 'Частичное ограничение',
         untilSeason: Boolean(status?.untilSeason),
       }).map((s) => s.label),
-      ['Склоны закрыты'],
+      ['Закрыто до сезона'],
     )
   })
 })
