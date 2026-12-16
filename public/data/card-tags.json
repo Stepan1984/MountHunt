@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T15:57:34.929Z",
+  "updatedAt": "2026-12-16T23:00:17.438Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -129,7 +129,7 @@
           "severny-off-season"
         ],
         "sourceUrl": "https://t.me/Sev_sklon/2021",
-        "expiresAt": "2026-12-16T20:59:59.999Z"
+        "expiresAt": "2026-12-17T20:59:59.999Z"
       }
     ],
     "puhtolova-gora": [
@@ -142,7 +142,7 @@
           "puhtolova-off-season"
         ],
         "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
-        "expiresAt": "2026-12-16T20:59:59.999Z"
+        "expiresAt": "2026-12-17T20:59:59.999Z"
       }
     ],
     "yukki": [
@@ -169,7 +169,7 @@
           "jib-palace-off-season"
         ],
         "sourceUrl": "https://t.me/jibpalas/113",
-        "expiresAt": "2026-12-16T20:59:59.999Z"
+        "expiresAt": "2026-12-17T20:59:59.999Z"
       }
     ],
     "putilovo-park": [
@@ -182,7 +182,7 @@
           "putilovo-off-season"
         ],
         "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/30",
-        "expiresAt": "2026-12-16T20:59:59.999Z"
+        "expiresAt": "2026-12-17T20:59:59.999Z"
       }
     ],
     "krestovsky": [
@@ -195,7 +195,7 @@
           "krestovsky-off-season"
         ],
         "sourceUrl": "https://t.me/spotkrestovskiy/48",
-        "expiresAt": "2026-12-16T20:59:59.999Z"
+        "expiresAt": "2026-12-17T20:59:59.999Z"
       }
     ]
   },
@@ -210,7 +210,7 @@
       "lifts": {
         "chair-4": "open"
       },
-      "updatedAt": "2026-12-16T15:57:34.929Z"
+      "updatedAt": "2026-12-16T23:00:17.438Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -226,7 +226,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-16T15:57:34.929Z"
+      "updatedAt": "2026-12-16T23:00:17.438Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -239,7 +239,7 @@
         "tow-2": "open",
         "magic-carpet-6": "open"
       },
-      "updatedAt": "2026-12-16T15:57:34.929Z"
+      "updatedAt": "2026-12-16T23:00:17.438Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -253,7 +253,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-16T15:57:34.929Z"
+      "updatedAt": "2026-12-16T23:00:17.438Z"
     }
   }
 }
