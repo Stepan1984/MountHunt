@@ -425,19 +425,21 @@ export function detectPuhtolovaSlopeStatus(importantItems = [], _newsHtml = '') 
 
 /**
  * Snezhny: do not scan the news archive for alpine-open phrases.
- * Only a fresh hours-notice page may claim open; otherwise fail-soft closed.
- * @param {{ newsHtml?: string, hoursNoticeHtml?: string }} pages
+ * Homepage «режим работы склонов» table is the primary in-season signal;
+ * `/режим-работы/` may still host stale weather posts from last year.
+ * @param {{ newsHtml?: string, hoursNoticeHtml?: string, homeHasSlopeSchedule?: boolean }} pages
  */
 export function detectSnezhnySlopeStatus(pages = {}) {
   // News listing is a multi-year archive — ignore for slopesOpen.
+  const homeHasSlopeSchedule = Boolean(pages.homeHasSlopeSchedule)
   const noticeText = cleanText(
     loadHtml(pages.hoursNoticeHtml || '<body></body>')('body').text(),
   )
-  if (!noticeText) return { slopesOpen: false }
+  if (!noticeText && !homeHasSlopeSchedule) return { slopesOpen: false }
   return {
     slopesOpen: resolveSlopeOpenCollision({
-      clearOpen: alpineSlopesOpenMatch(noticeText),
-      closed: alpineSlopesClosedMatch(noticeText),
+      clearOpen: homeHasSlopeSchedule || alpineSlopesOpenMatch(noticeText),
+      closed: !homeHasSlopeSchedule && alpineSlopesClosedMatch(noticeText),
       presale: hasPresaleSignal(noticeText),
     }),
   }

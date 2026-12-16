@@ -234,6 +234,7 @@ export async function scrapeSnezhny() {
     const slopeStatus = detectSnezhnySlopeStatus({
       newsHtml,
       hoursNoticeHtml,
+      homeHasSlopeSchedule: periods.some((p) => p.open && p.close),
     })
 
     return {

@@ -200,6 +200,23 @@ describe('slope-status detectors', () => {
     )
   })
 
+  it('Snezhny home weekly slope schedule → open (stale weather notice ignored)', () => {
+    const staleWeather =
+      '<html><body><p>10 декабря, 2025 Уважаемые гости! В связи с аномально тёплой погодой склоны закрыты</p></body></html>'
+    assert.equal(
+      detectSnezhnySlopeStatus({
+        hoursNoticeHtml: staleWeather,
+        homeHasSlopeSchedule: true,
+      }).slopesOpen,
+      true,
+    )
+    assert.equal(
+      detectSnezhnySlopeStatus({ hoursNoticeHtml: staleWeather, homeHasSlopeSchedule: false })
+        .slopesOpen,
+      false,
+    )
+  })
+
   it('Putilovo ignores Wayback site HTML for open', () => {
     const archiveOpen =
       '<html><body><p>Горнолыжный сезон открыт. Сноупарк работает</p></body></html>'

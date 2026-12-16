@@ -379,8 +379,8 @@ describe('resolveActiveCardStatus (always a status when known)', () => {
   })
 
   it('scrape slopesOpen false with no other signal → «Закрыто до сезона» (never empty)', () => {
-    // Live gap: yukki / lazurnye / snezhny with slopesOpen false and no sticky / news.
-    for (const resortId of ['yukki', 'lazurnye-ozera', 'snezhny']) {
+    // Off-season fail-soft: yukki / lazurnye without sticky / news.
+    for (const resortId of ['yukki', 'lazurnye-ozera']) {
       const status = resolveActiveCardStatus({
         resortId,
         untilSeasonTag: null,
@@ -397,6 +397,27 @@ describe('resolveActiveCardStatus (always a status when known)', () => {
         resortId,
       )
     }
+  })
+
+  it('Snezhny homepage schedule in hours → «Работает» (not until_season)', () => {
+    const status = resolveActiveCardStatus({
+      resortId: 'snezhny',
+      untilSeasonTag: null,
+      hours: {
+        scrapedAt: '2026-12-16T10:00:00Z',
+        slopesOpen: false,
+        periods: [
+          { days: 'пт', open: '10:00', close: '22:00' },
+          { days: 'сб', open: '9:00', close: '23:00' },
+        ],
+      },
+      important: [],
+    })
+    assert.deepEqual(status, {
+      label: 'Работает',
+      className: 'badge badge--open',
+      untilSeason: false,
+    })
   })
 
   it('opening sticky still → «Работает» when slopesOpen is false', () => {
