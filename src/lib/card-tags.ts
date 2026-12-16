@@ -484,7 +484,8 @@ export type ActiveCardStatus = {
 
 /**
  * Active-card status badge. Prefer live until_season, then evergreen
- * off-season sticky, then slopes signals, then scrape slopesOpen false.
+ * off-season sticky, then slopes signals, then scrape slopesOpen false →
+ * «Закрыто до сезона» (in-season temporary closures use warn news signals).
  * Unknown / no signal → null (do not invent).
  */
 export function resolveActiveCardStatus(input: {
@@ -529,9 +530,9 @@ export function resolveActiveCardStatus(input: {
   }
   if (hours?.slopesOpen === false) {
     return {
-      label: 'Склоны закрыты',
+      label: 'Закрыто до сезона',
       className: 'badge badge--warn',
-      untilSeason: false,
+      untilSeason: true,
     }
   }
   return null

@@ -411,7 +411,10 @@ export function detectZoldolImportant(htmlOrPages, sourceUrl, opts = {}) {
 export function detectLazurnyeImportant(homeHtml, sourceUrl, opts = {}) {
   const text = cleanText(loadHtml(homeHtml)('body').text())
   const seasonClosed =
-    /Сезон\s*20\d{2}\s*закрыт/i.test(text) || /сезон.*закрыт/i.test(text)
+    /Сезон\s*20\d{2}\s*закрыт/i.test(text) ||
+    /сезон.*закрыт/i.test(text) ||
+    // Pre-open winter home copy (fail-soft slopes closed, no alpine open yet).
+    /скоро\s+открытие\s+сезон/i.test(text)
   if (!seasonClosed) return []
   const publishedAt =
     extractPublishedAtFromHtml(homeHtml) ||
