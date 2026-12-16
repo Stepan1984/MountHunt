@@ -508,6 +508,39 @@ describe('card-tags expiry', () => {
     assert.doesNotMatch(tag.detail || '', /^работают только учебный склон$/i)
   })
 
+  it('Tuutari emoji poll («сезон открыт» in options) does not clear lifts-partial', () => {
+    const lifts = {
+      id: 'tuutari-lifts-partial',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: частичная работа подъёмников',
+      body:
+        'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон. ' +
+        'Подъёмники №3 и №4 будут включаться по мере наполняемости подъёмников №1 и №2.',
+      severity: 'warn',
+      publishedAt: '2026-12-15T14:49:00Z',
+      sourceUrl: 'https://www.2-park.ru/prices/lift/',
+    }
+    const poll = {
+      id: 'tuutari-tg-887',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: А ВЫ УЖЕ ОТКРЫЛИ СВОЙ СЕЗОН?',
+      body:
+        'Интересно, сколько среди наших подписчиков тех, кто уже успел покататься? ❄️ — сезон открыт! ' +
+        'Пишите в комментариях свой смайлик',
+      severity: 'info',
+      publishedAt: '2026-12-15T18:29:24Z',
+      sourceUrl: 'https://t.me/tuutaripark/887',
+    }
+    const tags = buildResortTags(
+      'tuutari-park',
+      [lifts, poll],
+      new Date('2026-12-16T12:00:00+03:00'),
+    )
+    const tag = tags.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag, 'poll must not supersede evergreen lifts partial')
+    assert.deepEqual(tag.sourceItemIds, ['tuutari-lifts-partial'])
+  })
+
   it('training-slope open alone does not supersede sticky partial as full opening', () => {
     const partial = {
       id: 'tuutari-lifts-partial',

@@ -474,6 +474,17 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
     ) {
       slopes.training = 'open'
     }
+    // Legend: central zone trails №1–2 are served by подъёмники №1–2 (no «центральный» entity).
+    const centralSlopesOpen =
+      /открыт[аы]?(?!ия).{0,48}центральн[а-я]*\s+склон/.test(t) &&
+      !/для\s+открытия.{0,48}центральн/.test(t)
+    if (centralSlopesOpen || (lifts['tow-1'] === 'open' && lifts['tow-2'] === 'open')) {
+      if (slopes['trail-1'] !== 'closed') slopes['trail-1'] = 'open'
+      if (slopes['trail-2'] !== 'closed') slopes['trail-2'] = 'open'
+    }
+    if (centralSlopesOpen && lifts['tow-training'] !== 'closed') {
+      lifts['tow-training'] = 'open'
+    }
   }
 
   // Krasnoe daily TG: «Трассы: 🟢 Учебная (№10) …» / «Подъёмники: … №2 … №6»
