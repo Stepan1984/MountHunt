@@ -1,5 +1,45 @@
 [
   {
+    "id": "igora-slopes-partial",
+    "resortId": "igora",
+    "title": "Игора: частичная работа склонов",
+    "body": "Открыты склоны №2, №4 и инструкторский.",
+    "severity": "warn",
+    "updatedAt": "2026-12-16T02:44:26Z",
+    "sourceUrl": "https://igora.ru/slopes/",
+    "publishedAt": "2026-12-16T02:44:26Z"
+  },
+  {
+    "id": "okhta-slopes-partial",
+    "resortId": "okhta-park",
+    "title": "Охта-Парк: частичная работа склонов",
+    "body": "Уважаемые гости,. Сегодня открыты 1 и 2 склоны",
+    "severity": "warn",
+    "updatedAt": "2026-12-16T02:43:51Z",
+    "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
+    "publishedAt": "2026-12-16T02:43:51Z"
+  },
+  {
+    "id": "puhtolova-off-season",
+    "resortId": "puhtolova-gora",
+    "title": "Пухтолова гора: сезон закрыт",
+    "body": "Сезон закрыт / закрыто до сезона. Горнолыжные склоны откроются с началом нового сезона.",
+    "severity": "warn",
+    "updatedAt": "2026-12-16T02:42:30Z",
+    "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
+    "publishedAt": "2026-12-16T02:42:30Z"
+  },
+  {
+    "id": "zoldol-slopes-partial",
+    "resortId": "zolotaya-dolina",
+    "title": "Золотая Долина: частичная работа склонов",
+    "body": "Открыты склоны: 2, учебный. Работают подъёмники: 2. Сноуборд парк: закрыт.",
+    "severity": "warn",
+    "updatedAt": "2026-12-16T02:42:16Z",
+    "sourceUrl": "https://dash.zoldol.ru/working",
+    "publishedAt": "2026-12-16T02:42:16Z"
+  },
+  {
     "id": "tuutari-lifts-partial",
     "resortId": "tuutari-park",
     "title": "Туутари-парк: частичная работа подъёмников",
@@ -10,43 +50,14 @@
     "publishedAt": "2026-12-15T14:49:00Z"
   },
   {
-    "id": "igora-slopes-partial",
-    "resortId": "igora",
-    "title": "Игора: частичная работа склонов",
-    "body": "Открыты склоны №2, №4 и инструкторский.",
-    "severity": "warn",
-    "updatedAt": "2026-12-15T14:34:58Z",
-    "sourceUrl": "https://igora.ru/slopes/",
-    "publishedAt": "2026-12-15T14:34:58Z"
-  },
-  {
-    "id": "puhtolova-off-season",
-    "resortId": "puhtolova-gora",
-    "title": "Пухтолова гора: сезон закрыт",
-    "body": "Сезон закрыт / закрыто до сезона. Горнолыжные склоны откроются с началом нового сезона.",
-    "severity": "warn",
-    "updatedAt": "2026-12-15T14:33:01Z",
-    "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
-    "publishedAt": "2026-12-15T14:33:01Z"
-  },
-  {
     "id": "drop-season-open",
     "resortId": "drop-park",
     "title": "Drop Park: открытие сезона",
     "body": "27.11.2026 стартует зимний сезон на сноупарке Drop Park.",
     "severity": "info",
-    "updatedAt": "2026-12-15T14:34:02Z",
+    "updatedAt": "2026-12-16T02:43:35Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "publishedAt": "2026-11-27T00:00:00Z"
-  },
-  {
-    "id": "okhta-season-open",
-    "resortId": "okhta-park",
-    "title": "Охта-Парк: горнолыжный сезон открыт",
-    "body": "На официальных страницах курорта объявлено открытие склонов.",
-    "severity": "info",
-    "updatedAt": "2026-12-15T14:34:19Z",
-    "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/"
   },
   {
     "id": "krestovsky-off-season",
@@ -54,9 +65,9 @@
     "title": "Джиб Спот Крестовский: сезон закрыт",
     "body": "Сезон закрыт / закрыто до сезона. Сезон по сайту: 9 февраля — 25 марта. Сейчас спот закрыт.",
     "severity": "warn",
-    "updatedAt": "2026-12-15T14:35:31Z",
+    "updatedAt": "2026-12-16T02:44:54Z",
     "sourceUrl": "https://t.me/spotkrestovskiy/48",
-    "publishedAt": "2026-12-15T14:35:27Z"
+    "publishedAt": "2026-12-16T02:44:51Z"
   },
   {
     "id": "putilovo-off-season",
@@ -64,9 +75,9 @@
     "title": "Спортпарк Путилово: сезон закрыт",
     "body": "Сезон закрыт / закрыто до сезона. В канале парка: снежный сезон закончен, увидимся в следующем сезоне.",
     "severity": "warn",
-    "updatedAt": "2026-12-15T14:35:25Z",
+    "updatedAt": "2026-12-16T02:44:49Z",
     "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/30",
-    "publishedAt": "2026-12-15T14:35:25Z"
+    "publishedAt": "2026-12-16T02:44:49Z"
   },
   {
     "id": "jib-palace-off-season",
@@ -94,7 +105,7 @@
     "title": "Красное озеро: График работы горнолыжного курорта «Красное Озеро» на 15 декабря",
     "body": "Время работы: с 11:00 до 19:45 Трассы: 🟢 Учебная (№10) 🔵 Основной склон (№4) Подъёмники: 6⃣ Бугельный подъемник №2 8⃣ Ленточный №6 (учебный склон) ✅ Основной прокат горнолыжного оборудования ✅ Служба инструкторов ✅ Кафе ✅ Спортивный магазин КАНТ ✅ SPA-центр (по предварительной записи +7 (921) 868-87-67) ⛸️ Лесной каток и прокат коньков Полезные ссылки: 👉 Карта трасс и подъемников ⏰ Режим работы курорта 📹 Web-к…",
     "severity": "warn",
-    "updatedAt": "2026-12-15T14:33:31Z",
+    "updatedAt": "2026-12-16T02:43:13Z",
     "sourceUrl": "https://t.me/redlakeclub/1927",
     "publishedAt": "2026-12-15T07:30:01Z"
   },
@@ -413,6 +424,6 @@
     "title": "Данные обновляются регулярно",
     "body": "Цены и часы — дважды в день (около 10:00 и 22:00 МСК); блок «Важное» — примерно каждый час с официальных страниц курортов.",
     "severity": "info",
-    "updatedAt": "2026-12-15T14:49:00Z"
+    "updatedAt": "2026-12-16T02:44:54Z"
   }
 ]
