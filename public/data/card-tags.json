@@ -1,7 +1,21 @@
 {
-  "updatedAt": "2026-12-15T10:47:40.895Z",
+  "updatedAt": "2026-12-16T05:01:14.931Z",
   "mode": "rules",
   "resorts": {
+    "okhta-park": [
+      {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "okhta-slopes-partial"
+        ],
+        "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
+        "detail": "Сегодня открыты 1 и 2 склоны",
+        "expiresAt": "9999-12-31T20:59:59.999Z"
+      }
+    ],
     "igora": [
       {
         "id": "restriction.partial",
@@ -23,26 +37,50 @@
         "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
-    "tuutari-park": [
+    "krasnoe-ozero": [
       {
         "id": "restriction.partial",
         "kind": "warning",
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "tuutari-lifts-partial"
+          "krasnoe-tg-1927"
         ],
-        "sourceUrl": "https://www.2-park.ru/prices/lift/",
-        "detail": "работают только учебный склон, подъёмник №1 и подъёмник №2; закрыты подъёмник №3 и подъёмник №4",
+        "sourceUrl": "https://t.me/redlakeclub/1927",
+        "detail": "работают только трасса №4 — основной склон, трасса №10 — учебная, подъёмник №2 и ленточный подъёмник №6",
         "facilities": {
           "slopes": {
+            "trail-4": "open",
+            "trail-10": "open"
+          },
+          "lifts": {
+            "tow-2": "open",
+            "magic-carpet-6": "open"
+          }
+        },
+        "expiresAt": "9999-12-31T20:59:59.999Z"
+      }
+    ],
+    "zolotaya-dolina": [
+      {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "zoldol-slopes-partial"
+        ],
+        "sourceUrl": "https://dash.zoldol.ru/working",
+        "detail": "работают только склон 2, учебный склон, подъёмник №2 и учебный подъёмник",
+        "facilities": {
+          "slopes": {
+            "slope-3": "closed",
+            "slope-2": "open",
             "training": "open"
           },
           "lifts": {
-            "tow-1": "open",
-            "tow-3": "closed",
             "tow-2": "open",
-            "tow-4": "closed"
+            "tow-training": "open"
           }
         },
         "expiresAt": "9999-12-31T20:59:59.999Z"
@@ -58,7 +96,7 @@
           "severny-off-season"
         ],
         "sourceUrl": "https://t.me/Sev_sklon/2021",
-        "expiresAt": "2026-12-15T20:59:59.999Z"
+        "expiresAt": "2026-12-16T20:59:59.999Z"
       }
     ],
     "puhtolova-gora": [
@@ -71,20 +109,21 @@
           "puhtolova-off-season"
         ],
         "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
-        "expiresAt": "2026-12-15T20:59:59.999Z"
+        "expiresAt": "2026-12-16T20:59:59.999Z"
       }
     ],
     "yukki": [
       {
-        "id": "closure.until_season",
-        "kind": "closure",
-        "label": "Закрыто до сезона",
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "yukki-off-season"
+          "yukki-vk-3007"
         ],
-        "sourceUrl": "https://vk.com/skyukki",
-        "expiresAt": "2026-12-15T20:59:59.999Z"
+        "sourceUrl": "https://vk.com/wall-210315202_3007",
+        "detail": "Открытие учебного склона!",
+        "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
     "jib-palace": [
@@ -97,7 +136,7 @@
           "jib-palace-off-season"
         ],
         "sourceUrl": "https://t.me/jibpalas/113",
-        "expiresAt": "2026-12-15T20:59:59.999Z"
+        "expiresAt": "2026-12-16T20:59:59.999Z"
       }
     ],
     "putilovo-park": [
@@ -110,7 +149,7 @@
           "putilovo-off-season"
         ],
         "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/30",
-        "expiresAt": "2026-12-15T20:59:59.999Z"
+        "expiresAt": "2026-12-16T20:59:59.999Z"
       }
     ],
     "krestovsky": [
@@ -123,7 +162,7 @@
           "krestovsky-off-season"
         ],
         "sourceUrl": "https://t.me/spotkrestovskiy/48",
-        "expiresAt": "2026-12-15T20:59:59.999Z"
+        "expiresAt": "2026-12-16T20:59:59.999Z"
       }
     ]
   },
@@ -135,20 +174,32 @@
         "slope-2": "open",
         "slope-4": "open"
       },
-      "updatedAt": "2026-12-15T10:47:40.895Z"
+      "updatedAt": "2026-12-16T05:01:14.931Z"
     },
-    "tuutari-park": {
-      "resortId": "tuutari-park",
+    "krasnoe-ozero": {
+      "resortId": "krasnoe-ozero",
       "slopes": {
+        "trail-4": "open",
+        "trail-10": "open"
+      },
+      "lifts": {
+        "tow-2": "open",
+        "magic-carpet-6": "open"
+      },
+      "updatedAt": "2026-12-16T05:01:14.931Z"
+    },
+    "zolotaya-dolina": {
+      "resortId": "zolotaya-dolina",
+      "slopes": {
+        "slope-3": "closed",
+        "slope-2": "open",
         "training": "open"
       },
       "lifts": {
-        "tow-1": "open",
-        "tow-3": "closed",
         "tow-2": "open",
-        "tow-4": "closed"
+        "tow-training": "open"
       },
-      "updatedAt": "2026-12-15T10:47:40.895Z"
+      "updatedAt": "2026-12-16T05:01:14.931Z"
     }
   }
 }
