@@ -135,8 +135,11 @@ describe('facility-status mapping (tuutari-park)', () => {
     assert.ok(isPartialFacilityStatus(status, getResortFacilities('tuutari-park')))
     const detail = facilityStatusDetail(status, getResortFacilities('tuutari-park'))
     assert.match(detail || '', /учебн/i)
+    assert.match(detail || '', /трасса\s*№\s*1|№\s*1/i)
     // Slope-only summary must not hide the open/closed lift regime.
     assert.match(detail || '', /подъ[её]мник/i)
+    assert.equal(status.slopes?.['trail-1'], 'open')
+    assert.equal(status.slopes?.['trail-2'], 'open')
   })
 
   it('maps «открыт учебный склон» (+ central wait wording) → training open; partial vs full legend', () => {

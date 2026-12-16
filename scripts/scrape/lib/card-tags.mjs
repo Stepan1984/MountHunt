@@ -129,6 +129,9 @@ const RU_WEEKDAY_INDEX = Object.freeze({
 
 /** Contest / giveaway posts mention dates but do not announce an event. */
 const CONTEST_RE = /угада|напиши\s+в\s+коммент|розыгрыш|итоги\s+розыгрыша/
+/** TG polls / emoji surveys («пишите смайлик») — not a resort opening. */
+const POLL_RE =
+  /пишите\s+в\s+комментар|свой\s+смайлик|сколько\s+среди\s+наших\s+подписчиков|интересно,\s+сколько|уже\s+успел\s+покататься/
 /** Post-event reports («прошёл чемпионат», «итоги», «поздравляем победителей»). */
 const PAST_RE = /прош[её]л|прошли|прошла|итоги|поздравляем\s+победител/
 /** Non-visitor posts: hiring, vacancies, internal news. */
@@ -684,6 +687,7 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
     ) {
       continue
     }
+    if (POLL_RE.test(t)) continue
     if (CONTEST_RE.test(t) && !/стартует|открываемс|открытие\s+сезон/i.test(t)) continue
     openedAt = Math.max(openedAt, Date.parse(item.publishedAt) || 0)
   }
