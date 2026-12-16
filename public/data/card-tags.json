@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T06:39:33.315Z",
+  "updatedAt": "2026-12-16T15:57:34.929Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -103,9 +103,10 @@
           "zoldol-slopes-partial"
         ],
         "sourceUrl": "https://dash.zoldol.ru/working",
-        "detail": "работают только склон 2, учебный склон, подъёмник №2 и учебный подъёмник",
+        "detail": "работают только склон 1, склон 2, учебный склон, подъёмник №2 и учебный подъёмник",
         "facilities": {
           "slopes": {
+            "slope-1": "open",
             "slope-2": "open",
             "slope-3": "closed",
             "training": "open"
@@ -209,7 +210,7 @@
       "lifts": {
         "chair-4": "open"
       },
-      "updatedAt": "2026-12-16T06:39:33.315Z"
+      "updatedAt": "2026-12-16T15:57:34.929Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -225,7 +226,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-16T06:39:33.315Z"
+      "updatedAt": "2026-12-16T15:57:34.929Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -238,11 +239,12 @@
         "tow-2": "open",
         "magic-carpet-6": "open"
       },
-      "updatedAt": "2026-12-16T06:39:33.315Z"
+      "updatedAt": "2026-12-16T15:57:34.929Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
       "slopes": {
+        "slope-1": "open",
         "slope-2": "open",
         "slope-3": "closed",
         "training": "open"
@@ -251,7 +253,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-16T06:39:33.315Z"
+      "updatedAt": "2026-12-16T15:57:34.929Z"
     }
   }
 }
