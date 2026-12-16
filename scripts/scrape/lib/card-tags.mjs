@@ -26,8 +26,8 @@
 
 import { getResortFacilities } from './facility-catalog.mjs'
 import {
-  FACILITY_DRIVEN_PARTIAL_RESORT_IDS,
   facilityStatusDetail,
+  hasFacilityCatalog,
   inferResortFacilityStatus,
   isPartialFacilityStatus,
   mergeFacilityStatusFromImportantItems,
@@ -812,9 +812,11 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
   // «Закрыто до сезона» is the dominant state — it drops the partial warning.
   if (tags.some((tag) => tag.id === 'closure.until_season')) {
     tags = tags.filter((tag) => tag.id === 'closure.until_season')
-  } else if (FACILITY_DRIVEN_PARTIAL_RESORT_IDS.has(resortId)) {
+  } else if (hasFacilityCatalog(resortId)) {
+    const hadNewsPartial = tags.some((t) => t.id === 'restriction.partial')
     const prevBlock = opts.previousFacilities?.[resortId]
-    const pack = mergeFacilityStatusFromImportantItems(resortId, relevant)
+    const publishedRelevant = relevant.filter((item) => mskYmdFromIso(item.publishedAt))
+    const pack = mergeFacilityStatusFromImportantItems(resortId, publishedRelevant)
     const openingSupersedesFac =
       openedAt > 0 && pack?.newestTs != null && openedAt > pack.newestTs
     if (!openingSupersedesFac) {
@@ -825,29 +827,44 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
       )
       const catalog = getResortFacilities(resortId)
       if (status && isPartialFacilityStatus(status, catalog)) {
-        const detail = facilityStatusDetail(status, catalog)
-        const meta = CARD_TAG_CATALOG['restriction.partial']
-        /** @type {{ slopes?: Record<string, string>, lifts?: Record<string, string> }} */
-        const facilitiesPayload = {}
-        if (status.slopes && Object.keys(status.slopes).length) {
-          facilitiesPayload.slopes = { ...status.slopes }
+        const hasClosedEntity =
+          Object.values(status.slopes || {}).some((s) => s === 'closed') ||
+          Object.values(status.lifts || {}).some((s) => s === 'closed')
+        const canEmitNew =
+          Boolean(pack?.sourceItemIds?.length) || Boolean(prevBlock)
+        const openingOnlySubset =
+          openedAt > 0 && !hadNewsPartial && !hasClosedEntity && !prevBlock
+        if (!openingOnlySubset) {
+          const detail = facilityStatusDetail(status, catalog)
+          const meta = CARD_TAG_CATALOG['restriction.partial']
+          /** @type {{ slopes?: Record<string, string>, lifts?: Record<string, string> }} */
+          const facilitiesPayload = {}
+          if (status.slopes && Object.keys(status.slopes).length) {
+            facilitiesPayload.slopes = { ...status.slopes }
+          }
+          if (status.lifts && Object.keys(status.lifts).length) {
+            facilitiesPayload.lifts = { ...status.lifts }
+          }
+          const stickyPatch = {
+            expiresAt: endOfMskDay(STICKY_PARTIAL_EXPIRES_YMD),
+            ...(detail ? { detail } : {}),
+            ...(Object.keys(facilitiesPayload).length ? { facilities: facilitiesPayload } : {}),
+          }
+          const existingPartial = tags.find((t) => t.id === 'restriction.partial')
+          if (existingPartial) {
+            Object.assign(existingPartial, stickyPatch)
+          } else if (canEmitNew) {
+            tags.push({
+              id: 'restriction.partial',
+              kind: meta.kind,
+              label: meta.label,
+              severity: meta.severity,
+              sourceItemIds: pack?.sourceItemIds?.length ? pack.sourceItemIds : [],
+              ...(pack?.sourceUrl ? { sourceUrl: pack.sourceUrl } : {}),
+              ...stickyPatch,
+            })
+          }
         }
-        if (status.lifts && Object.keys(status.lifts).length) {
-          facilitiesPayload.lifts = { ...status.lifts }
-        }
-        const facTag = {
-          id: 'restriction.partial',
-          kind: meta.kind,
-          label: meta.label,
-          severity: meta.severity,
-          sourceItemIds: pack?.sourceItemIds?.length ? pack.sourceItemIds : [],
-          ...(pack?.sourceUrl ? { sourceUrl: pack.sourceUrl } : {}),
-          ...(detail ? { detail } : {}),
-          ...(Object.keys(facilitiesPayload).length ? { facilities: facilitiesPayload } : {}),
-          expiresAt: endOfMskDay(STICKY_PARTIAL_EXPIRES_YMD),
-        }
-        tags = tags.filter((t) => t.id !== 'restriction.partial')
-        tags.push(facTag)
       }
     }
   }

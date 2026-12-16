@@ -431,7 +431,7 @@ describe('facility-status → card-tags wiring', () => {
   })
 })
 
-describe('facility-driven restriction.partial (Игора / Красное)', () => {
+describe('facility-driven restriction.partial (FACILITY_CATALOG)', () => {
   const KRASNOE_TG_ITEM = {
     id: 'krasnoe-tg-1927',
     resortId: 'krasnoe-ozero',
@@ -514,5 +514,60 @@ describe('facility-driven restriction.partial (Игора / Красное)', ()
     assert.ok(partial)
     assert.match(partial.detail || '', /склон\s*№\s*2|№\s*4|инструкторск/i)
     assert.equal(partial.facilities?.slopes?.['slope-4'], 'open')
+  })
+
+  it('Tuutari lifts partial stays on facility flags after post publication day', () => {
+    const notice = {
+      id: 'tuutari-lifts-partial',
+      resortId: 'tuutari-park',
+      title: 'Туутари-парк: частичная работа подъёмников',
+      body:
+        'В будние дни для вас открыты центральные склоны (подъёмники №1 и №2), а также «Учебный» склон. ' +
+        'Подъёмники №3 и №4 будут включаться по мере наполняемости подъёмников №1 и №2.',
+      severity: 'warn',
+      publishedAt: '2026-12-05T10:00:00Z',
+      sourceUrl: 'https://www.2-park.ru/prices/lift/',
+    }
+    const tags = buildResortTags(
+      'tuutari-park',
+      [notice],
+      new Date('2026-12-20T12:00:00+03:00'),
+    )
+    const partial = tags.find((t) => t.id === 'restriction.partial')
+    assert.ok(partial)
+    assert.equal(partial.expiresAt, endOfMskDay('9999-12-31'))
+    assert.equal(partial.facilities?.lifts?.['tow-3'], 'closed')
+    assert.match(partial.detail || '', /подъ[её]мник/i)
+  })
+
+  it('Okhta: previousFacilities keep partial when important is empty', () => {
+    const prevFac = {
+      slopes: { 'trail-1': 'open', 'trail-2': 'open' },
+      lifts: { 'lift-chair-23': 'open', 'lift-chair-4': 'closed' },
+    }
+    const tags = buildResortTags('okhta-park', [], new Date('2026-12-20T12:00:00+03:00'), {
+      previousFacilities: { 'okhta-park': prevFac },
+    })
+    const partial = tags.find((t) => t.id === 'restriction.partial')
+    assert.ok(partial)
+    assert.equal(partial.facilities?.slopes?.['trail-1'], 'open')
+    assert.equal(partial.facilities?.lifts?.['lift-chair-4'], 'closed')
+  })
+
+  it('Zolotaya: facility flags yield partial, not full-catalog open only', () => {
+    const notice = {
+      id: 'zoldol-test-partial',
+      resortId: 'zolotaya-dolina',
+      title: 'Золотая Долина',
+      body: 'Открыты склоны: 2, учебный. Работают подъёмники: 2. Сноуборд парк: закрыт.',
+      severity: 'warn',
+      publishedAt: '2026-12-15T10:00:00Z',
+    }
+    const tags = buildResortTags(
+      'zolotaya-dolina',
+      [notice],
+      new Date('2026-12-20T12:00:00+03:00'),
+    )
+    assert.ok(tags.find((t) => t.id === 'restriction.partial'))
   })
 })

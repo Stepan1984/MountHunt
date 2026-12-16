@@ -529,11 +529,6 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
   return status
 }
 
-/** Resorts where card-tags restriction.partial follows merged catalog flags. */
-export const FACILITY_DRIVEN_PARTIAL_RESORT_IDS = Object.freeze(
-  new Set(['igora', 'krasnoe-ozero']),
-)
-
 /**
  * Newest item wins per catalog entity (offline merge over important.json).
  * @param {string} resortId
@@ -547,7 +542,9 @@ export const FACILITY_DRIVEN_PARTIAL_RESORT_IDS = Object.freeze(
  */
 export function mergeFacilityStatusFromImportantItems(resortId, items) {
   if (!hasFacilityCatalog(resortId) || !Array.isArray(items)) return null
-  const relevant = items.filter((item) => item && item.resortId === resortId)
+  const relevant = items.filter(
+    (item) => item && item.resortId === resortId && item.publishedAt,
+  )
   if (!relevant.length) return null
 
   /** @type {Record<string, { st: FacilityStatus, ts: number, itemId?: string, sourceUrl?: string }>} */

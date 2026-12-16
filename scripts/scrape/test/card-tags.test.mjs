@@ -1274,10 +1274,7 @@ describe('card-tags document', () => {
     assert.ok(doc.resorts['zolotaya-dolina'].some((t) => t.id === 'restriction.partial'))
     assert.ok(doc.resorts['okhta-park'].some((t) => t.id === 'restriction.partial'))
     assert.ok(doc.resorts['snezhny'].some((t) => t.id === 'restriction.partial'))
-    assert.ok(
-      doc.resorts['krasnoe-ozero']?.some((t) => t.id === 'restriction.partial'),
-      'Красное: facility subset после opening-сигнала в фикстуре',
-    )
+    assert.equal(doc.resorts['krasnoe-ozero'], undefined)
     assert.equal(doc.resorts['orekhovo'], undefined)
   })
 
