@@ -59,7 +59,11 @@ function main() {
   }
 
   const prevCardTags = readJson(cardTagsPath)
-  let doc = buildCardTagsDocument({ important, resorts })
+  let doc = buildCardTagsDocument({
+    important,
+    resorts,
+    previousFacilities: prevCardTags?.facilities,
+  })
   doc = mergeStickyPartialsFromPreviousDocument(doc, prevCardTags, important)
 
   const resortCount = Object.keys(doc.resorts).length

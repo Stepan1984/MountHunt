@@ -529,6 +529,138 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
   return status
 }
 
+/** Resorts where card-tags restriction.partial follows merged catalog flags. */
+export const FACILITY_DRIVEN_PARTIAL_RESORT_IDS = Object.freeze(
+  new Set(['igora', 'krasnoe-ozero']),
+)
+
+/**
+ * Newest item wins per catalog entity (offline merge over important.json).
+ * @param {string} resortId
+ * @param {object[]} items
+ * @returns {{
+ *   status: ResortFacilityStatus,
+ *   sourceItemIds: string[],
+ *   sourceUrl?: string,
+ *   newestTs: number,
+ * } | null}
+ */
+export function mergeFacilityStatusFromImportantItems(resortId, items) {
+  if (!hasFacilityCatalog(resortId) || !Array.isArray(items)) return null
+  const relevant = items.filter((item) => item && item.resortId === resortId)
+  if (!relevant.length) return null
+
+  /** @type {Record<string, { st: FacilityStatus, ts: number, itemId?: string, sourceUrl?: string }>} */
+  const liftState = {}
+  const slopeState = {}
+
+  const sorted = [...relevant].sort(
+    (a, b) =>
+      (Date.parse(a.publishedAt || a.updatedAt || '') || 0) -
+      (Date.parse(b.publishedAt || b.updatedAt || '') || 0),
+  )
+
+  for (const item of sorted) {
+    const snap = inferResortFacilityStatus(
+      resortId,
+      `${item.title || ''} ${item.body || ''}`,
+      { updatedAt: item.publishedAt || item.updatedAt || null },
+    )
+    if (!snap) continue
+    const ts = Date.parse(item.publishedAt || item.updatedAt || '') || 0
+    for (const [id, st] of Object.entries(snap.lifts || {})) {
+      if (!st || st === 'unknown') continue
+      liftState[id] = { st, ts, itemId: item.id, sourceUrl: item.sourceUrl }
+    }
+    for (const [id, st] of Object.entries(snap.slopes || {})) {
+      if (!st || st === 'unknown') continue
+      slopeState[id] = { st, ts, itemId: item.id, sourceUrl: item.sourceUrl }
+    }
+  }
+
+  const lifts = {}
+  const slopes = {}
+  /** @type {string[]} */
+  const sourceItemIds = []
+  let newestTs = 0
+  let sourceUrl
+  for (const state of [liftState, slopeState]) {
+    for (const row of Object.values(state)) {
+      if (row.itemId) sourceItemIds.push(row.itemId)
+      if (row.ts >= newestTs) {
+        newestTs = row.ts
+        sourceUrl = row.sourceUrl
+      }
+    }
+  }
+  for (const [id, row] of Object.entries(liftState)) lifts[id] = row.st
+  for (const [id, row] of Object.entries(slopeState)) slopes[id] = row.st
+
+  if (!Object.keys(lifts).length && !Object.keys(slopes).length) return null
+
+  /** @type {ResortFacilityStatus} */
+  const status = { resortId }
+  if (Object.keys(lifts).length) status.lifts = lifts
+  if (Object.keys(slopes).length) status.slopes = slopes
+  return {
+    status,
+    sourceItemIds: [...new Set(sourceItemIds)],
+    ...(sourceUrl ? { sourceUrl } : {}),
+    newestTs,
+  }
+}
+
+/**
+ * Overlay fresh important-derived flags onto the previous facility block (hourly).
+ * @param {string} resortId
+ * @param {ResortFacilityStatus | null | undefined} fromImportant
+ * @param {{ slopes?: Record<string, string>, lifts?: Record<string, string> } | null | undefined} prevBlock
+ * @returns {ResortFacilityStatus | null}
+ */
+export function mergeFacilityStatusWithPrevious(resortId, fromImportant, prevBlock) {
+  const catalog = getResortFacilities(resortId)
+  /** @type {Record<string, FacilityStatus>} */
+  const lifts = {}
+  /** @type {Record<string, FacilityStatus>} */
+  const slopes = {}
+  let any = false
+
+  for (const e of catalog.lifts || []) {
+    const from = fromImportant?.lifts?.[e.id]
+    const prev = prevBlock?.lifts?.[e.id]
+    const st =
+      from && from !== 'unknown'
+        ? from
+        : prev && prev !== 'unknown'
+          ? /** @type {FacilityStatus} */ (prev)
+          : null
+    if (st) {
+      lifts[e.id] = st
+      any = true
+    }
+  }
+  for (const e of catalog.slopes || []) {
+    const from = fromImportant?.slopes?.[e.id]
+    const prev = prevBlock?.slopes?.[e.id]
+    const st =
+      from && from !== 'unknown'
+        ? from
+        : prev && prev !== 'unknown'
+          ? /** @type {FacilityStatus} */ (prev)
+          : null
+    if (st) {
+      slopes[e.id] = st
+      any = true
+    }
+  }
+  if (!any) return null
+  return {
+    resortId,
+    ...(Object.keys(lifts).length ? { lifts } : {}),
+    ...(Object.keys(slopes).length ? { slopes } : {}),
+  }
+}
+
 /**
  * Partial when at least one open and (at least one closed, or not every catalog
  * entity is open). All-open / all-closed / empty → false.

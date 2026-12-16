@@ -1274,7 +1274,10 @@ describe('card-tags document', () => {
     assert.ok(doc.resorts['zolotaya-dolina'].some((t) => t.id === 'restriction.partial'))
     assert.ok(doc.resorts['okhta-park'].some((t) => t.id === 'restriction.partial'))
     assert.ok(doc.resorts['snezhny'].some((t) => t.id === 'restriction.partial'))
-    assert.equal(doc.resorts['krasnoe-ozero'], undefined)
+    assert.ok(
+      doc.resorts['krasnoe-ozero']?.some((t) => t.id === 'restriction.partial'),
+      'Красное: facility subset после opening-сигнала в фикстуре',
+    )
     assert.equal(doc.resorts['orekhovo'], undefined)
   })
 
@@ -1339,9 +1342,14 @@ describe('card-tags document', () => {
       important,
       now,
     )
+    const healedPartial = healed.resorts['krasnoe-ozero']?.find(
+      (t) => t.id === 'restriction.partial',
+    )
+    assert.ok(healedPartial, 'sticky partial restored when source post still listed')
     assert.ok(
-      healed.resorts['krasnoe-ozero']?.find((t) => t.id === 'restriction.partial'),
-      'sticky partial restored when source post still listed',
+      buildCardTagsDocument({ important, resorts, now, previousFacilities: prevDoc.facilities })
+        .resorts['krasnoe-ozero'],
+      'facility-driven rebuild from important + previousFacilities',
     )
   })
 
