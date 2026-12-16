@@ -639,6 +639,73 @@ export function finalizeNewsHoursOverlay(hours, nowMs = Date.now()) {
   return live
 }
 
+const FACILITY_DAY_BAND_SEP = '·'
+
+/**
+ * @param {object[] | null | undefined} periods
+ */
+export function periodsUseFacilityDayBands(periods) {
+  return (
+    Array.isArray(periods) &&
+    periods.length > 0 &&
+    periods.every((p) => String(p.days || '').includes(FACILITY_DAY_BAND_SEP))
+  )
+}
+
+/**
+ * Hourly/daily enrich must not wipe weekly cardPeriods or per-facility page tables.
+ * @param {object | undefined} prev snapshot before this enrich pass
+ * @param {object} next candidate after news overlay
+ * @param {number} [nowMs]
+ */
+export function stabilizeEnrichedHoursSnapshot(prev, next, nowMs = Date.now()) {
+  if (!prev || !next || prev.resortId !== next.resortId) return next
+
+  const prevBands = periodsUseFacilityDayBands(prev.periods)
+  const nextBands = periodsUseFacilityDayBands(next.periods)
+  const nextFlat =
+    Array.isArray(next.periods) && next.periods.length > 0 && !nextBands
+
+  if (prevBands && nextFlat) {
+    const merged = {
+      ...prev,
+      slopesOpen:
+        next.slopesOpen === true || next.slopesOpen === false
+          ? next.slopesOpen
+          : prev.slopesOpen,
+      brushesOpen:
+        next.brushesOpen === true || next.brushesOpen === false
+          ? next.brushesOpen
+          : prev.brushesOpen,
+      newsPeriods: next.newsPeriods,
+      newsSummary: next.newsSummary,
+      newsSourceUrl: next.newsSourceUrl,
+    }
+    if (!Array.isArray(merged.cardPeriods) || !merged.cardPeriods.length) {
+      if (prev.cardPeriods?.length) merged.cardPeriods = prev.cardPeriods
+    }
+    return finalizeNewsHoursOverlay(merged, nowMs)
+  }
+
+  const needCard =
+    Array.isArray(prev.cardPeriods) &&
+    prev.cardPeriods.length > 0 &&
+    (!Array.isArray(next.cardPeriods) || next.cardPeriods.length === 0)
+  const needPeriods =
+    prevBands && (!nextBands || prev.periods.length > (next.periods?.length || 0))
+  if (!needCard && !needPeriods) return next
+
+  const out = { ...next }
+  if (needCard) out.cardPeriods = prev.cardPeriods
+  if (needPeriods) {
+    out.periods = prev.periods
+    if (prev.summary?.trim()) out.summary = prev.summary
+    if (prev.sourceUrl) out.sourceUrl = prev.sourceUrl
+    if (prev.scrapedAt) out.scrapedAt = prev.scrapedAt
+  }
+  return out
+}
+
 export function enrichHoursFromImportant(hoursList, important, opts = {}) {
   const list = Array.isArray(hoursList) ? hoursList.map((h) => ({ ...h })) : []
   const byId = new Map(list.map((h) => [h.resortId, h]))
@@ -667,7 +734,8 @@ export function enrichHoursFromImportant(hoursList, important, opts = {}) {
   const seen = new Set()
   const out = []
   for (const h of list) {
-    out.push(byId.get(h.resortId) || h)
+    const enriched = byId.get(h.resortId) || h
+    out.push(stabilizeEnrichedHoursSnapshot(h, enriched, nowMs))
     seen.add(h.resortId)
   }
   for (const [resortId, h] of byId) {

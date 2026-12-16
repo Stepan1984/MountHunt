@@ -13,8 +13,10 @@ import {
   CARD_TAGS_MAX_PER_RESORT,
   classifyItem,
   endOfMskDay,
+  mergeStickyPartialsFromPreviousDocument,
   parseEventYmd,
   partialRestrictionDetail,
+  STICKY_PARTIAL_EXPIRES_YMD,
 } from '../lib/card-tags.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -1274,6 +1276,73 @@ describe('card-tags document', () => {
     assert.ok(doc.resorts['snezhny'].some((t) => t.id === 'restriction.partial'))
     assert.equal(doc.resorts['krasnoe-ozero'], undefined)
     assert.equal(doc.resorts['orekhovo'], undefined)
+  })
+
+  it('mergeStickyPartials keeps Krasnoe partial when rebuild omits it but TG source remains', () => {
+    const notice = {
+      id: 'krasnoe-tg-1927',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро: График работы горнолыжного курорта «Красное Озеро» на 15 декабря',
+      body:
+        'Время работы: с 11:00 до 19:45 Трассы: 🟢 Учебная (№10) 🔵 Основной склон (№4) ' +
+        'Подъёмники: 6⃣ Бугельный подъемник №2 8⃣ Ленточный №6 (учебный склон)',
+      severity: 'warn',
+      publishedAt: '2026-12-15T07:30:01Z',
+      sourceUrl: 'https://t.me/redlakeclub/1927',
+    }
+    const important = [notice]
+    const now = new Date('2026-12-16T10:00:00+03:00')
+    const stickyTag = {
+      id: 'restriction.partial',
+      kind: 'warning',
+      label: 'Частичное ограничение',
+      severity: 'warn',
+      sourceItemIds: ['krasnoe-tg-1927'],
+      sourceUrl: 'https://t.me/redlakeclub/1927',
+      detail: 'работают только трасса №4 и учебная',
+      facilities: {
+        slopes: { 'trail-4': 'open', 'trail-10': 'open' },
+        lifts: { 'tow-2': 'open', 'magic-carpet-6': 'open' },
+      },
+      expiresAt: endOfMskDay(STICKY_PARTIAL_EXPIRES_YMD),
+    }
+    const prevDoc = {
+      updatedAt: now.toISOString(),
+      mode: 'rules',
+      resorts: { 'krasnoe-ozero': [stickyTag] },
+      facilities: {
+        'krasnoe-ozero': {
+          resortId: 'krasnoe-ozero',
+          slopes: { 'trail-4': 'open', 'trail-10': 'open' },
+          lifts: { 'tow-2': 'open', 'magic-carpet-6': 'open' },
+          updatedAt: now.toISOString(),
+        },
+      },
+    }
+    const withClassifier = buildCardTagsDocument({ important, resorts, now })
+    assert.ok(withClassifier.resorts['krasnoe-ozero'], 'classifier emits partial today')
+
+    const emptyRebuild = buildCardTagsDocument({ important: [], resorts, now })
+    assert.equal(emptyRebuild.resorts['krasnoe-ozero'], undefined)
+
+    const noSource = mergeStickyPartialsFromPreviousDocument(
+      emptyRebuild,
+      prevDoc,
+      [],
+      now,
+    )
+    assert.equal(noSource.resorts['krasnoe-ozero'], undefined)
+
+    const healed = mergeStickyPartialsFromPreviousDocument(
+      emptyRebuild,
+      prevDoc,
+      important,
+      now,
+    )
+    assert.ok(
+      healed.resorts['krasnoe-ozero']?.find((t) => t.id === 'restriction.partial'),
+      'sticky partial restored when source post still listed',
+    )
   })
 
   it('writes source ids, urls and nullable event dates', () => {

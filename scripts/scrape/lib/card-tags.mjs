@@ -821,6 +821,78 @@ export function buildResortTags(resortId, items, now = new Date()) {
  *   now?: Date,
  * }} [input]
  */
+/**
+ * @param {object | null | undefined} tag
+ */
+function isStickyPartialTag(tag) {
+  return (
+    tag?.id === 'restriction.partial' &&
+    tag.expiresAt === endOfMskDay(STICKY_PARTIAL_EXPIRES_YMD)
+  )
+}
+
+/**
+ * Fail-soft: keep sticky slope/lift partials when a rebuild would drop them but
+ * their source «Важное» items are still present (hourly gap / classifier TTL).
+ * @param {ReturnType<typeof buildCardTagsDocument>} doc
+ * @param {ReturnType<typeof buildCardTagsDocument> | null | undefined} prevDoc
+ * @param {object[]} important
+ * @param {Date} [now]
+ */
+export function mergeStickyPartialsFromPreviousDocument(doc, prevDoc, important, now = new Date()) {
+  if (!prevDoc?.resorts || !doc?.resorts) return doc
+  const items = Array.isArray(important) ? important : []
+  const resorts = { ...doc.resorts }
+  /** @type {Record<string, object>} */
+  const facilities = doc.facilities ? { ...doc.facilities } : {}
+  let changed = false
+
+  for (const [resortId, prevTags] of Object.entries(prevDoc.resorts)) {
+    const prevPartial = prevTags.find(isStickyPartialTag)
+    if (!prevPartial) continue
+    if (resorts[resortId]?.some((t) => t.id === 'restriction.partial')) continue
+
+    const fresh = buildResortTags(resortId, items, now)
+    if (fresh.some((t) => t.id === 'closure.until_season')) continue
+    if (fresh.some((t) => t.id === 'restriction.partial')) {
+      resorts[resortId] = fresh
+      const partial = fresh.find((t) => t.id === 'restriction.partial' && t.facilities)
+      if (partial?.facilities) {
+        facilities[resortId] = {
+          resortId,
+          ...partial.facilities,
+          updatedAt: now.toISOString(),
+        }
+      }
+      changed = true
+      continue
+    }
+
+    const sourceIds = prevPartial.sourceItemIds || []
+    const sourceStillListed = sourceIds.some((id) => items.some((item) => item.id === id))
+    if (!sourceStillListed) continue
+
+    resorts[resortId] = [
+      ...(resorts[resortId] || []).filter((t) => t.id !== 'restriction.partial'),
+      prevPartial,
+    ].slice(0, CARD_TAGS_MAX_PER_RESORT)
+    if (prevDoc.facilities?.[resortId]) {
+      facilities[resortId] = {
+        ...prevDoc.facilities[resortId],
+        updatedAt: now.toISOString(),
+      }
+    }
+    changed = true
+  }
+
+  if (!changed) return doc
+  return {
+    ...doc,
+    resorts,
+    ...(Object.keys(facilities).length ? { facilities } : {}),
+  }
+}
+
 export function buildCardTagsDocument(input = {}) {
   const items = Array.isArray(input.important) ? input.important : []
   const now = input.now || new Date()
