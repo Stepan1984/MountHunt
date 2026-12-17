@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T10:54:25.428Z",
+  "updatedAt": "2026-12-17T17:12:05.475Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -9,11 +9,10 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "okhta-slopes-partial"
+          "okhta-vk-31684"
         ],
-        "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
-        "detail": "Сегодня открыты 1 и 2 склоны",
-        "expiresAt": "9999-12-31T20:59:59.999Z"
+        "sourceUrl": "https://vk.com/wall-80896849_31684",
+        "expiresAt": "2026-12-17T20:59:59.999Z"
       }
     ],
     "igora": [
@@ -99,10 +98,8 @@
         "kind": "warning",
         "label": "Частичное ограничение",
         "severity": "warn",
-        "sourceItemIds": [
-          "zoldol-slopes-partial"
-        ],
-        "sourceUrl": "https://dash.zoldol.ru/working",
+        "sourceItemIds": [],
+        "expiresAt": "9999-12-31T20:59:59.999Z",
         "detail": "работают только склон 1, склон 2, учебный склон, подъёмник №2 и учебный подъёмник",
         "facilities": {
           "slopes": {
@@ -115,8 +112,7 @@
             "tow-2": "open",
             "tow-training": "open"
           }
-        },
-        "expiresAt": "9999-12-31T20:59:59.999Z"
+        }
       }
     ],
     "severny-sklon": [
@@ -223,7 +219,7 @@
       "lifts": {
         "chair-4": "open"
       },
-      "updatedAt": "2026-12-17T10:54:25.428Z"
+      "updatedAt": "2026-12-17T17:12:05.475Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -239,7 +235,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-17T10:54:25.428Z"
+      "updatedAt": "2026-12-17T17:12:05.475Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -252,7 +248,7 @@
         "tow-2": "open",
         "magic-carpet-6": "open"
       },
-      "updatedAt": "2026-12-17T10:54:25.428Z"
+      "updatedAt": "2026-12-17T17:12:05.475Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -266,7 +262,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-17T10:54:25.428Z"
+      "updatedAt": "2026-12-17T17:12:05.475Z"
     }
   }
 }
