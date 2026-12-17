@@ -313,16 +313,7 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true,
-    "newsPeriods": [
-      {
-        "days": "17.12",
-        "open": "12:00",
-        "close": "21:00"
-      }
-    ],
-    "newsSummary": "17.12: 12:00–21:00",
-    "newsSourceUrl": "https://vk.com/wall-52074536_18537"
+    "slopesOpen": true
   },
   {
     "resortId": "snezhny",

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T17:12:05.475Z",
+  "updatedAt": "2026-12-17T21:56:48.208Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -9,10 +9,11 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "okhta-vk-31684"
+          "okhta-slopes-partial"
         ],
-        "sourceUrl": "https://vk.com/wall-80896849_31684",
-        "expiresAt": "2026-12-17T20:59:59.999Z"
+        "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
+        "detail": "Сегодня открыты 1 и 2 склоны",
+        "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
     "igora": [
@@ -125,7 +126,7 @@
           "severny-off-season"
         ],
         "sourceUrl": "https://t.me/Sev_sklon/2021",
-        "expiresAt": "2026-12-17T20:59:59.999Z"
+        "expiresAt": "2026-12-18T20:59:59.999Z"
       }
     ],
     "puhtolova-gora": [
@@ -138,7 +139,7 @@
           "puhtolova-off-season"
         ],
         "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
-        "expiresAt": "2026-12-17T20:59:59.999Z"
+        "expiresAt": "2026-12-18T20:59:59.999Z"
       }
     ],
     "yukki": [
@@ -165,7 +166,7 @@
           "lazurnye-season-closed"
         ],
         "sourceUrl": "https://lazoorsnow.ru/",
-        "expiresAt": "2026-12-17T20:59:59.999Z"
+        "expiresAt": "2026-12-18T20:59:59.999Z"
       }
     ],
     "jib-palace": [
@@ -178,7 +179,7 @@
           "jib-palace-off-season"
         ],
         "sourceUrl": "https://t.me/jibpalas/113",
-        "expiresAt": "2026-12-17T20:59:59.999Z"
+        "expiresAt": "2026-12-18T20:59:59.999Z"
       }
     ],
     "putilovo-park": [
@@ -191,7 +192,7 @@
           "putilovo-off-season"
         ],
         "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/30",
-        "expiresAt": "2026-12-17T20:59:59.999Z"
+        "expiresAt": "2026-12-18T20:59:59.999Z"
       }
     ],
     "krestovsky": [
@@ -204,7 +205,7 @@
           "krestovsky-off-season"
         ],
         "sourceUrl": "https://t.me/spotkrestovskiy/48",
-        "expiresAt": "2026-12-17T20:59:59.999Z"
+        "expiresAt": "2026-12-18T20:59:59.999Z"
       }
     ]
   },
@@ -219,7 +220,7 @@
       "lifts": {
         "chair-4": "open"
       },
-      "updatedAt": "2026-12-17T17:12:05.475Z"
+      "updatedAt": "2026-12-17T21:56:48.208Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -235,7 +236,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-17T17:12:05.475Z"
+      "updatedAt": "2026-12-17T21:56:48.208Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -248,7 +249,7 @@
         "tow-2": "open",
         "magic-carpet-6": "open"
       },
-      "updatedAt": "2026-12-17T17:12:05.475Z"
+      "updatedAt": "2026-12-17T21:56:48.208Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -262,7 +263,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-17T17:12:05.475Z"
+      "updatedAt": "2026-12-17T21:56:48.208Z"
     }
   }
 }
