@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T23:00:17.438Z",
+  "updatedAt": "2026-12-17T03:10:53.539Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -159,6 +159,19 @@
         "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
+    "lazurnye-ozera": [
+      {
+        "id": "closure.until_season",
+        "kind": "closure",
+        "label": "Закрыто до сезона",
+        "severity": "warn",
+        "sourceItemIds": [
+          "lazurnye-season-closed"
+        ],
+        "sourceUrl": "https://lazoorsnow.ru/",
+        "expiresAt": "2026-12-17T20:59:59.999Z"
+      }
+    ],
     "jib-palace": [
       {
         "id": "closure.until_season",
@@ -210,7 +223,7 @@
       "lifts": {
         "chair-4": "open"
       },
-      "updatedAt": "2026-12-16T23:00:17.438Z"
+      "updatedAt": "2026-12-17T03:10:53.539Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -226,7 +239,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-16T23:00:17.438Z"
+      "updatedAt": "2026-12-17T03:10:53.539Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -239,7 +252,7 @@
         "tow-2": "open",
         "magic-carpet-6": "open"
       },
-      "updatedAt": "2026-12-16T23:00:17.438Z"
+      "updatedAt": "2026-12-17T03:10:53.539Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -253,7 +266,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-16T23:00:17.438Z"
+      "updatedAt": "2026-12-17T03:10:53.539Z"
     }
   }
 }
