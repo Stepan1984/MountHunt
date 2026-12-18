@@ -482,6 +482,14 @@ export type ActiveCardStatus = {
   untilSeason: boolean
 } | null
 
+function snezhnyHasHomeSlopeSchedule(
+  hours: { periods?: { open?: string; close?: string }[] } | null | undefined,
+): boolean {
+  const list = hours?.periods
+  if (!Array.isArray(list) || !list.length) return false
+  return list.some((p) => Boolean(p?.open && p?.close))
+}
+
 /**
  * Active-card status badge. Prefer live until_season, then evergreen
  * off-season sticky, then slopes signals, then scrape slopesOpen false →
@@ -491,7 +499,11 @@ export type ActiveCardStatus = {
 export function resolveActiveCardStatus(input: {
   resortId: string
   untilSeasonTag: { label: string } | null | undefined
-  hours: { scrapedAt?: string | null; slopesOpen?: boolean } | null | undefined
+  hours: {
+    scrapedAt?: string | null
+    slopesOpen?: boolean
+    periods?: { open?: string; close?: string }[]
+  } | null | undefined
   important: ImportantItem[]
   now?: Date
 }): ActiveCardStatus {
@@ -525,6 +537,13 @@ export function resolveActiveCardStatus(input: {
     return {
       label: slopesBadge,
       className: `badge ${slopesBadge === 'Склоны закрыты' ? 'badge--warn' : 'badge--open'}`,
+      untilSeason: false,
+    }
+  }
+  if (resortId === 'snezhny' && snezhnyHasHomeSlopeSchedule(hours)) {
+    return {
+      label: 'Работает',
+      className: 'badge badge--open',
       untilSeason: false,
     }
   }
