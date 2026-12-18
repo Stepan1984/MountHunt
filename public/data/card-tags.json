@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T01:21:22.584Z",
+  "updatedAt": "2026-12-18T07:55:28.798Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -75,9 +75,9 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "krasnoe-tg-1933"
+          "krasnoe-tg-1940"
         ],
-        "sourceUrl": "https://t.me/redlakeclub/1933",
+        "sourceUrl": "https://t.me/redlakeclub/1940",
         "detail": "работают только трасса №4 — основной склон, трасса №10 — учебная, подъёмник №1, подъёмник №2 и ленточный подъёмник №6",
         "facilities": {
           "slopes": {
@@ -220,7 +220,7 @@
       "lifts": {
         "chair-4": "open"
       },
-      "updatedAt": "2026-12-18T01:21:22.584Z"
+      "updatedAt": "2026-12-18T07:55:28.798Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -236,7 +236,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-18T01:21:22.584Z"
+      "updatedAt": "2026-12-18T07:55:28.798Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -249,7 +249,7 @@
         "tow-2": "open",
         "magic-carpet-6": "open"
       },
-      "updatedAt": "2026-12-18T01:21:22.584Z"
+      "updatedAt": "2026-12-18T07:55:28.798Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -263,7 +263,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-18T01:21:22.584Z"
+      "updatedAt": "2026-12-18T07:55:28.798Z"
     }
   }
 }
