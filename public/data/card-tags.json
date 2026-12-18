@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T14:48:59.135Z",
+  "updatedAt": "2026-12-18T19:37:26.714Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -53,9 +53,10 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "tuutari-lifts-partial"
+          "tuutari-tg-895"
         ],
-        "sourceUrl": "https://www.2-park.ru/prices/lift/",
+        "sourceUrl": "https://t.me/tuutaripark/895",
+        "expiresAt": "9999-12-31T20:59:59.999Z",
         "detail": "работают только трасса №1, трасса №2, учебный склон, подъёмник №1, подъёмник №2 и учебный подъёмник; закрыты подъёмник №3 и подъёмник №4",
         "facilities": {
           "slopes": {
@@ -70,8 +71,7 @@
             "tow-4": "closed",
             "tow-training": "open"
           }
-        },
-        "expiresAt": "9999-12-31T20:59:59.999Z"
+        }
       }
     ],
     "krasnoe-ozero": [
@@ -186,15 +186,22 @@
     ],
     "lazurnye-ozera": [
       {
-        "id": "closure.until_season",
-        "kind": "closure",
-        "label": "Закрыто до сезона",
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "lazurnye-season-closed"
+          "lazurnye-tg-951"
         ],
-        "sourceUrl": "https://lazoorsnow.ru/",
-        "expiresAt": "2026-12-18T20:59:59.999Z"
+        "sourceUrl": "https://t.me/lazoorsnow/951",
+        "eventDate": "2026-12-20",
+        "detail": "работают только основной склон",
+        "facilities": {
+          "slopes": {
+            "main": "open"
+          }
+        },
+        "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
     "jib-palace": [
@@ -243,7 +250,7 @@
       "slopes": {
         "trail-2": "open"
       },
-      "updatedAt": "2026-12-18T14:48:59.135Z"
+      "updatedAt": "2026-12-18T19:37:26.714Z"
     },
     "igora": {
       "resortId": "igora",
@@ -256,7 +263,7 @@
       "lifts": {
         "chair-4": "open"
       },
-      "updatedAt": "2026-12-18T14:48:59.135Z"
+      "updatedAt": "2026-12-18T19:37:26.714Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -272,7 +279,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-18T14:48:59.135Z"
+      "updatedAt": "2026-12-18T19:37:26.714Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -285,7 +292,7 @@
         "tow-2": "open",
         "magic-carpet-6": "open"
       },
-      "updatedAt": "2026-12-18T14:48:59.135Z"
+      "updatedAt": "2026-12-18T19:37:26.714Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -299,7 +306,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-18T14:48:59.135Z"
+      "updatedAt": "2026-12-18T19:37:26.714Z"
     },
     "snezhny": {
       "resortId": "snezhny",
@@ -308,7 +315,14 @@
         "funpark-crocodile": "open",
         "sport": "open"
       },
-      "updatedAt": "2026-12-18T14:48:59.135Z"
+      "updatedAt": "2026-12-18T19:37:26.714Z"
+    },
+    "lazurnye-ozera": {
+      "resortId": "lazurnye-ozera",
+      "slopes": {
+        "main": "open"
+      },
+      "updatedAt": "2026-12-18T19:37:26.714Z"
     }
   }
 }
