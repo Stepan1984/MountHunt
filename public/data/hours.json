@@ -388,7 +388,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "ежедневно",
+        "open": "16:00",
+        "close": "21:00"
+      }
+    ],
+    "newsSummary": "ежедневно: 16:00–21:00",
+    "newsSourceUrl": "https://t.me/kurort_snegny/2506"
   },
   {
     "resortId": "severny-sklon",
