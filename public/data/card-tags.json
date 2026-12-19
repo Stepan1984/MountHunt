@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T19:39:40.144Z",
+  "updatedAt": "2026-12-19T22:54:10.905Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -9,11 +9,11 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "okhta-tg-10891"
+          "okhta-slopes-partial"
         ],
-        "sourceUrl": "https://t.me/OhtaPark/10891",
-        "detail": "Охта-Парк: Доброе утро! Проведите классные выходные в «Охта Парке». Мы открываем новые склоны и запускаем катание на ватрушках. Движение…",
-        "expiresAt": "2026-12-19T20:59:59.999Z"
+        "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
+        "detail": "Сегодня открыты 1 и 2 склоны",
+        "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
     "igora": [
@@ -129,7 +129,7 @@
           "snezhny-tg-2505"
         ],
         "sourceUrl": "https://t.me/kurort_snegny/2505",
-        "eventDate": "2026-12-19",
+        "expiresAt": "9999-12-31T20:59:59.999Z",
         "detail": "работают только «спортивный» склон, «учебный» склон и фан-парк «крокодил»",
         "facilities": {
           "slopes": {
@@ -137,8 +137,7 @@
             "funpark-crocodile": "open",
             "sport": "open"
           }
-        },
-        "expiresAt": "9999-12-31T20:59:59.999Z"
+        }
       }
     ],
     "severny-sklon": [
@@ -151,7 +150,7 @@
           "severny-off-season"
         ],
         "sourceUrl": "https://t.me/Sev_sklon/2021",
-        "expiresAt": "2026-12-19T20:59:59.999Z"
+        "expiresAt": "2026-12-20T20:59:59.999Z"
       }
     ],
     "puhtolova-gora": [
@@ -164,7 +163,7 @@
           "puhtolova-off-season"
         ],
         "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
-        "expiresAt": "2026-12-19T20:59:59.999Z"
+        "expiresAt": "2026-12-20T20:59:59.999Z"
       }
     ],
     "yukki": [
@@ -211,7 +210,7 @@
           "jib-palace-off-season"
         ],
         "sourceUrl": "https://t.me/jibpalas/113",
-        "expiresAt": "2026-12-19T20:59:59.999Z"
+        "expiresAt": "2026-12-20T20:59:59.999Z"
       }
     ],
     "putilovo-park": [
@@ -224,7 +223,7 @@
           "putilovo-off-season"
         ],
         "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/30",
-        "expiresAt": "2026-12-19T20:59:59.999Z"
+        "expiresAt": "2026-12-20T20:59:59.999Z"
       }
     ],
     "krestovsky": [
@@ -237,7 +236,7 @@
           "krestovsky-off-season"
         ],
         "sourceUrl": "https://t.me/spotkrestovskiy/48",
-        "expiresAt": "2026-12-19T20:59:59.999Z"
+        "expiresAt": "2026-12-20T20:59:59.999Z"
       }
     ]
   },
@@ -253,7 +252,7 @@
       "lifts": {
         "chair-4": "open"
       },
-      "updatedAt": "2026-12-19T19:39:40.144Z"
+      "updatedAt": "2026-12-19T22:54:10.905Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -269,7 +268,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-19T19:39:40.144Z"
+      "updatedAt": "2026-12-19T22:54:10.905Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -284,7 +283,7 @@
         "magic-carpet-6": "open",
         "chair-10": "open"
       },
-      "updatedAt": "2026-12-19T19:39:40.144Z"
+      "updatedAt": "2026-12-19T22:54:10.905Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -298,7 +297,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-19T19:39:40.144Z"
+      "updatedAt": "2026-12-19T22:54:10.905Z"
     },
     "snezhny": {
       "resortId": "snezhny",
@@ -307,14 +306,14 @@
         "funpark-crocodile": "open",
         "sport": "open"
       },
-      "updatedAt": "2026-12-19T19:39:40.144Z"
+      "updatedAt": "2026-12-19T22:54:10.905Z"
     },
     "lazurnye-ozera": {
       "resortId": "lazurnye-ozera",
       "slopes": {
         "main": "open"
       },
-      "updatedAt": "2026-12-19T19:39:40.144Z"
+      "updatedAt": "2026-12-19T22:54:10.905Z"
     }
   }
 }
