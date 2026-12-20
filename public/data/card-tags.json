@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20T01:46:33.011Z",
+  "updatedAt": "2026-12-20T07:46:14.412Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -76,9 +76,9 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "krasnoe-tg-1946"
+          "krasnoe-tg-1948"
         ],
-        "sourceUrl": "https://t.me/redlakeclub/1946",
+        "sourceUrl": "https://t.me/redlakeclub/1948",
         "detail": "работают только трасса №4 — основной склон, трасса №10 — учебная, трасса №11 — новый кулуар, подъёмник №1, подъёмник №2, ленточный подъёмник №6 и подъёмник №10",
         "facilities": {
           "slopes": {
@@ -252,7 +252,7 @@
       "lifts": {
         "chair-4": "open"
       },
-      "updatedAt": "2026-12-20T01:46:33.011Z"
+      "updatedAt": "2026-12-20T07:46:14.412Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -268,7 +268,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-20T01:46:33.011Z"
+      "updatedAt": "2026-12-20T07:46:14.412Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -283,7 +283,7 @@
         "magic-carpet-6": "open",
         "chair-10": "open"
       },
-      "updatedAt": "2026-12-20T01:46:33.011Z"
+      "updatedAt": "2026-12-20T07:46:14.412Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -297,7 +297,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-20T01:46:33.011Z"
+      "updatedAt": "2026-12-20T07:46:14.412Z"
     },
     "snezhny": {
       "resortId": "snezhny",
@@ -306,14 +306,14 @@
         "funpark-crocodile": "open",
         "sport": "open"
       },
-      "updatedAt": "2026-12-20T01:46:33.011Z"
+      "updatedAt": "2026-12-20T07:46:14.412Z"
     },
     "lazurnye-ozera": {
       "resortId": "lazurnye-ozera",
       "slopes": {
         "main": "open"
       },
-      "updatedAt": "2026-12-20T01:46:33.011Z"
+      "updatedAt": "2026-12-20T07:46:14.412Z"
     }
   }
 }
