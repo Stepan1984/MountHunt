@@ -1,20 +1,7 @@
 {
-  "updatedAt": "2026-12-21T12:45:53.375Z",
+  "updatedAt": "2026-12-21T21:33:28.198Z",
   "mode": "rules",
   "resorts": {
-    "okhta-park": [
-      {
-        "id": "restriction.partial",
-        "kind": "warning",
-        "label": "Частичное ограничение",
-        "severity": "warn",
-        "sourceItemIds": [
-          "okhta-tg-10914"
-        ],
-        "sourceUrl": "https://t.me/OhtaPark/10914",
-        "expiresAt": "2026-12-21T20:59:59.999Z"
-      }
-    ],
     "igora": [
       {
         "id": "restriction.partial",
@@ -104,8 +91,10 @@
         "kind": "warning",
         "label": "Частичное ограничение",
         "severity": "warn",
-        "sourceItemIds": [],
-        "expiresAt": "9999-12-31T20:59:59.999Z",
+        "sourceItemIds": [
+          "zoldol-slopes-partial"
+        ],
+        "sourceUrl": "https://dash.zoldol.ru/working",
         "detail": "работают только склон 1, склон 2, учебный склон, подъёмник №2 и учебный подъёмник",
         "facilities": {
           "slopes": {
@@ -118,7 +107,8 @@
             "tow-2": "open",
             "tow-training": "open"
           }
-        }
+        },
+        "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
     "snezhny": [
@@ -152,7 +142,7 @@
           "severny-off-season"
         ],
         "sourceUrl": "https://t.me/Sev_sklon/2021",
-        "expiresAt": "2026-12-21T20:59:59.999Z"
+        "expiresAt": "2026-12-22T20:59:59.999Z"
       }
     ],
     "puhtolova-gora": [
@@ -165,7 +155,7 @@
           "puhtolova-off-season"
         ],
         "sourceUrl": "https://puhgora.ru/o-kurorte/novosti-i-akcii",
-        "expiresAt": "2026-12-21T20:59:59.999Z"
+        "expiresAt": "2026-12-22T20:59:59.999Z"
       }
     ],
     "yukki": [
@@ -189,11 +179,11 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "lazurnye-tg-952"
+          "lazurnye-tg-951"
         ],
-        "sourceUrl": "https://t.me/lazoorsnow/952",
-        "detail": "работают только основной склон",
+        "sourceUrl": "https://t.me/lazoorsnow/951",
         "expiresAt": "9999-12-31T20:59:59.999Z",
+        "detail": "работают только основной склон",
         "facilities": {
           "slopes": {
             "main": "open"
@@ -211,7 +201,7 @@
           "jib-palace-off-season"
         ],
         "sourceUrl": "https://t.me/jibpalas/113",
-        "expiresAt": "2026-12-21T20:59:59.999Z"
+        "expiresAt": "2026-12-22T20:59:59.999Z"
       }
     ],
     "putilovo-park": [
@@ -224,7 +214,7 @@
           "putilovo-off-season"
         ],
         "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/30",
-        "expiresAt": "2026-12-21T20:59:59.999Z"
+        "expiresAt": "2026-12-22T20:59:59.999Z"
       }
     ],
     "krestovsky": [
@@ -237,7 +227,7 @@
           "krestovsky-off-season"
         ],
         "sourceUrl": "https://t.me/spotkrestovskiy/48",
-        "expiresAt": "2026-12-21T20:59:59.999Z"
+        "expiresAt": "2026-12-22T20:59:59.999Z"
       }
     ]
   },
@@ -256,7 +246,7 @@
         "tow-mop": "open",
         "tow-platter": "open"
       },
-      "updatedAt": "2026-12-21T12:45:53.375Z"
+      "updatedAt": "2026-12-21T21:33:28.198Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -272,7 +262,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-21T12:45:53.375Z"
+      "updatedAt": "2026-12-21T21:33:28.198Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -287,7 +277,7 @@
         "magic-carpet-6": "open",
         "chair-10": "open"
       },
-      "updatedAt": "2026-12-21T12:45:53.375Z"
+      "updatedAt": "2026-12-21T21:33:28.198Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -301,7 +291,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-21T12:45:53.375Z"
+      "updatedAt": "2026-12-21T21:33:28.198Z"
     },
     "snezhny": {
       "resortId": "snezhny",
@@ -310,14 +300,14 @@
         "funpark-crocodile": "open",
         "sport": "open"
       },
-      "updatedAt": "2026-12-21T12:45:53.375Z"
+      "updatedAt": "2026-12-21T21:33:28.198Z"
     },
     "lazurnye-ozera": {
       "resortId": "lazurnye-ozera",
       "slopes": {
         "main": "open"
       },
-      "updatedAt": "2026-12-21T12:45:53.375Z"
+      "updatedAt": "2026-12-21T21:33:28.198Z"
     }
   }
 }

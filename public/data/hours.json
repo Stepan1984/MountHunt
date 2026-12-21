@@ -17,16 +17,7 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true,
-    "newsPeriods": [
-      {
-        "days": "21.12",
-        "open": "9:00",
-        "close": "22:30"
-      }
-    ],
-    "newsSummary": "21.12: 9:00–22:30",
-    "newsSourceUrl": "https://t.me/OhtaPark/10914"
+    "slopesOpen": true
   },
   {
     "resortId": "igora",
@@ -135,13 +126,13 @@
     "slopesOpen": false,
     "newsPeriods": [
       {
-        "days": "21.12",
-        "open": "17:00",
+        "days": "пн–пт",
+        "open": "12:00",
         "close": "21:00"
       }
     ],
-    "newsSummary": "21.12: 17:00–21:00",
-    "newsSourceUrl": "https://t.me/tuutaripark/897"
+    "newsSummary": "пн–пт: 12:00–21:00",
+    "newsSourceUrl": "https://t.me/tuutaripark/886"
   },
   {
     "resortId": "krasnoe-ozero",
