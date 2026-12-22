@@ -559,7 +559,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "23.12",
+        "open": "16:00",
+        "close": "22:00"
+      }
+    ],
+    "newsSummary": "23.12: 16:00–22:00",
+    "newsSourceUrl": "https://t.me/SPORTPARKPUTILOVO/50"
   },
   {
     "resortId": "orekhovo",
