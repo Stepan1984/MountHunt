@@ -1,7 +1,7 @@
 [
   {
     "resortId": "okhta-park",
-    "scrapedAt": "2026-12-21T16:25:35Z",
+    "scrapedAt": "2026-12-22T01:10:45Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "currency": "RUB",
     "items": [
@@ -523,7 +523,7 @@
   },
   {
     "resortId": "igora",
-    "scrapedAt": "2026-12-21T16:26:13Z",
+    "scrapedAt": "2026-12-22T01:11:19Z",
     "sourceUrl": "https://igora.ru/slopes/",
     "currency": "RUB",
     "items": [
@@ -3110,11 +3110,12 @@
         "note": "Действует только в день покупки. Билет действителен на все подъёмники."
       }
     ],
-    "status": "ok"
+    "status": "failed",
+    "note": "fetch failed"
   },
   {
     "resortId": "krasnoe-ozero",
-    "scrapedAt": "2026-12-21T16:24:52Z",
+    "scrapedAt": "2026-12-22T01:10:07Z",
     "sourceUrl": "https://krasnoeozero.ru/winter/skipass-and-lifts",
     "currency": "RUB",
     "items": [
@@ -3621,7 +3622,7 @@
   },
   {
     "resortId": "zolotaya-dolina",
-    "scrapedAt": "2026-12-21T16:24:08Z",
+    "scrapedAt": "2026-12-22T01:09:27Z",
     "sourceUrl": "https://zoldol.ru/price-winter",
     "currency": "RUB",
     "items": [
@@ -4068,7 +4069,7 @@
   },
   {
     "resortId": "snezhny",
-    "scrapedAt": "2026-12-21T16:25:05Z",
+    "scrapedAt": "2026-12-22T01:10:21Z",
     "sourceUrl": "https://snegny.ru/ски-пассы/",
     "currency": "RUB",
     "items": [
@@ -4647,7 +4648,7 @@
   },
   {
     "resortId": "severny-sklon",
-    "scrapedAt": "2026-12-21T16:26:25Z",
+    "scrapedAt": "2026-12-22T01:11:31Z",
     "sourceUrl": "https://static.tildacdn.com/tila6134-3332-4039-b063-303934313932/IMG_5281.jpg",
     "currency": "RUB",
     "items": [
@@ -5100,7 +5101,7 @@
   },
   {
     "resortId": "puhtolova-gora",
-    "scrapedAt": "2026-12-21T16:24:24Z",
+    "scrapedAt": "2026-12-22T01:09:41Z",
     "sourceUrl": "https://puhgora.ru/uslugi/ceny-na-podyomniki",
     "currency": "RUB",
     "items": [
@@ -6044,7 +6045,7 @@
   },
   {
     "resortId": "yukki",
-    "scrapedAt": "2026-12-21T16:24:36Z",
+    "scrapedAt": "2026-12-22T01:09:54Z",
     "sourceUrl": "https://stc.lenobl.ru/media/content/docs/14180/%D0%A1%D0%9A_%D0%AE%D0%BA%D0%BA%D0%B8_%D0%9F%D1%80%D0%B8%D0%BA%D0%B0%D0%B7_%D0%BE%D1%82_19.08.2026_01-03-79%D0%BE%D0%B4_26_%D0%9E%D0%B1_%D1%83%D1%82%D0%B2%D0%B5%D1%80%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8_%D0%BF%D1%80%D0%B5%D0%B9%D1%81%D0%BA%D1%83%D1%80%D0%B0%D0%BD%D1%82%D0%B0_%D0%BD%D0%B0_%D1%81%D0%BB%D1%83%D0%B3%D0%B8_01.09.26.pdf",
     "currency": "RUB",
     "items": [
@@ -6083,7 +6084,7 @@
   },
   {
     "resortId": "lazurnye-ozera",
-    "scrapedAt": "2026-12-21T16:24:15Z",
+    "scrapedAt": "2026-12-22T01:09:34Z",
     "sourceUrl": "https://lazoorsnow.ru/ceny",
     "currency": "RUB",
     "items": [
@@ -6199,7 +6200,7 @@
   },
   {
     "resortId": "drop-park",
-    "scrapedAt": "2026-12-21T16:25:18Z",
+    "scrapedAt": "2026-12-22T01:10:29Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "currency": "RUB",
     "items": [
@@ -6759,7 +6760,7 @@
   },
   {
     "resortId": "krestovsky",
-    "scrapedAt": "2026-12-21T16:26:45Z",
+    "scrapedAt": "2026-12-22T01:11:48Z",
     "sourceUrl": "https://jib.style/",
     "currency": "RUB",
     "items": [
