@@ -17,7 +17,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "22.12",
+        "open": "9:00",
+        "close": "22:30"
+      }
+    ],
+    "newsSummary": "22.12: 9:00–22:30",
+    "newsSourceUrl": "https://t.me/OhtaPark/10932"
   },
   {
     "resortId": "igora",
@@ -299,7 +308,16 @@
         "close": "18:00"
       }
     ],
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "22.12",
+        "open": "11:00",
+        "close": "19:45"
+      }
+    ],
+    "newsSummary": "22.12: 11:00–19:45",
+    "newsSourceUrl": "https://t.me/redlakeclub/1954"
   },
   {
     "resortId": "progression-spot",
