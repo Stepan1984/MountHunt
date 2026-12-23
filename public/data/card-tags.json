@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T13:20:34.013Z",
+  "updatedAt": "2026-12-23T19:51:55.790Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -9,11 +9,12 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "okhta-tg-10947"
+          "okhta-tg-10952"
         ],
-        "sourceUrl": "https://t.me/OhtaPark/10947",
-        "detail": "работают только трасса 2",
+        "sourceUrl": "https://t.me/OhtaPark/10952",
+        "eventDate": "2026-12-24",
         "expiresAt": "9999-12-31T20:59:59.999Z",
+        "detail": "работают только трасса 2",
         "facilities": {
           "slopes": {
             "trail-2": "open"
@@ -244,7 +245,7 @@
       "slopes": {
         "trail-2": "open"
       },
-      "updatedAt": "2026-12-23T13:20:34.013Z"
+      "updatedAt": "2026-12-23T19:51:55.790Z"
     },
     "igora": {
       "resortId": "igora",
@@ -260,7 +261,7 @@
         "tow-mop": "open",
         "tow-platter": "open"
       },
-      "updatedAt": "2026-12-23T13:20:34.013Z"
+      "updatedAt": "2026-12-23T19:51:55.790Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -276,7 +277,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-23T13:20:34.013Z"
+      "updatedAt": "2026-12-23T19:51:55.790Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -291,7 +292,7 @@
         "magic-carpet-6": "open",
         "chair-10": "open"
       },
-      "updatedAt": "2026-12-23T13:20:34.013Z"
+      "updatedAt": "2026-12-23T19:51:55.790Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -305,7 +306,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-23T13:20:34.013Z"
+      "updatedAt": "2026-12-23T19:51:55.790Z"
     },
     "snezhny": {
       "resortId": "snezhny",
@@ -314,14 +315,14 @@
         "funpark-crocodile": "open",
         "sport": "open"
       },
-      "updatedAt": "2026-12-23T13:20:34.013Z"
+      "updatedAt": "2026-12-23T19:51:55.790Z"
     },
     "lazurnye-ozera": {
       "resortId": "lazurnye-ozera",
       "slopes": {
         "main": "open"
       },
-      "updatedAt": "2026-12-23T13:20:34.013Z"
+      "updatedAt": "2026-12-23T19:51:55.790Z"
     }
   }
 }
