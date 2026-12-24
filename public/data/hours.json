@@ -1,7 +1,7 @@
 [
   {
     "resortId": "okhta-park",
-    "scrapedAt": "2026-12-24T14:34:47Z",
+    "scrapedAt": "2026-12-24T23:21:49Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "summary": "пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30",
     "periods": [
@@ -17,20 +17,11 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true,
-    "newsPeriods": [
-      {
-        "days": "24.12",
-        "open": "9:00",
-        "close": "22:30"
-      }
-    ],
-    "newsSummary": "24.12: 9:00–22:30",
-    "newsSourceUrl": "https://t.me/OhtaPark/10962"
+    "slopesOpen": true
   },
   {
     "resortId": "igora",
-    "scrapedAt": "2026-12-24T14:35:24Z",
+    "scrapedAt": "2026-12-24T23:22:27Z",
     "sourceUrl": "https://igora.ru/work/",
     "summary": "пн–пт: 11:00–22:00\nсб: 10:00–23:00\nвс: 10:00–21:00",
     "periods": [
@@ -64,11 +55,11 @@
   },
   {
     "resortId": "tuutari-park",
-    "scrapedAt": "2026-12-23T23:39:25Z",
+    "scrapedAt": "2026-12-24T23:20:16Z",
     "sourceUrl": "https://www.2-park.ru/",
     "summary": "Нет данных о режиме парка",
     "periods": [],
-    "status": "failed",
+    "status": "partial",
     "slopesOpen": false,
     "newsPeriods": [
       {
@@ -82,7 +73,7 @@
   },
   {
     "resortId": "krasnoe-ozero",
-    "scrapedAt": "2026-12-24T14:34:03Z",
+    "scrapedAt": "2026-12-24T23:21:06Z",
     "sourceUrl": "https://krasnoeozero.ru/grafik/",
     "summary": "пн: 11:00–19:45\nвт: 14:00–14:00\nср–чт: 11:00–19:45\nпт: 11:00–20:45\nсб: 11:00–20:00\nвс: 11:00–18:00",
     "periods": [
@@ -268,7 +259,7 @@
   },
   {
     "resortId": "zolotaya-dolina",
-    "scrapedAt": "2026-12-24T14:33:27Z",
+    "scrapedAt": "2026-12-24T23:20:28Z",
     "sourceUrl": "https://zoldol.ru/vremya-raboty",
     "summary": "пн–чт: 12:00–21:00\nпт: 12:00–22:00\nсб: 9:00–22:00\nвс: 9:00–21:00",
     "periods": [
@@ -298,7 +289,7 @@
   },
   {
     "resortId": "snezhny",
-    "scrapedAt": "2026-12-24T14:34:22Z",
+    "scrapedAt": "2026-12-24T23:21:24Z",
     "sourceUrl": "https://snegny.ru/",
     "summary": "пн–вт: 12:00–21:00\nср: 12:00–22:00\nчт: 12:00–21:00\nпт: 10:00–22:00\nсб: 9:00–23:00\nвс: 9:00–21:00",
     "periods": [
@@ -347,7 +338,7 @@
   },
   {
     "resortId": "severny-sklon",
-    "scrapedAt": "2026-12-24T14:35:36Z",
+    "scrapedAt": "2026-12-24T23:22:39Z",
     "sourceUrl": "https://severnysklon.ru/",
     "summary": "пн–пт (бар): 11:00–21:00\nсб–вс: 10:00–22:00",
     "periods": [
@@ -372,7 +363,7 @@
   },
   {
     "resortId": "puhtolova-gora",
-    "scrapedAt": "2026-12-24T14:33:42Z",
+    "scrapedAt": "2026-12-24T23:20:43Z",
     "sourceUrl": "https://puhgora.ru/o-kurorte/chasy-raboty",
     "summary": "ср–чт: 15:00–21:00\nпт: 15:00–22:00\nсб: 10:00–22:00",
     "periods": [
@@ -397,7 +388,7 @@
   },
   {
     "resortId": "yukki",
-    "scrapedAt": "2026-12-24T14:33:56Z",
+    "scrapedAt": "2026-12-24T23:20:58Z",
     "sourceUrl": "https://stc.lenobl.ru/ru/obekty-gau-lo-stc/sk-yukki/",
     "summary": "ежедневно: 10:00–21:00",
     "periods": [
@@ -412,7 +403,7 @@
   },
   {
     "resortId": "lazurnye-ozera",
-    "scrapedAt": "2026-12-24T14:33:34Z",
+    "scrapedAt": "2026-12-24T23:20:34Z",
     "sourceUrl": "https://lazoorsnow.ru/",
     "summary": "пн: выходной\nвт–пт: 11:00–22:00\nсб–вс: 10:00–22:00",
     "periods": [
@@ -437,7 +428,7 @@
   },
   {
     "resortId": "drop-park",
-    "scrapedAt": "2026-12-24T14:34:31Z",
+    "scrapedAt": "2026-12-24T23:21:33Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "summary": "пн–пт: 11:00–21:30\nсб–вс и праздники: 10:00–20:30",
     "periods": [
@@ -476,7 +467,7 @@
   },
   {
     "resortId": "putilovo-park",
-    "scrapedAt": "2026-12-24T14:35:50Z",
+    "scrapedAt": "2026-12-24T23:22:52Z",
     "sourceUrl": "https://t.me/SPORTPARKPUTILOVO/50",
     "summary": "по сеансам: 16:00–22:00",
     "periods": [
@@ -563,7 +554,7 @@
   },
   {
     "resortId": "krestovsky",
-    "scrapedAt": "2026-12-24T14:35:51Z",
+    "scrapedAt": "2026-12-24T23:22:54Z",
     "sourceUrl": "https://jib.style/",
     "summary": "Сезон: 9 февраля — 25 марта · сейчас закрыто",
     "periods": [
