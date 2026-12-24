@@ -17,7 +17,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "24.12",
+        "open": "9:00",
+        "close": "22:30"
+      }
+    ],
+    "newsSummary": "24.12: 9:00–22:30",
+    "newsSourceUrl": "https://t.me/OhtaPark/10962"
   },
   {
     "resortId": "igora",
@@ -140,7 +149,16 @@
     "sourceUrl": "https://krasnoeozero.ru/grafik/",
     "summary": "Нет данных о режиме склонов",
     "periods": [],
-    "status": "partial"
+    "status": "partial",
+    "newsPeriods": [
+      {
+        "days": "24.12",
+        "open": "11:00",
+        "close": "19:45"
+      }
+    ],
+    "newsSummary": "24.12: 11:00–19:45",
+    "newsSourceUrl": "https://t.me/redlakeclub/1961"
   },
   {
     "resortId": "progression-spot",
