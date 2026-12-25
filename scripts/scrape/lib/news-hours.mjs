@@ -12,7 +12,7 @@ import {
   isNewsHoursRedundantWithPrimary,
   normalizeCardTime,
 } from './card-hours-format.mjs'
-import { cleanText, hoursSnapshot, nowIso } from './parse.mjs'
+import { cleanText, hoursSnapshot } from './parse.mjs'
 
 /** @deprecated No longer written into hours.json or shown in UI. */
 export const NEWS_HOURS_CARD_NOTE = 'из новости'
@@ -565,7 +565,8 @@ export function applyNewsHoursToSnapshot(prev, newsPack, resortId) {
 
   const snap = hoursSnapshot({
     resortId,
-    scrapedAt: primaryScrapedAt || nowIso(),
+    scrapedAt: primaryScrapedAt,
+    lastAttemptAt: prev?.lastAttemptAt,
     sourceUrl: primarySourceUrl,
     summary: primarySummary,
     periods: primaryPeriods,

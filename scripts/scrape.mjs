@@ -387,10 +387,11 @@ async function main() {
       )
     }
 
-    if (result.hours) {
+    if (result.hours || result.error) {
       hoursById.set(
         id,
-        mergeSnapshot(hoursById.get(id), result.hours, id, (rid) => blankHours(rid, resorts)),
+        mergeSnapshot(hoursById.get(id), result.hours ?? { status: 'failed', note: result.error },
+          id, (rid) => blankHours(rid, resorts)),
       )
     }
 
@@ -446,7 +447,7 @@ async function main() {
   const success = results.filter(
     (r) => (r.prices && r.prices !== 'failed') || (r.hours && r.hours !== 'failed'),
   )
-  const failed = results.filter((r) => r.error || r.prices === 'failed')
+  const failed = results.filter((r) => r.error || r.prices === 'failed' || r.hours === 'failed')
 
   // When --only=…, merge into previous meta.resortsScraped so a partial refresh
   // does not pretend the other resorts were not scraped.
@@ -460,8 +461,9 @@ async function main() {
   const scrapedSuccess = resortsScraped.filter(
     (r) => (r.prices && r.prices !== 'failed') || (r.hours && r.hours !== 'failed'),
   )
-  const scrapedFailed = resortsScraped.filter((r) => r.error || r.prices === 'failed')
+  const scrapedFailed = resortsScraped.filter((r) => r.error || r.prices === 'failed' || r.hours === 'failed')
   const meta = {
+    ...prevMeta,
     updatedAt: nowIso(),
     source: 'scrape-wave1+wave2+wave3',
     note: `Волны 1–3: ${scrapedSuccess.map((r) => r.id).join(', ') || 'нет успешных'}; failed: ${

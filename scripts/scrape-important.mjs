@@ -584,7 +584,9 @@ async function main() {
       : ''
   const meta = {
     ...prevMeta,
-    importantScrapedAt: scrapedAt,
+    importantLastAttemptAt: scrapedAt,
+    ...(okCount ? { importantScrapedAt: scrapedAt } : {}),
+    importantResults: results.map(({ resortId, ok, error }) => ({ id: resortId, ok, error })),
     importantNote: `Важное: ok ${okCount}, fail ${failCount}`,
     // Keep daily scrape source if present; annotate important refresh.
     source: prevMeta.source?.startsWith('scrape')
