@@ -10,8 +10,10 @@
 
 ## Локальный запуск
 
+Используйте Node.js 22.18+ в ветке 22 или Node.js 24. Скрипты импортируют общие модули TypeScript из `shared/` напрямую.
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -92,7 +94,7 @@ npm run scrape
 npm run scrape -- --dry-run                 # без записи файлов
 npm run scrape -- --only=tuutari-park,snezhny
 npm run scrape -- --wave=3                  # только P3
-npm run test:scrape                         # unit-тесты парсеров / fail-soft
+npm run test:scrape                         # все тесты Node.js
 SCRAPE_DELAY_MS=2000 npm run scrape         # пауза между хостами
 IGORA_HTML_DIR=data/snapshots/igora npm run scrape -- --only=igora   # offline snapshot (opt-in)
 ```
@@ -127,7 +129,7 @@ npm run data:refresh
 
 `.github/workflows/daily-data-refresh.yml`:
 
-- **cron** `0 7 * * *` и `0 19 * * *` (07:00 / 19:00 UTC = 10:00 / 22:00 Europe/Moscow) + ручной `workflow_dispatch`
+- **cron** `30 7 * * *` и `30 19 * * *` (07:30 / 19:30 UTC = 10:30 / 22:30 Europe/Moscow) + ручной `workflow_dispatch`
 - ставит poppler + tesseract, `npm ci`, Playwright Chromium, `npm run scrape` (волны 1–3)
 - коммитит `public/data` (+ seed-фиксы), если есть diff
 - Igora: live Playwright only in Actions (no `IGORA_HTML_DIR` / `IGORA_ALLOW_SNAPSHOT`; scraper also refuses snapshots when `CI`/`GITHUB_ACTIONS` is set). Offline HTML remains local opt-in.
@@ -139,11 +141,37 @@ npm run data:refresh
 - **cron** `0 * * * *` (каждый час в :00 UTC ≈ каждый час в :00 Europe/Moscow) + `workflow_dispatch`
 - лёгкий HTTP-only scrape (`npm run scrape:important`) — без Playwright/OCR; только news/important
 - пересобирает `public/data/card-tags.json` правилами (`npm run scrape:card-tags`) — без сети и без LLM
-- обновляет `public/data/important.json` (+ метка в `meta.json`); push на `main` запускает Deploy to GitHub Pages
+- обновляет `public/data/important.json` (+ метка в `meta.json`)
 - **fail-soft**: сбой одного курорта сохраняет прошлые пункты по нему; job не валится из‑за частичных ошибок
 - на карточках «Важного» — `publishedAt` (дата новости/графика/страницы с источника); время scrape только в «Снимок» (`meta.importantScrapedAt`)
 
 ---
+
+## Контроль данных и публикация
+
+Оба задания сбора работают с последней версией `main` в общей очереди `refresh-public-data`. Перед коммитом команда `node scripts/check-data.mjs --refresh daily` или `--refresh hourly` проверяет снимок, сравнивает его с HEAD и записывает в `meta.json` историю сбоев и версии файлов. При ошибке валидации коммит не создаётся. В сводке GitHub Actions видны результаты по курортам и исчезнувшие тарифы. Два сбоя подряд или сокращение объёма данных как минимум вдвое вызывают предупреждение. Изменения объёма служат косвенным признаком изменения структуры источника.
+
+Завершение успешного сбора запускает Deploy to GitHub Pages через `workflow_run`. Обычный push в `main` и ручной запуск также публикуют последнюю версию `main`. После подготовки данных из seed команда `node scripts/check-data.mjs --versions` проверяет результат и пересчитывает версии для публикации. После деплоя workflow сверяет SHA-256 опубликованного `meta.json` со сборкой.
+
+Видимая вкладка проверяет метаданные каждые 15 минут и при возвращении пользователя. Повторно запрашиваются изменившиеся и ранее недоступные файлы. Справочные страницы работают независимо от каталога.
+
+Возраст отсчитывается от последнего успешного сбора (`scrapedAt`). Время последней попытки хранится отдельно в `lastAttemptAt`.
+
+| Данные | Требуют уточнения | Возможно устарели |
+|---|---|---|
+| Часы работы | 24 часа | 72 часа |
+| Цены | 7 дней | 30 дней |
+| Статус склонов из расписания | 24 часа | Через 36 часов сигнал исключается |
+
+Для новостей и бейджей действуют собственные правила истечения.
+
+## Проверки
+
+- `npm run test:unit` проверяет отдельные функции.
+- `npm run test:integration` проверяет взаимодействие модулей и разбор локальных примеров.
+- `npm run test:quality` проверяет текущий снимок. Воспроизводимые примеры храните в `scripts/scrape/test/fixtures/`.
+- `node scripts/check-data.mjs` проверяет JSON без записи.
+- После `npm run build` запустите `node scripts/check-pages.mjs` и `node scripts/smoke-pages.mjs`. Для браузерных тестов установите Chromium через `npx playwright install chromium` или задайте `CHROMIUM_PATH`. Тесты блокируют внешние запросы.
 
 ## Структура страниц
 

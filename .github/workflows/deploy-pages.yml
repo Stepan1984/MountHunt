@@ -3,6 +3,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: ['Daily data refresh', 'Important refresh (hourly)']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -14,15 +18,21 @@ permissions:
 # still leave a github-pages artifact, and a later re-run then uploads a second
 # one → deploy-pages fails with "Multiple artifacts named github-pages".
 concurrency:
-  group: pages
+  # A failed refresh must not evict a queued successful deployment.
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && github.run_id || 'pages' }}
   cancel-in-progress: false
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    outputs:
+      meta_hash: ${{ steps.verify.outputs.meta_hash }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -36,11 +46,20 @@ jobs:
       - name: Refresh published data from seed
         run: node scripts/refresh-seed.mjs
 
+      - name: Validate final data and update file versions
+        run: node scripts/check-data.mjs --versions
+
       - name: Build
         run: npm run build
         env:
           # Custom domain mounthunt.ru → site root (not /MountHunt/)
           VITE_BASE: /
+
+      - name: Verify generated pages and record published metadata
+        id: verify
+        run: |
+          node scripts/check-pages.mjs
+          echo "meta_hash=$(sha256sum dist/data/meta.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
 
       # Unique per attempt: artifacts belong to the run, not the attempt, so a
       # re-run would otherwise leave two artifacts both named github-pages.
@@ -107,3 +126,20 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Verify metadata on Pages
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED: ${{ needs.build.outputs.meta_hash }}
+        run: |
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error --location --max-time 10 \
+              "${SITE%/}/data/meta.json?build=$EXPECTED&attempt=$attempt" -o /tmp/live-meta.json &&
+              echo "$EXPECTED  /tmp/live-meta.json" | sha256sum --check --status; then
+              echo 'Published metadata matches the build.'
+              exit 0
+            fi
+            sleep 10
+          done
+          echo '::error::Published meta.json differs from deployed artifact or is unavailable'
+          exit 1
