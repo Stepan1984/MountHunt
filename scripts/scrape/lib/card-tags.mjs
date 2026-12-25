@@ -812,6 +812,13 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
     if (candidate.tag.id === 'restriction.partial') {
       const prevId = prev.tag.sourceItemIds?.[0] || ''
       const nextId = candidate.tag.sourceItemIds?.[0] || ''
+      // A current guest notice explicitly lists the open Okhta trails.
+      // Do not attribute that list to a holiday promotion in a social feed.
+      if (nextId === 'okhta-slopes-partial' && candidate.facStatus?.slopes && candidate.sourceTs >= prev.sourceTs) {
+        newest.set(candidate.tag.id, candidate)
+        continue
+      }
+      if (prevId === 'okhta-slopes-partial' && prev.facStatus?.slopes && prev.sourceTs >= candidate.sourceTs) continue
       const prevChannel = /-(?:tg|vk)-\d/.test(prevId)
       const nextChannel = /-(?:tg|vk)-\d/.test(nextId)
       const prevEvergreen = /(?:lifts|slopes)-partial$/.test(prevId)

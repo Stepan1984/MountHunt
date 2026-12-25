@@ -1415,3 +1415,63 @@ it('Золотая Долина: список подъёмников из вид
   assert.equal(tag.facilities.slopes.training, 'open')
   assert.deepEqual(build('2', doc.facilities).facilities[resortId].lifts, { 'tow-2': 'open' })
 })
+
+it('Igora weekly inventory supersedes old slopes and a craft workshop is not a restriction', () => {
+  const resortId = 'igora'
+  const weekly = {
+    id: 'igora-tg-5159', resortId, publishedAt: '2026-12-21T08:46:51Z',
+    sourceUrl: 'https://t.me/igora_kurort/5159',
+    title: 'Режим работы курорта «Игора» с 21 по 27 декабря',
+    body: 'СКЛОНЫ И ПОДЪЁМНИКИ Инструкторский склон, склон № 2 и склон № 4 Пн-Пт: 11:00-22:00 Склон № 5 Пн-Пт: 11:00-22:00 4-кресельный подъемник Пн: 15:00-22:00 Бугель-швабра Пн-Чт: 11:00-21:00',
+  }
+  const workshop = {
+    id: 'igora-tg-5167', resortId, publishedAt: '2026-12-22T14:01:58Z',
+    title: 'Творческие каникулы на курорте «Игора»',
+    body: 'Новогодние сувениры своими руками. С 3 по 9 января мастер-класс для детей.',
+  }
+  const old = { id: 'old', resortId, title: 'Открыты склоны №3 и №4', publishedAt: '2026-12-20T08:00:00Z' }
+  const previousFacilities = { igora: { slopes: { 'slope-3': 'open' }, lifts: { 'tow-platter': 'open' } } }
+  const now = new Date('2026-12-25T10:00:00Z')
+  const [tag] = buildResortTags(resortId, [workshop, weekly, old], now, { previousFacilities })
+  assert.equal(tag.detail, 'работают только склон №2, склон №4, склон №5 и инструкторский')
+  assert.equal(tag.facilities.lifts['tow-platter'], undefined)
+  assert.deepEqual(classifyItem(workshop, resortId), [])
+  assert.deepEqual(tag.sourceItemIds, [weekly.id])
+  assert.equal(tag.sourceUrl, weekly.sourceUrl)
+  assert.equal(tag.eventDate, undefined)
+  const update = { ...old, id: 'extra', publishedAt: '2026-12-23T10:00:00Z' }
+  assert.equal(buildResortTags(resortId, [update, weekly], now)[0].facilities.slopes['slope-3'], 'open')
+})
+
+it('Okhta guest notice replaces stale trails and wins over unrelated lodging posts, without using FAQ', async () => {
+  const { detectOkhtaImportant } = await import('../lib/important.mjs')
+  const resortId = 'okhta-park'
+  const sourceUrl = 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/'
+  const now = new Date('2026-12-25T14:00:00Z')
+  const faq = '<div class="faq">Сегодня открыты 4, 6 и 7 склоны</div>'
+  const guest = `<div class="service_widget_push">
+    <p class="service_widget_push_caption">Уважаемые гости,</p>
+    <p class="service_widget_push_description">Сегодня открыты 1, 2, 3 и 5 склоны</p>
+  </div>`
+  const read = html => detectOkhtaImportant(html, sourceUrl, { scrapedAt: now.toISOString() })
+  assert.ok(!read(faq).some(i => i.id === 'okhta-slopes-partial'))
+  const notice = read(faq + guest).find(i => i.id === 'okhta-slopes-partial')
+  assert.ok(notice)
+  assert.doesNotMatch(notice.body, /,\./)
+  const promo = {
+    id: 'okhta-tg-10984', resortId, publishedAt: '2026-12-25T11:04:17Z',
+    title: 'На Новый год в коттеджах', severity: 'info',
+    body: 'Куда отправиться сначала — на каток, горнолыжный склон или в тёплый бассейн. На площади 74 м² с комфортом разместятся до 6 человек.',
+  }
+  for (const items of [[promo, notice], [notice, promo]]) {
+    const [tag] = buildResortTags(resortId, items, now, {
+      previousFacilities: { [resortId]: { slopes: { 'trail-2': 'open', 'trail-7': 'open' } } },
+    })
+    assert.deepEqual(tag.sourceItemIds, ['okhta-slopes-partial'])
+    assert.equal(tag.sourceUrl, sourceUrl)
+    assert.deepEqual(tag.facilities?.slopes, {
+      'trail-1': 'open', 'trail-2': 'open', 'trail-3': 'open', 'trail-5': 'open',
+    })
+    assert.match(tag.detail, /1.*2.*3.*5/)
+  }
+})

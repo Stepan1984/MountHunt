@@ -6,6 +6,7 @@
  * Cards show publishedAt (news / schedule / page date from the source).
  * Scrape time lives on meta.importantScrapedAt (freshness), not on cards.
  */
+import { okhtaOpenTrailIds } from './facility-status.mjs'
 import { dedupeImportantNewsItems } from './news-dedupe.mjs'
 import { cleanText, httpDateToIso, loadHtml, nowIso, ruDateLabelToIso } from './parse.mjs'
 import {
@@ -703,6 +704,7 @@ export function okhtaPartialSlopesMatch(text) {
   const t = cleanText(text)
   if (!t) return false
   return (
+    okhtaOpenTrailIds(t).length > 0 ||
     /будут\s+работать\s+первый(?:\s+и\s+второй)?\s+склон/i.test(t) ||
     /работа(?:ет|ют)\s+первый(?:\s+и\s+второй)?\s+склон/i.test(t) ||
     /первый\s+и\s+второй\s+склон/i.test(t) ||
@@ -721,7 +723,7 @@ export function okhtaPartialSlopesMatch(text) {
 function detectOkhtaSlopesPartial(trailsHtml, sourceUrl, opts = {}) {
   const notice = extractOkhtaTrailsGuestNotice(trailsHtml)
   if (!notice || !okhtaPartialSlopesMatch(notice.description)) return null
-  const body = [notice.caption, notice.description].filter(Boolean).join('. ')
+  const body = [notice.caption.replace(/[,.]$/, ''), notice.description].filter(Boolean).join('. ')
   return importantItem({
     id: 'okhta-slopes-partial',
     resortId: 'okhta-park',

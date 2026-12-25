@@ -320,6 +320,15 @@ function statusFromCue(cue, text, entityRe) {
   return 'unknown'
 }
 
+// «Сегодня открыты 1, 2, 3 и 5 склоны» in the trails service widget.
+export function okhtaOpenTrailIds(text) {
+  const match = String(text || '').match(/(?:^|[.!?]\s*|частичная работа склонов\s+)сегодня\s+открыт[ыа]?\s+((?:№\s*)?\d+(?:\s*(?:,|и)\s*(?:№\s*)?\d+)*)\s+склон(?:ы|а)?(?:[.!]|$)/i)
+  if (!match) return []
+  const ids = match[1].match(/\d+/g).map(n => 'trail-' + n)
+  const { slopes } = getResortFacilities('okhta-park')
+  return ids.every(id => slopes.some(row => row.id === id)) ? ids : []
+}
+
 /**
  * @param {string} resortId
  * @param {string} text
@@ -410,6 +419,10 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
     ) {
       lifts['chair-4'] = 'open'
     }
+  }
+
+  if (resortId === 'okhta-park') {
+    for (const id of okhtaOpenTrailIds(t)) slopes[id] = 'open'
   }
 
   // Okhta news: «будут работать первый и второй склоны» → trail-1/trail-2 open.
@@ -579,6 +592,10 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
       { updatedAt: item.publishedAt || item.updatedAt || null },
     )
     if (!snap) continue
+    if (item.id === 'okhta-slopes-partial' && okhtaOpenTrailIds(item.body).length) {
+      slopeState = {}
+      replaceSlopes = true
+    }
     // Igora publishes the full weekly slope inventory under this heading.
     // Replace previously reported facilities, then apply any newer updates.
     if (resortId === 'igora' && /режим работы курорта/i.test(item.title) &&
