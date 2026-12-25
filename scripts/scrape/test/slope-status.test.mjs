@@ -20,6 +20,7 @@ import {
   hasPresaleSignal,
   resolveSlopeOpenCollision,
 } from '../lib/slope-status.mjs'
+import { detectLazurnyeImportantFromPages } from '../lib/important.mjs'
 import { hoursSnapshot } from '../lib/parse.mjs'
 import { detectPutilovoSlopeStatus } from '../resorts/putilovo-park.mjs'
 
@@ -171,10 +172,23 @@ describe('slope-status detectors', () => {
     )
   })
 
-  it('Lazurnye opens only via fresh important; home alpine alone stays closed', () => {
+  it('Lazurnye reads the current season ribbon independently of Telegram and archive text', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-25T10:00:00Z') })
+    const home = '<div class="ribbon_holder"><p>Сезон 2026-2027 открыт! Уточняйте расписание.</p></div>'
+    const detect = (homeHtml) => detectLazurnyeImportantFromPages({ homeHtml }, 'https://lazoorsnow.ru/')
+    assert.equal(detectLazurnyeSlopeStatus(home, []).slopesOpen, true)
+    assert.deepEqual(detect(home + '<footer>Сезон 2024 закрыт</footer>').map(i => i.id), ['lazurnye-season-open'])
+    assert.deepEqual(detect(home.replace('ribbon_holder', 'archive')), [])
+    assert.deepEqual(detect(home.replace('2026-2027', '2025-2026')), [])
+    assert.deepEqual(detect(home.replace('открыт!', 'закрыт!')).map(i => i.id), ['lazurnye-season-closed'])
+    t.mock.timers.setTime(Date.parse('2027-01-03T10:00:00Z'))
+    assert.equal(detectLazurnyeSlopeStatus(home, []).slopesOpen, true)
+  })
+
+  it('Lazurnye ignores archive phrases without a season signal', () => {
     const home =
       '<html><body><p>Горнолыжный сезон открыт! Старый футер 2023</p></body></html>'
-    assert.equal(detectLazurnyeSlopeStatus(home, []).slopesOpen, false)
+    assert.equal(detectLazurnyeSlopeStatus(home, []).slopesOpen, undefined)
     assert.equal(
       detectLazurnyeSlopeStatus(home, [{ id: 'lazurnye-season-open' }]).slopesOpen,
       true,
@@ -222,7 +236,7 @@ describe('slope-status detectors', () => {
     // Stale Wayback snapshot must not invent open when live site is unreachable.
     assert.equal(
       detectPutilovoSlopeStatus(archiveOpen, '', { siteIsArchive: true }).slopesOpen,
-      false,
+      undefined,
     )
     // Same copy from a live (non-archive) fetch may still open.
     assert.equal(

@@ -114,11 +114,8 @@ export function detectPutilovoSlopeStatus(siteHtml, tgHtml, opts = {}) {
       note: 'Снежный сезон закрыт',
     }
   }
-  // Booking landing with open-day copy but no off-season → still not alpine-open certainty.
-  if (/открыт(?:ые|ые\s+дни)|входной\s+билет/i.test(siteText) && /сноупарк/i.test(siteText)) {
-    return { slopesOpen: false, note: null }
-  }
-  return { slopesOpen: false, note: null }
+  // No seasonal signal. A technical stop today is not an off-season notice.
+  return { slopesOpen: undefined, note: null }
 }
 
 /**

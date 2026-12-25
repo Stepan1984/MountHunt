@@ -15,7 +15,7 @@
  * slopesOpen false and surface them in hours.summary when detected.
  */
 import { cleanText, loadHtml } from './parse.mjs'
-import { isFreshPublishedAt, okhtaSeasonOpenMatch, zoldolSeasonOpenMatch } from './important.mjs'
+import { detectLazurnyeImportant, isFreshPublishedAt, okhtaSeasonOpenMatch, zoldolSeasonOpenMatch } from './important.mjs'
 
 /** Managed important ids that mean slopes/park are open (fresh sources). */
 export const SLOPE_OPEN_IMPORTANT_IDS = Object.freeze([
@@ -376,24 +376,27 @@ export function detectZoldolSlopeStatus(htmlOrPages, importantItems = []) {
 }
 
 /**
- * Lazurnye: trust fresh important ids; home page only for closed banner.
+ * Lazurnye: trust fresh important ids and the dated home ribbon.
  * Do not invent open from home alpine phrases (stale footer / old news).
  * @param {string} homeHtml
  * @param {object[]} [importantItems]
  */
 export function detectLazurnyeSlopeStatus(homeHtml, importantItems = []) {
-  if (hasFreshImportantOpen(importantItems, 'lazurnye-season-open')) {
+  const signals = importantItems.some(i => i?.id === 'lazurnye-season-open' || i?.id === 'lazurnye-season-closed')
+    ? importantItems
+    : detectLazurnyeImportant(homeHtml || '', 'https://lazoorsnow.ru/')
+  if (hasFreshImportantOpen(signals, 'lazurnye-season-open')) {
     return { slopesOpen: true }
   }
-  if (importantItems.some((i) => i?.id === 'lazurnye-season-closed')) {
+  if (signals.some((i) => i?.id === 'lazurnye-season-closed')) {
     return { slopesOpen: false }
   }
   const text = cleanText(loadHtml(homeHtml || '<body></body>')('body').text())
   if (alpineSlopesClosedMatch(text) || /Сезон\s*20\d{2}\s*закрыт/i.test(text)) {
     return { slopesOpen: false }
   }
-  // No fresh open id and no closed banner → fail-soft closed (never invent open).
-  return { slopesOpen: false }
+  // No evidence of a seasonal closure.
+  return { slopesOpen: undefined }
 }
 
 /**

@@ -116,3 +116,14 @@ it('hourly sync clears an inferred closure from the same Putilovo session source
   assert.equal(refresh([{ ...session, sourceUrl: 'https://t.me/SPORTPARKPUTILOVO/49' }]).slopesOpen, false)
   assert.equal(refresh([session, { resortId, id: 'putilovo-off-season' }]).slopesOpen, false)
 })
+
+it('a Putilovo technical stop today cannot imply off-season without session history', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-25T14:00:00Z') })
+  const { detectPutilovoSlopeStatus } = await import('../resorts/putilovo-park.mjs')
+  const html = `<div class="tgme_widget_message" data-post="SPORTPARKPUTILOVO/60">
+    <div class="tgme_widget_message_text">По техническим причинам сегодня не можем запустить канат!СНОУПАРК сегодня НЕ РАБОТАЕТ</div>
+    <time datetime="2026-12-25T10:30:13Z"></time></div>`
+  const items = detectPutilovoTelegramImportant(html, 'https://t.me/s/SPORTPARKPUTILOVO')
+  assert.deepEqual(items.map(i => [i.id, i.severity]), [['putilovo-tg-60', 'warn']])
+  assert.equal(detectPutilovoSlopeStatus('', html).slopesOpen, undefined)
+})
