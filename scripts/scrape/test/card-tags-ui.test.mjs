@@ -868,3 +868,15 @@ it('LAZOORKA opens on the first announced day, not the day of publication', () =
   assert.equal(resolveSlopesStatus(signals('2026-12-19T10:00:00Z')), 'Работает')
   assert.equal(parseOpeningDayYmd({ ...opening, title: 'Готовимся к открытию сезона' }), null)
 })
+
+it('only affirmative resort announcements open the season in a skiing context', () => {
+  const opening = {
+    title: 'Курорт открывает сезон!',
+    body: '19 декабря встречаемся на склоне.',
+    publishedAt: '2026-12-18T10:21:08Z',
+  }
+  assert.equal(parseOpeningDayYmd(opening), '2026-12-19')
+  assert.equal(parseOpeningDayYmd({ ...opening, title: 'Курорт пока не открывает сезон!' }), null)
+  assert.equal(parseOpeningDayYmd({ ...opening, title: 'Кафе открывает сезон!', body: 'Терраса с 19 декабря' }), null)
+  assert.equal(parseOpeningDayYmd({ ...opening, title: 'Курорт открывает сезонные продажи' }), null)
+})
