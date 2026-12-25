@@ -63,13 +63,13 @@
     "slopesOpen": false,
     "newsPeriods": [
       {
-        "days": "пн–пт",
-        "open": "12:00",
-        "close": "21:00"
+        "days": "сб–вс",
+        "open": "10:00",
+        "close": "19:00"
       }
     ],
-    "newsSummary": "пн–пт: 12:00–21:00",
-    "newsSourceUrl": "https://t.me/tuutaripark/886"
+    "newsSummary": "сб–вс: 10:00–19:00",
+    "newsSourceUrl": "https://t.me/tuutaripark/900"
   },
   {
     "resortId": "krasnoe-ozero",
