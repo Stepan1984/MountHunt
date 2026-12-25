@@ -540,7 +540,8 @@ export function classifyItem(item, resortId) {
   let restricted = WEATHER_RE.test(t) || PARTIAL_RE.test(t)
   if (!closedUntilSeason && LIFT_CLOSED_RE.test(t)) restricted = true
   if (!CONTEST_RE.test(t) && !PAST_RE.test(t)) {
-    if (FESTIVAL_RE.test(t) || HOLIDAY_RE.test(t)) restricted = true
+    const workshop = /мастер[- ]класс/.test(t) && !SKI_CONTEXT_RE.test(t)
+    if (FESTIVAL_RE.test(t) || (HOLIDAY_RE.test(t) && !workshop)) restricted = true
     else if (COMPETITION_RE.test(t) && SKI_CONTEXT_RE.test(t)) restricted = true
   }
   // Catalog flags: open subset / mixed open+closed → partial.
@@ -839,7 +840,10 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
       const status = mergeFacilityStatusWithPrevious(
         resortId,
         pack?.status ?? null,
-        pack?.replaceLifts ? { slopes: prevBlock?.slopes } : prevBlock,
+        {
+          slopes: pack?.replaceSlopes ? undefined : prevBlock?.slopes,
+          lifts: pack?.replaceLifts ? undefined : prevBlock?.lifts,
+        },
       )
       const catalog = getResortFacilities(resortId)
       if (status && isPartialFacilityStatus(status, catalog)) {

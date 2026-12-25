@@ -550,6 +550,7 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
  *   sourceUrl?: string,
  *   newestTs: number,
  *   replaceLifts?: boolean,
+ *   replaceSlopes?: boolean,
  * } | null}
  */
 export function mergeFacilityStatusFromImportantItems(resortId, items) {
@@ -562,7 +563,8 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
   /** @type {Record<string, { st: FacilityStatus, ts: number, itemId?: string, sourceUrl?: string }>} */
   let liftState = {}
   let replaceLifts = false
-  const slopeState = {}
+  let slopeState = {}
+  let replaceSlopes = false
 
   const sorted = [...relevant].sort(
     (a, b) =>
@@ -577,6 +579,18 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
       { updatedAt: item.publishedAt || item.updatedAt || null },
     )
     if (!snap) continue
+    // Igora publishes the full weekly slope inventory under this heading.
+    // Replace previously reported facilities, then apply any newer updates.
+    if (resortId === 'igora' && /режим работы курорта/i.test(item.title) &&
+        /склоны и подъ[её]мники/i.test(item.body) &&
+        /пн\s*[-–—]\s*пт/i.test(item.body) && Object.values(snap.slopes ?? {}).includes('open')) {
+      slopeState = {}
+      replaceSlopes = true
+      if (Object.values(snap.lifts ?? {}).includes('open')) {
+        liftState = {}
+        replaceLifts = true
+      }
+    }
     // A numeric list from the official widget supersedes older lift reports
     // and previousFacilities. A single lift mentioned in news does not.
     if (item.id === 'zoldol-slopes-partial' && Object.values(snap.lifts ?? {}).includes('open')) {
@@ -622,6 +636,7 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
     status,
     sourceItemIds: [...new Set(sourceItemIds)],
     ...(replaceLifts ? { replaceLifts } : {}),
+    ...(replaceSlopes ? { replaceSlopes } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
     newestTs,
   }
