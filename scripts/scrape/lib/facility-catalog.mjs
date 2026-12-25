@@ -11,32 +11,12 @@
  * Source of truth: FACILITY_CATALOG below (repo code, not hourly scrape JSON).
  */
 
-/** @typedef {{ id: string, label: string }} FacilityEntity */
+export { FACILITY_STATUS_VALUES } from '../../../shared/facility-status.ts'
 
-/**
- * @typedef {{
- *   resortId: string,
- *   lifts: FacilityEntity[],
- *   slopes: FacilityEntity[],
- * }} ResortFacilityCatalog
- */
-
-/** Closed vocabulary for scrape facility flags. */
-export const FACILITY_STATUS_VALUES = Object.freeze(['open', 'closed', 'unknown'])
-
-/** @typedef {'open' | 'closed' | 'unknown'} FacilityStatus */
-
-/**
- * Optional runtime layer shape (filled by facility-status / card-tags).
- * Keys are facility entity ids from the static catalog.
- *
- * @typedef {{
- *   resortId: string,
- *   lifts?: Record<string, FacilityStatus>,
- *   slopes?: Record<string, FacilityStatus>,
- *   updatedAt?: string | null,
- * }} ResortFacilityStatus
- */
+/** @typedef {import('../../../shared/facility-status.ts').FacilityEntity} FacilityEntity */
+/** @typedef {import('../../../shared/facility-status.ts').ResortFacilityCatalog} ResortFacilityCatalog */
+/** @typedef {import('../../../shared/facility-status.ts').FacilityStatus} FacilityStatus */
+/** @typedef {import('../../../shared/facility-status.ts').ResortFacilityStatus} ResortFacilityStatus */
 
 const ID_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
 

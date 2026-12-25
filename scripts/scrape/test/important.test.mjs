@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
+import { freezeNewsClock } from './fixture-clock.mjs'
 import { fileURLToPath } from 'node:url'
 import {
   detectDropParkImportant,
@@ -59,6 +60,8 @@ const zoldolHoursScheduleFixture = join(
 )
 
 describe('important detectors', () => {
+  beforeEach(freezeNewsClock)
+
   it('detects Zoldol closed slopes from hours copy', () => {
     const html = '<html><body><p>Горнолыжные склоны закрыты на летний период</p></body></html>'
     const items = detectZoldolImportant(html, 'https://zoldol.ru/vremya-raboty')
@@ -812,6 +815,8 @@ describe('important workflow wiring', () => {
 })
 
 describe('catalog source detectors', () => {
+  beforeEach(freezeNewsClock)
+
   it('detects Tuutari season prep from dated news', () => {
     const html =
       '<html><body><p>20.11.2026 Набор в детские группы</p><p>18.11.2026 Сезон 2026-2027 Ждем первых морозов и в бой !</p><p>15.11.2026 Горнолыжная школа</p></body></html>'
@@ -1038,6 +1043,8 @@ describe('catalog source detectors', () => {
 })
 
 describe('Krasnoe Telegram (@redlakeclub)', () => {
+  beforeEach(freezeNewsClock)
+
   it('parses posts from t.me/s HTML fixture', () => {
     const html = readFileSync(krasnoeTgFixture, 'utf8')
     const posts = parseTelegramChannelHtml(html)
@@ -1215,6 +1222,8 @@ describe('Krasnoe Telegram (@redlakeclub)', () => {
 })
 
 describe('Спортпарк Путилово (@SPORTPARKPUTILOVO)', () => {
+  beforeEach(freezeNewsClock)
+
   it('parses session hours from TG-style copy', () => {
     const pack = parsePutilovoHoursFromText(
       'Всех желающих ждем завтра 11.03.2026 с 12:00-19:00 с быстрым канатом',

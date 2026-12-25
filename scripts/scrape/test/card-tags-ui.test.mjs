@@ -845,7 +845,7 @@ describe('opening day: free-text post → Работает once opened (MSK)', (
 
   it('ResortPage wires resortOpeningDayNote near hours (not a card-tags badge)', () => {
     const pageSrc = readFileSync(join(root, 'src/pages/ResortPage.tsx'), 'utf8')
-    const dataSrc = readFileSync(join(root, 'src/lib/data.ts'), 'utf8')
+    const dataSrc = readFileSync(join(root, 'src/lib/slopes.ts'), 'utf8')
     const cardSrc = readFileSync(join(root, 'src/components/ResortCard.tsx'), 'utf8')
     assert.match(pageSrc, /resortOpeningDayNote/)
     assert.match(dataSrc, /resortOpeningDayNote/)

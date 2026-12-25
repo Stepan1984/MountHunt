@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
+import { freezeNewsClock } from './fixture-clock.mjs'
 import { fileURLToPath } from 'node:url'
 import { buildResortTags, classifyItem } from '../lib/card-tags.mjs'
 import {
@@ -25,9 +26,11 @@ const siteFixture = join(root, '../../../data/snapshots/krestovsky/jib-style.htm
 const tgFixture = join(root, 'fixtures/spotkrestovskiy-tg.html')
 
 describe('Крестовский (jib.style)', () => {
+  beforeEach(freezeNewsClock)
+
   it('UI name «Джиб Спот Крестовский» is not a brushes / Jib Palace resort', () => {
     const resorts = JSON.parse(
-      readFileSync(join(root, '../../../public/data/resorts.json'), 'utf8'),
+      readFileSync(join(root, '../../../data/seed/resorts.json'), 'utf8'),
     )
     const k = resorts.find((r) => r.id === 'krestovsky')
     assert.ok(k)

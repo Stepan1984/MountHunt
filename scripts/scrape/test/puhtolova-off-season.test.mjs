@@ -4,11 +4,14 @@
  * Без season.* в card-tags.
  */
 import assert from 'node:assert/strict'
-import { describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
+import { freezeNewsClock } from './fixture-clock.mjs'
 import { buildResortTags, classifyItem } from '../lib/card-tags.mjs'
 import { detectPuhtolovaImportant, MANAGED_IMPORTANT_IDS } from '../lib/important.mjs'
 
 describe('Puhtolova off-season (MH-431)', () => {
+  beforeEach(freezeNewsClock)
+
   it('MANAGED_IMPORTANT_IDS includes sticky off-season', () => {
     assert.deepEqual(MANAGED_IMPORTANT_IDS['puhtolova-gora'], [
       'puhtolova-off-season',

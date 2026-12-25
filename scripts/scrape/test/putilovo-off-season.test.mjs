@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
+import { freezeNewsClock } from './fixture-clock.mjs'
 import { fileURLToPath } from 'node:url'
 import { buildResortTags, classifyItem } from '../lib/card-tags.mjs'
 import {
@@ -25,6 +26,8 @@ const CLOSED_POST =
   'Грустно сообщать об этом ,но увидимся в следующем сезоне — вы лучшие. Растопили весь парк.'
 
 describe('Putilovo off-season (MH-430)', () => {
+  beforeEach(freezeNewsClock)
+
   it('matches season finished / see you next season', () => {
     assert.equal(putilovoOffSeasonMatch(CLOSED_POST), true)
     assert.equal(

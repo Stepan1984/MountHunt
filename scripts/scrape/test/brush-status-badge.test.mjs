@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
 describe('brush status badges', () => {
-  const dataSrc = readFileSync(join(root, 'src/lib/data.ts'), 'utf8')
+  const dataSrc = readFileSync(join(root, 'src/lib/slopes.ts'), 'utf8')
   const cardSrc = readFileSync(join(root, 'src/components/ResortCard.tsx'), 'utf8')
   const pageSrc = readFileSync(join(root, 'src/pages/ResortPage.tsx'), 'utf8')
   const typesSrc = readFileSync(join(root, 'src/types.ts'), 'utf8')

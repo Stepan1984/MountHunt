@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
 import { sortResortsForCards } from '../lib/resort-card-sort.mjs'
+import { sortResortsForCards as sortInBrowser } from '../../../src/lib/resort-card-sort.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -30,8 +31,6 @@ describe('resort-card-sort latitude', () => {
     const home = readFileSync(join(root, 'src/pages/HomePage.tsx'), 'utf8')
     assert.match(home, /sortResortsForCards/)
     assert.match(home, /from ['"]\.\.\/lib\/resort-card-sort['"]/)
-    const sortSrc = readFileSync(join(root, 'src/lib/resort-card-sort.ts'), 'utf8')
-    assert.match(sortSrc, /lat/)
-    assert.match(sortSrc, /lb - la/)
+    assert.equal(sortInBrowser, sortResortsForCards)
   })
 })

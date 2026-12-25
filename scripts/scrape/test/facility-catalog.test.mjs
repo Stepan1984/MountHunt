@@ -3,6 +3,7 @@
  * No UI wiring; runtime status is a separate type layer.
  */
 import assert from 'node:assert/strict'
+import { FACILITY_STATUS_VALUES as browserStatuses } from '../../../src/lib/facility-catalog.ts'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -342,6 +343,7 @@ describe('facility-catalog intentionally empty', () => {
 
 describe('facility-catalog runtime status vocabulary', () => {
   it('exposes closed status vocabulary for scrapers', () => {
+    assert.equal(browserStatuses, FACILITY_STATUS_VALUES)
     assert.deepEqual([...FACILITY_STATUS_VALUES].sort(), ['closed', 'open', 'unknown'].sort())
   })
 })

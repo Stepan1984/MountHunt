@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
+import { freezeNewsClock } from './fixture-clock.mjs'
 import { fileURLToPath } from 'node:url'
 import {
   detectChannelNewsFromVk,
@@ -30,6 +31,8 @@ const communityFixture = join(root, 'fixtures/progression-spot-vk.html')
 const wall200Fixture = join(root, 'fixtures/progression-spot-vk-wall-200.html')
 
 describe('Progression Spot open (MH-422)', () => {
+  beforeEach(freezeNewsClock)
+
   const communityHtml = readFileSync(communityFixture, 'utf8')
   const wall200Html = readFileSync(wall200Fixture, 'utf8')
 
