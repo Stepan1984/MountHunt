@@ -21,6 +21,9 @@ export function HomePage({ data }: { data: SiteData }) {
         <div className="explore__map" id="map">
           <ResortMap resorts={data.resorts} embedded />
         </div>
+        {data.unavailable.has('hours') && (
+          <p className="muted" role="status">Обновление расписаний временно недоступно.</p>
+        )}
         <div className="resort-grid" id="resorts">
           {active.map((resort) => (
             <ResortCard

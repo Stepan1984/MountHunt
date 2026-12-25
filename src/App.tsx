@@ -1,4 +1,6 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import type { ComponentType } from 'react'
+import type { SiteData } from './types'
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { ScrollToHash } from './components/ScrollToHash'
@@ -17,41 +19,52 @@ const routerBasename = (() => {
   return base.replace(/\/$/, '')
 })()
 
-export default function App() {
+function CatalogPage({ page: Page }: { page: ComponentType<{ data: SiteData }> }) {
   const state = useSiteData()
-  const ready = state.status === 'ready'
+  return (
+    <>
+      <ScrollToHash ready={state.status === 'ready'} />
+      {state.status === 'ready' ? (
+        <Page data={state.data} />
+      ) : (
+        <section className="section page-narrow">
+          {state.status === 'error' && <h1>Не удалось загрузить данные</h1>}
+          <p>{state.status === 'loading' ? 'Загружаем курорты…' : state.message}</p>
+        </section>
+      )}
+    </>
+  )
+}
 
+export default function App() {
   return (
     <BrowserRouter basename={routerBasename}>
-      <ScrollToHash ready={ready} />
       <div className="app-shell">
         <Header />
         <main>
-          {state.status === 'loading' && (
-            <section className="section page-narrow">
-              <p>Загружаем курорты…</p>
-            </section>
-          )}
-          {state.status === 'error' && (
-            <section className="section page-narrow">
-              <h1>Не удалось загрузить данные</h1>
-              <p>{state.message}</p>
-            </section>
-          )}
-          {ready && (
-            <Routes>
-              <Route path="/" element={<HomePage data={state.data} />} />
-              <Route path="/news" element={<NewsPage data={state.data} />} />
-              <Route path="/resort/:id" element={<ResortPage data={state.data} />} />
+          <Routes>
+            <Route path="/" element={<CatalogPage page={HomePage} />} />
+            <Route path="/news" element={<CatalogPage page={NewsPage} />} />
+            <Route path="/resort/:id" element={<CatalogPage page={ResortPage} />} />
+            <Route element={<StaticPage />}>
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contacts" element={<ContactsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          )}
+            </Route>
+          </Routes>
         </main>
         <Footer />
       </div>
     </BrowserRouter>
+  )
+}
+
+function StaticPage() {
+  return (
+    <>
+      <ScrollToHash ready />
+      <Outlet />
+    </>
   )
 }

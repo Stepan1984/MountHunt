@@ -1,7 +1,4 @@
-import {
-  facilityHoursPillLabel,
-  type FacilityHoursCard,
-} from '../lib/data'
+import { facilityHoursPillLabel, type FacilityHoursCard } from '../lib/hours'
 
 type Props = {
   cards: FacilityHoursCard[]
