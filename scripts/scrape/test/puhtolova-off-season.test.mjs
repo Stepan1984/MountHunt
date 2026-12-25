@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs'
+import { resolveActiveCardStatus } from '../../../src/lib/card-tags.ts'
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 import { freezeNewsClock } from './fixture-clock.mjs'
 import { buildResortTags } from '../lib/card-tags.mjs'
 import { detectPuhtolovaImportant, mergeImportantFailSoft, mergeImportantFromDailyScrape } from '../lib/important.mjs'
-import { PUHT_HOURS_URL, PUHT_NEWS_URL, reconcilePuhtolova } from '../resorts/puhtolova-gora.mjs'
+import { PUHT_HOURS_URL, PUHT_NEWS_URL, reconcilePuhtolova, scrapePuhtolovaGora } from '../resorts/puhtolova-gora.mjs'
 
 const resortId = 'puhtolova-gora'
 const now = '2026-12-03T10:00:00Z'
@@ -96,4 +98,59 @@ test('Puhtolova: VK area notice cannot imply a specific numbered trail', () => {
   assert.match(tag.detail, /основной склон/i)
   assert.doesNotMatch(tag.detail, /трасса 1/i)
   assert.equal(tag.facilities, undefined)
+})
+
+// Winter section of https://puhgora.ru/o-kurorte/chasy-raboty, 2026–27.
+const official = readFileSync(new URL('fixtures/puhtolova-working.html', import.meta.url), 'utf8')
+
+for (const mode of ['daily', 'hourly']) {
+  test('Puhtolova official table → ' + mode + ' → status and partial details', async t => {
+    const previous = [old, vk]
+    let merged
+    if (mode === 'daily') {
+      t.mock.method(globalThis, 'setTimeout', fn => fn())
+      t.mock.method(globalThis, 'fetch', async url => new Response(url === PUHT_HOURS_URL ? official : '<body/>'))
+      const result = await scrapePuhtolovaGora()
+      assert.equal(result.error, undefined)
+      assert.equal(result.hours.slopesOpen, true)
+      assert.equal(result.hours.periods.length, 5)
+      merged = mergeImportantFromDailyScrape(previous, result.important, [{ id: resortId }])
+    } else {
+      const items = detectPuhtolovaImportant('', PUHT_NEWS_URL, { hoursHtml: official })
+      merged = mergeImportantFailSoft(previous, [{ resortId, ok: true, items, clearPrefixes: false }])
+    }
+    const next = reconcilePuhtolova(merged, hours)
+    const status = resolveActiveCardStatus({ resortId, important: next.important, hours: next.hours[0] })
+    assert.equal(status.label, 'Работает')
+    const [tag] = buildResortTags(resortId, next.important)
+    assert.equal(tag.id, 'restriction.partial')
+    assert.match(tag.detail, /основной склон.*оба подъёмника работают/i)
+    assert.match(tag.detail, /западный склон — не работает/i)
+    assert.match(tag.detail, /учебный склон — не работает/i)
+    assert.match(tag.detail, /снежный парк — не работает/i)
+    assert.doesNotMatch(tag.detail, /каток|ватруш|снегоход/i)
+  })
+}
+
+test('Puhtolova official table: temporary stop beats retained VK and is not off-season', () => {
+  const hoursHtml = official.replaceAll('>Работает<', '>Не работает<')
+  const items = detectPuhtolovaImportant('', PUHT_NEWS_URL, { hoursHtml })
+  const next = reconcilePuhtolova([...items, vk], hours)
+  assert.equal(next.hours[0].slopesOpen, false)
+  const status = resolveActiveCardStatus({ resortId, important: next.important, hours: next.hours[0] })
+  assert.equal(status.label, 'Склоны закрыты')
+  assert.deepEqual(buildResortTags(resortId, next.important), [])
+})
+
+test('Puhtolova: one main lift stops, snow park is independent of west lift', () => {
+  const hoursHtml = official.replace('>Работает<', '>Не работает<')
+    .replace(/(Snow park[^]*?)>Не работает</, '$1>Работает<')
+  const [notice] = detectPuhtolovaImportant('', PUHT_NEWS_URL, { hoursHtml })
+  assert.match(notice.body, /основной склон — работает один из двух подъёмников/i)
+  assert.match(notice.body, /западный склон — не работает/i)
+  assert.match(notice.body, /снежный парк — работает/i)
+})
+
+test('Puhtolova: snow park alone does not establish alpine status', () => {
+  assert.deepEqual(detect('<tr><td>Западный склон<br/>Snow park</td><td>Работает</td></tr>'), [])
 })

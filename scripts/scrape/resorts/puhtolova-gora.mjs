@@ -323,8 +323,12 @@ export async function scrapePuhtolovaGora() {
 
     const $h = loadHtml(hoursHtml)
     const periods = []
-    $h('table').each((ti, table) => {
+    // The summer section also contains the administration's weekly schedule.
+    const winter = $h('.text-page__part.win table')
+    const tables = winter.length ? winter : $h('table')
+    tables.each((ti, table) => {
       const rows = tableRows($h, $h(table))
+      if (periods.length) return false
       // Schedule table usually has day names
       const looksLikeSchedule = rows.some((r) => /пн|вт|ср|чт|пт|сб|вс|будн|выходн/i.test(r.join(' ')))
       if (!looksLikeSchedule) return
@@ -342,8 +346,7 @@ export async function scrapePuhtolovaGora() {
       }
     })
 
-    // Prefer winter schedule rows (ср/чт/пт, сб/вс, пн/вт)
-    const trimmed = (periods.length > 6 ? periods.slice(0, 3) : periods).map((p) => ({
+    const trimmed = periods.map((p) => ({
       ...p,
       // «пн., вт.» → «пн, вт» (keep commas, drop abbr dots)
       days: stripWeekdayAbbrDots(p.days),

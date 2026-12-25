@@ -2,7 +2,10 @@ import { cleanText, loadHtml } from './parse.mjs'
 
 export const PUHT_HOURS_URL = 'https://puhgora.ru/o-kurorte/chasy-raboty'
 
+const park = 'снежный парк'
 const areas = [
+  // The park row also says «Западный склон», but has its own status.
+  [park, /снежный парк|snow park/],
   ['основной склон', /(?:основн|центральн)[а-я]*\s+склон|склон[а-я]*\s+(?:основн|центральн)/],
   ['западный склон', /западн[а-я]*\s+склон|склон[а-я]*\s+западн/],
   ['учебный склон', /учебн[а-я]*\s+склон|склон[а-я]*\s+учебн/],
@@ -15,6 +18,7 @@ export function parsePuhtolovaWorking(html) {
   const $ = loadHtml(html)
   const open = new Set()
   const closed = new Set()
+  const mainLifts = new Set()
   $('table').each((_, table) => {
     let group
     let remaining = 0
@@ -32,18 +36,30 @@ export function parsePuhtolovaWorking(html) {
       if (!name || /ватруш|тюбинг|каток|прокат|касс|кафе/.test(label)) return
       for (const cell of texts) {
         if (/^(?:не\s+работа(?:ет|ют)|закрыт[аы]?)[.!]?$/.test(cell)) closed.add(name)
-        if (/^(?:работа(?:ет|ют)|открыт[аы]?)[.!]?$/.test(cell)) open.add(name)
+        if (/^(?:работа(?:ет|ют)|открыт[аы]?)[.!]?$/.test(cell)) {
+          open.add(name)
+          if (name === 'основной склон') {
+            const lift = label.match(/([12])(?:ый|ой) подъемник|подъемник №\s*([12])/)
+            if (lift) mainLifts.add(lift[1] || lift[2])
+          }
+        }
       }
     })
   })
-  if (!open.size) {
-    return closed.has('все склоны') || closed.size === 3
+  if (![...open].some(name => name !== park)) {
+    const allClosed = closed.has('все склоны') ||
+      ['основной склон', 'западный склон', 'учебный склон'].every(name => closed.has(name))
+    return allClosed
       ? { open: false, body: 'Склоны закрыты. Следите за режимом работы на сайте курорта.' }
       : null
   }
-  const lines = [...open].map(name => closed.has(name)
-    ? `${name} — часть подъёмников работает`
-    : `${name} — работает`)
+  const lines = [...open].map(name => {
+    if (name === 'основной склон') {
+      if (mainLifts.size === 2) return name + ' — оба подъёмника работают'
+      if (mainLifts.size === 1 && closed.has(name)) return name + ' — работает один из двух подъёмников'
+    }
+    return closed.has(name) ? name + ' — часть подъёмников работает' : name + ' — работает'
+  })
   for (const name of closed) {
     if (!open.has(name)) lines.push(`${name} — не работает`)
   }
