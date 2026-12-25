@@ -80,6 +80,9 @@ jobs:
           # SCRAPE_HTML_DIR — scraper also refuses snapshots when CI/GITHUB_ACTIONS is set.
           IGORA_TIMEOUT_MS: '120000'
 
+      - name: Rebuild card tags from daily slope updates
+        run: npm run scrape:card-tags
+
       - name: Check data and report changes
         run: node scripts/check-data.mjs --refresh daily
 
