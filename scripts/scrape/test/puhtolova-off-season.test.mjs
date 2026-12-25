@@ -89,3 +89,11 @@ test('Puhtolova: current table replaces old VK/facility restrictions without gue
   const updated = mergeStickyPartialsFromPreviousDocument(doc, previous, important)
   assert.deepEqual(updated.resorts[resortId] ?? [], [])
 })
+
+test('Puhtolova: VK area notice cannot imply a specific numbered trail', () => {
+  const [tag] = buildResortTags(resortId, [vk])
+  assert.equal(tag.id, 'restriction.partial')
+  assert.match(tag.detail, /основной склон/i)
+  assert.doesNotMatch(tag.detail, /трасса 1/i)
+  assert.equal(tag.facilities, undefined)
+})

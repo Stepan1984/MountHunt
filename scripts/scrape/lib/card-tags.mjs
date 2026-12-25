@@ -672,11 +672,13 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
   if (!resortId || !Array.isArray(items)) return []
   const nowMs = now.getTime()
   const relevant = filterRelevantImportantItems(resortId, items)
-  // The live table reports areas, not numbered trails. Its current rows
-  // supersede past slope/lift warnings, but not independent dated events.
-  const table = resortId === 'puhtolova-gora'
-    ? relevant.find(item => item.sourceUrl === PUHT_HOURS_URL)
-    : null
+  // Both the live table and VK report areas, not numbered trails.
+  // Keep independent dated events even when the lift status changes.
+  const areaReport = resortId === 'puhtolova-gora' && (
+    relevant.find(item => item.sourceUrl === PUHT_HOURS_URL) ||
+    relevant.find(item => item.id?.startsWith('puhtolova-vk-') &&
+      /работа(?:ет|ют):? основной склон.{0,100}остальные склоны откроются/i.test(itemText(item)))
+  )
 
   // A dated opening post clears earlier «closed / warning» signals.
   let openedAt = 0
@@ -717,15 +719,15 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
     for (const id of ids) {
       const meta = CARD_TAG_CATALOG[id]
       const dated = Boolean(meta.eventDated && eventYmd)
-      if (table && !dated && item !== table && sourceTs <= Date.parse(table.publishedAt)) continue
+      if (areaReport && !dated && item !== areaReport && sourceTs <= Date.parse(areaReport.publishedAt)) continue
       const facStatus =
-        id === 'restriction.partial' && item !== table ? facilityStatusForItem(resortId, item) : null
+        id === 'restriction.partial' && item !== areaReport ? facilityStatusForItem(resortId, item) : null
       const facPartial =
         Boolean(facStatus) &&
         isPartialFacilityStatus(facStatus, getResortFacilities(resortId))
       const sticky =
         id === 'restriction.partial' &&
-        (isStickySlopeRestriction(text, eventYmd) || (facPartial && !dated))
+        (isStickySlopeRestriction(text, eventYmd) || ((facPartial || item === areaReport) && !dated))
       // Sticky still needs publishedAt (AGENTS: undated warnings are skipped;
       // only dated restriction.partial may emit without a publication day).
       if (sticky && !publishedYmd) continue
@@ -758,10 +760,13 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
               item.publishedAt || item.updatedAt,
             )
           : null
-      const detail =
-        id === 'restriction.partial'
-          ? (item === table ? item.body : pickPartialDetail(textDetail, facDetail, eventYmd, now))
-          : null
+      let detail = null
+      if (id === 'restriction.partial') {
+        detail = pickPartialDetail(textDetail, facDetail, eventYmd, now)
+        if (item === areaReport) {
+          detail = item.sourceUrl === PUHT_HOURS_URL ? item.body : 'Работает основной склон. Остальные склоны пока не открыты.'
+        }
+      }
 
       /** @type {Record<string, unknown>} */
       const facilitiesPayload = {}
@@ -823,7 +828,7 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
   // «Закрыто до сезона» is the dominant state — it drops the partial warning.
   if (tags.some((tag) => tag.id === 'closure.until_season')) {
     tags = tags.filter((tag) => tag.id === 'closure.until_season')
-  } else if (!table && hasFacilityCatalog(resortId)) {
+  } else if (!areaReport && hasFacilityCatalog(resortId)) {
     const hadNewsPartial = tags.some((t) => t.id === 'restriction.partial')
     const prevBlock = opts.previousFacilities?.[resortId]
     const publishedRelevant = relevant.filter((item) => mskYmdFromIso(item.publishedAt))
