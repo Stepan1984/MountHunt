@@ -493,13 +493,9 @@ const CHECKERS = [
     id: 'progression-spot',
     async run() {
       const src = channelSource('progression-spot')
-      if (!src) return []
+      if (!src) throw new Error('Progression Spot: нет источника VK')
       const ch = await fetchResortChannelNews(src)
-      if (ch.clearPrefixes === false) {
-        // VK soft-fail: keep previous managed open + channel cards.
-        return { items: ch.items, clearPrefixes: false }
-      }
-      return detectProgressionSpotImportant(ch.items, { scrapedAt: nowIso() })
+      return detectProgressionSpotImportant(ch.items, { scrapedAt: nowIso(), vkFetched: ch.vkFetched })
     },
   },
   {

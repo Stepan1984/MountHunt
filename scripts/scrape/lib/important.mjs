@@ -410,7 +410,29 @@ export function detectZoldolImportant(htmlOrPages, sourceUrl, opts = {}) {
  * @param {{ lastModified?: string | null, scrapedAt?: string }} [opts]
  */
 export function detectLazurnyeImportant(homeHtml, sourceUrl, opts = {}) {
-  const text = cleanText(loadHtml(homeHtml)('body').text())
+  const $ = loadHtml(homeHtml)
+  const ribbon = cleanText($('.ribbon_holder').first().text())
+  const open = ribbon.match(/^сезон\s+(20\d{2})\s*[-–—/]\s*(20\d{2})\s+открыт(?:[!.\s]|$)/i)
+  if (open) {
+    // Limit this undated announcement to the winter named in the current ribbon.
+    const observed = opts.scrapedAt || nowIso()
+    const year = Number(open[1])
+    const stamp = Date.parse(observed)
+    if (Number(open[2]) === year + 1 &&
+        stamp >= Date.parse(year + '-07-01T00:00:00+03:00') &&
+        stamp < Date.parse((year + 1) + '-07-01T00:00:00+03:00')) {
+      return [importantItem({
+        id: 'lazurnye-season-open',
+        resortId: 'lazurnye-ozera',
+        title: 'Лазурные озёра: сезон открыт',
+        body: ribbon,
+        severity: 'info',
+        sourceUrl,
+        publishedAt: observed,
+      })]
+    }
+  }
+  const text = cleanText($('body').text())
   const seasonClosed =
     /Сезон\s*20\d{2}\s*закрыт/i.test(text) ||
     /сезон.*закрыт/i.test(text) ||
@@ -613,10 +635,13 @@ function progressionSpotClosedMatch(text) {
 /**
  * Pack Progression Spot channel cards + sticky managed season-open.
  * @param {object[]} channelItems
- * @param {{ scrapedAt?: string }} [opts]
+ * @param {{ scrapedAt?: string, vkFetched?: boolean }} [opts]
  * @returns {{ items: object[], clearPrefixes?: boolean, preserveManagedIds?: string[] }}
  */
 export function detectProgressionSpotImportant(channelItems, opts = {}) {
+  if (opts.vkFetched === false) {
+    return { items: [], clearPrefixes: false, preserveManagedIds: ['progression-season-open'] }
+  }
   const items = Array.isArray(channelItems) ? channelItems.filter(Boolean) : []
   const closed = items.some((i) =>
     progressionSpotClosedMatch(`${i.title || ''} ${i.body || ''}`),
