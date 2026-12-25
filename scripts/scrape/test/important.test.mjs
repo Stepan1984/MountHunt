@@ -927,15 +927,13 @@ describe('catalog source detectors', () => {
     assert.ok(next.find((i) => i.id === 'tuutari-season-open'))
   })
 
-  it('stale Puhtolova season open → sticky off-season, not season-open', () => {
+  it('stale Puhtolova announcement says nothing about the current season', () => {
     const html =
       '<html><body><p>17.12.2025 Открытие сезона 20 декабря!</p><p>08.03.2026 SUPER четверг</p></body></html>'
     const items = detectPuhtolovaImportant(html, 'https://puhgora.ru/o-kurorte/novosti-i-akcii', {
       scrapedAt: '2026-12-06T01:00:00Z',
     })
-    assert.equal(items.length, 1)
-    assert.equal(items[0].id, 'puhtolova-off-season')
-    assert.equal(items[0].publishedAt, '2026-12-06T01:00:00Z')
+    assert.deepEqual(items, [])
   })
 
   it('authored Drop Park open wins over prior-season TG about', () => {

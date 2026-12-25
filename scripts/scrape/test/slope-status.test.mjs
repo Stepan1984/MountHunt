@@ -163,11 +163,10 @@ describe('slope-status detectors', () => {
   })
 
   it('Puhtolova ignores stale news-archive alpine phrases', () => {
-    const stale =
-      '<html><body><p>15.11.2024 Открытие центрального склона. Склоны открыты!</p></body></html>'
-    assert.equal(detectPuhtolovaSlopeStatus([], stale).slopesOpen, false)
+    const stale = { id: 'puhtolova-season-open', publishedAt: '2024-11-15T00:00:00Z' }
+    assert.equal(detectPuhtolovaSlopeStatus([stale]).slopesOpen, undefined)
     assert.equal(
-      detectPuhtolovaSlopeStatus([{ id: 'puhtolova-season-open' }], stale).slopesOpen,
+      detectPuhtolovaSlopeStatus([{ id: 'puhtolova-season-open', publishedAt: new Date().toISOString() }]).slopesOpen,
       true,
     )
   })

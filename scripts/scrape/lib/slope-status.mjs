@@ -15,7 +15,7 @@
  * slopesOpen false and surface them in hours.summary when detected.
  */
 import { cleanText, loadHtml } from './parse.mjs'
-import { okhtaSeasonOpenMatch, zoldolSeasonOpenMatch } from './important.mjs'
+import { isFreshPublishedAt, okhtaSeasonOpenMatch, zoldolSeasonOpenMatch } from './important.mjs'
 
 /** Managed important ids that mean slopes/park are open (fresh sources). */
 export const SLOPE_OPEN_IMPORTANT_IDS = Object.freeze([
@@ -411,16 +411,26 @@ export function detectTuutariSlopeStatus(importantItems = [], _newsHtml = '') {
   return { slopesOpen: false }
 }
 
-/**
- * Puhtolova from fresh important only (same archive risk as Tuutari).
- * @param {object[]} importantItems
- * @param {string} [_newsHtml] unused; kept for call-site compatibility
- */
-export function detectPuhtolovaSlopeStatus(importantItems = [], _newsHtml = '') {
-  if (hasFreshImportantOpen(importantItems, 'puhtolova-season-open')) {
-    return { slopesOpen: true }
+// Only a positive statement can establish the status. Keep the date of the
+// source so that a retained VK post cannot override a newer table reading.
+export function detectPuhtolovaSlopeStatus(importantItems = [], nowMs = Date.now()) {
+  let latest = 0
+  let slopesOpen
+  for (const item of importantItems) {
+    const ts = Date.parse(item.publishedAt)
+    if (!isFreshPublishedAt(item.publishedAt, undefined, nowMs) || ts > nowMs || ts <= latest) continue
+    const text = cleanText(item.title + ' ' + (item.body || ''))
+    const vk = item.id?.startsWith('puhtolova-vk-')
+    if (item.id === 'puhtolova-season-open' || (vk &&
+      /горнолыжный сезон (?:на Пухтолов[а-я]+ Гор[а-я]+ )?(?:уже )?открыт|основной склон (?:работает|открыт)|работа(?:ет|ют):? основной склон/i.test(text))) {
+      slopesOpen = true
+    } else if (['puhtolova-off-season', 'puhtolova-slopes-closed'].includes(item.id)
+      || (vk && /(?:горнолыжный|зимний) сезон закрыт|все склоны закрыты/i.test(text))) {
+      slopesOpen = false
+    } else continue
+    latest = ts
   }
-  return { slopesOpen: false }
+  return { slopesOpen }
 }
 
 /**

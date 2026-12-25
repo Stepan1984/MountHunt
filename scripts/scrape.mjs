@@ -20,7 +20,7 @@ import { mergeSnapshot, nowIso } from './scrape/lib/parse.mjs'
 import { scrapeTuutari } from './scrape/resorts/tuutari-park.mjs'
 import { scrapeZolotayaDolina } from './scrape/resorts/zolotaya-dolina.mjs'
 import { scrapeLazurnyeOzera } from './scrape/resorts/lazurnye-ozera.mjs'
-import { scrapePuhtolovaGora } from './scrape/resorts/puhtolova-gora.mjs'
+import { reconcilePuhtolova, scrapePuhtolovaGora } from './scrape/resorts/puhtolova-gora.mjs'
 import { scrapeYukki } from './scrape/resorts/yukki.mjs'
 import { scrapeKrasnoeOzero } from './scrape/resorts/krasnoe-ozero.mjs'
 import { scrapeSnezhny } from './scrape/resorts/snezhny.mjs'
@@ -440,9 +440,12 @@ async function main() {
     r.booking_url ? blankPrice(r.id, resorts) : pricesById.get(r.id) || blankPrice(r.id, resorts),
   )
   const hoursFromScrape = resorts.map((r) => hoursById.get(r.id) || blankHours(r.id, resorts))
-  const important = mergeImportantFromDailyScrape(prevImportant, importantAdds, results)
+  const merged = mergeImportantFromDailyScrape(prevImportant, importantAdds, results)
+  const { important, hours: primary } = results.some(r => r.id === 'puhtolova-gora' && !r.error)
+    ? reconcilePuhtolova(merged, hoursFromScrape)
+    : { important: merged, hours: hoursFromScrape }
   // News clocks are additive (newsPeriods) — never replace site-scrape periods.
-  const hours = enrichHoursFromImportant(hoursFromScrape, important)
+  const hours = enrichHoursFromImportant(primary, important)
 
   const success = results.filter(
     (r) => (r.prices && r.prices !== 'failed') || (r.hours && r.hours !== 'failed'),
