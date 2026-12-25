@@ -854,3 +854,17 @@ describe('opening day: free-text post → Работает once opened (MSK)', (
     assert.match(pageSrc, /detail-hours-extra/)
   })
 })
+
+it('LAZOORKA opens on the first announced day, not the day of publication', () => {
+  const opening = {
+    resortId: 'lazurnye-ozera',
+    title: 'Лазурные озёра: LAZOORKA ОТКРЫВАЕТ СЕЗОН!',
+    body: 'Уже в эти выходные, 19 и 20 декабря, встречаемся на склоне!',
+    publishedAt: '2026-12-18T10:21:08Z',
+  }
+  assert.equal(parseOpeningDayYmd(opening), '2026-12-19')
+  const signals = (date) => collectSlopeSignals(opening.resortId, { slopesOpen: false }, [opening], new Date(date))
+  assert.deepEqual(signals('2026-12-18T20:59:59Z'), [])
+  assert.equal(resolveSlopesStatus(signals('2026-12-19T10:00:00Z')), 'Работает')
+  assert.equal(parseOpeningDayYmd({ ...opening, title: 'Готовимся к открытию сезона' }), null)
+})

@@ -83,3 +83,36 @@ describe('Putilovo off-season (MH-430)', () => {
     assert.deepEqual(gone, [])
   })
 })
+
+it('Putilovo session supersedes last winter closure without claiming an open slope', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-25T02:00:00Z') })
+  const { detectPutilovoSlopeStatus } = await import('../resorts/putilovo-park.mjs')
+  const post = (id, day, text) => `<div class="tgme_widget_message" data-post="SPORTPARKPUTILOVO/${id}">
+    <div class="tgme_widget_message_text">${text}</div>
+    <time datetime="${day}T16:01:27Z"></time></div>`
+  const session = post(50, '2026-12-22', 'Салют райдеры! Завтра вечерняя сессия с 16:00-22:00 ! Всех ждем на катку')
+  const lastSeason = post(45, '2026-03-20', CLOSED_POST)
+  const nextClosure = post(51, '2026-12-24', CLOSED_POST)
+  for (const [html, closed] of [[session, false], [lastSeason + session, false], [session + nextClosure, true]]) {
+    assert.equal(detectPutilovoSlopeStatus('', html).slopesOpen, closed ? false : undefined)
+    const items = detectPutilovoTelegramImportant(html, 'https://t.me/s/SPORTPARKPUTILOVO')
+    assert.equal(items.some((item) => item.id === 'putilovo-off-season'), closed)
+  }
+})
+
+it('hourly sync clears an inferred closure from the same Putilovo session source', async () => {
+  const { enrichHoursFromImportant } = await import('../lib/news-hours.mjs')
+  const resortId = 'putilovo-park'
+  const sourceUrl = 'https://t.me/SPORTPARKPUTILOVO/50'
+  const hours = { resortId, sourceUrl, slopesOpen: false, summary: 'по сеансам: 16:00–22:00' }
+  const session = {
+    id: 'putilovo-tg-50', resortId, sourceUrl, publishedAt: '2026-12-22T16:01:27Z',
+    title: 'Салют райдеры!', body: 'Завтра вечерняя сессия с 16:00-22:00 ! Всех ждем на катку',
+  }
+  const refresh = (items) => enrichHoursFromImportant([hours], items, {
+    nowMs: Date.parse('2026-12-25T02:00:00Z'),
+  })[0]
+  assert.equal(refresh([session]).slopesOpen, undefined)
+  assert.equal(refresh([{ ...session, sourceUrl: 'https://t.me/SPORTPARKPUTILOVO/49' }]).slopesOpen, false)
+  assert.equal(refresh([session, { resortId, id: 'putilovo-off-season' }]).slopesOpen, false)
+})

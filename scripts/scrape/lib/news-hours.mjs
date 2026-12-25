@@ -6,7 +6,7 @@
  * overlay lives in `newsPeriods` / `newsSummary`; the label is the schedule date
  * («дд.мм» or «дд.мм–дд.мм»), never an opaque «по новости».
  */
-import { isFreshPublishedAt } from './important.mjs'
+import { hasRecentPutilovoSession, isFreshPublishedAt } from './important.mjs'
 import {
   groupHoursPeriods,
   isNewsHoursRedundantWithPrimary,
@@ -741,6 +741,19 @@ export function enrichHoursFromImportant(hoursList, important, opts = {}) {
   }
   for (const [resortId, h] of byId) {
     if (!seen.has(resortId)) out.push(h)
+  }
+  // A session announcement can supply the schedule without proving that
+  // the park is closed for the season. Preserve independent closure signals.
+  const park = out.find((h) => h.resortId === 'putilovo-park')
+  if (park?.slopesOpen === false && park.sourceUrl && Array.isArray(important)) {
+    const news = important.filter((item) => item?.resortId === park.resortId)
+    const source = news.find((item) => item.sourceUrl === park.sourceUrl)
+    if (source && !news.some((item) => item.id === 'putilovo-off-season') &&
+        hasRecentPutilovoSession([{
+          text: `${source.title} ${source.body ?? ''}`, publishedAt: source.publishedAt,
+        }], nowMs)) {
+      delete park.slopesOpen
+    }
   }
   return out
 }

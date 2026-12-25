@@ -10,6 +10,7 @@
 import { fetchUrl, fetchUrlResult, sleep } from '../lib/http.mjs'
 import {
   detectPutilovoTelegramImportant,
+  hasRecentPutilovoSession,
   putilovoOffSeasonMatch,
   putilovoSeasonOpenMatch,
 } from '../lib/important.mjs'
@@ -98,6 +99,9 @@ export function detectPutilovoSlopeStatus(siteHtml, tgHtml, opts = {}) {
     ? ''
     : cleanText(loadHtml(siteHtml || '<body></body>')('body').text())
   const posts = parseTelegramChannelHtml(tgHtml)
+  if (hasRecentPutilovoSession(posts) && !putilovoOffSeasonMatch(siteText)) {
+    return { slopesOpen: undefined, note: null }
+  }
   const tgText = posts.map((p) => p.text).join('\n')
   const combined = [siteText, tgText].filter(Boolean).join('\n')
 
