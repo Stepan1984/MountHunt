@@ -839,7 +839,7 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
       const status = mergeFacilityStatusWithPrevious(
         resortId,
         pack?.status ?? null,
-        prevBlock,
+        pack?.replaceLifts ? { slopes: prevBlock?.slopes } : prevBlock,
       )
       const catalog = getResortFacilities(resortId)
       if (status && isPartialFacilityStatus(status, catalog)) {

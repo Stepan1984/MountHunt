@@ -1395,3 +1395,23 @@ describe('card-tags document', () => {
     assert.equal(lift.expiresAt, endOfMskDay('9999-12-31'))
   })
 })
+
+it('Золотая Долина: список подъёмников из виджета заменяет предыдущие флаги', () => {
+  const resortId = 'zolotaya-dolina'
+  const now = new Date('2026-12-25T10:00:00Z')
+  const build = (list, previousFacilities) => buildCardTagsDocument({
+    resorts, now, previousFacilities,
+    important: [{
+      resortId, id: 'zoldol-slopes-partial', title: 'Золотая Долина: частичная работа склонов',
+      body: `Открыты склоны: 1, 2, учебный. Работают подъёмники: ${list}. Сноуборд парк: закрыт.`,
+      publishedAt: now.toISOString(),
+    }],
+  })
+  const doc = build('1, 2', { [resortId]: { lifts: { 'tow-2': 'open', 'tow-training': 'open' } } })
+  assert.deepEqual(doc.facilities[resortId].lifts, { 'tow-1': 'open', 'tow-2': 'open' })
+  const [tag] = doc.resorts[resortId]
+  assert.match(tag.detail, /подъёмник №1 и подъёмник №2/)
+  assert.doesNotMatch(tag.detail, /учебный подъёмник/)
+  assert.equal(tag.facilities.slopes.training, 'open')
+  assert.deepEqual(build('2', doc.facilities).facilities[resortId].lifts, { 'tow-2': 'open' })
+})

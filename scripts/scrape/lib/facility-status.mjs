@@ -440,13 +440,13 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
         slopes.training = 'open'
       }
     }
-    const liftWidget = t.match(/работают\s+подъ[её]мник[а-я]*\s*[:—-]?\s*(\d+)/)
-    const liftCount = liftWidget ? Number(liftWidget[1]) : 0
-    if (liftCount >= 2 && slopes['slope-2'] === 'open' && slopes.training === 'open') {
-      if (lifts['tow-2'] !== 'closed') lifts['tow-2'] = 'open'
-      if (lifts['tow-training'] !== 'closed') lifts['tow-training'] = 'open'
-    } else if (liftCount === 1 && slopes.training === 'open') {
-      if (lifts['tow-training'] !== 'closed') lifts['tow-training'] = 'open'
+    // The widget lists lift IDs, independent of the list of open slopes.
+    const liftWidget = t.match(/работают подъемники:\s*(\d+(?:\s*,\s*\d+)*)\s*(?:\.|$)/)
+    if (liftWidget) {
+      for (const number of liftWidget[1].split(/\s*,\s*/)) {
+        const id = 'tow-' + number
+        if (catalog.lifts.some(lift => lift.id === id)) lifts[id] = 'open'
+      }
     }
   }
 
@@ -549,6 +549,7 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
  *   sourceItemIds: string[],
  *   sourceUrl?: string,
  *   newestTs: number,
+ *   replaceLifts?: boolean,
  * } | null}
  */
 export function mergeFacilityStatusFromImportantItems(resortId, items) {
@@ -559,7 +560,8 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
   if (!relevant.length) return null
 
   /** @type {Record<string, { st: FacilityStatus, ts: number, itemId?: string, sourceUrl?: string }>} */
-  const liftState = {}
+  let liftState = {}
+  let replaceLifts = false
   const slopeState = {}
 
   const sorted = [...relevant].sort(
@@ -575,6 +577,12 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
       { updatedAt: item.publishedAt || item.updatedAt || null },
     )
     if (!snap) continue
+    // A numeric list from the official widget supersedes older lift reports
+    // and previousFacilities. A single lift mentioned in news does not.
+    if (item.id === 'zoldol-slopes-partial' && Object.values(snap.lifts ?? {}).includes('open')) {
+      liftState = {}
+      replaceLifts = true
+    }
     const ts = Date.parse(item.publishedAt || item.updatedAt || '') || 0
     for (const [id, st] of Object.entries(snap.lifts || {})) {
       if (!st || st === 'unknown') continue
@@ -613,6 +621,7 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
   return {
     status,
     sourceItemIds: [...new Set(sourceItemIds)],
+    ...(replaceLifts ? { replaceLifts } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
     newestTs,
   }

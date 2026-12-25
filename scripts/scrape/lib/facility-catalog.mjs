@@ -163,11 +163,12 @@ export const FACILITY_CATALOG = Object.freeze({
   ),
   'progression-spot': empty(),
   // Source: zoldol.ru/zdmap → dash.zoldol.ru Mapplic map092025 (level «Золотая долина»).
-  // Slopes: labeled sklon1–5 + uchebny. Lifts: tow-5 + tow-training on map; tow-2 from
-  // dash working widget («работают подъёмники: 2» with slopes 2 + учебный).
+  // Slopes: labeled sklon1–5 + uchebny. Lifts: tow-5 + tow-training on map; numbered lifts 1 and 2
+  // from dash working widget («Работают подъёмники: 1, 2»).
   // Site identity is Золотая долина (not snezhny). Amenities / summer parks skipped.
   'zolotaya-dolina': entry(
     [
+      entity('tow-1', 'Подъёмник №1'),
       entity('tow-2', 'Бугельный подъёмник №2'),
       entity('tow-5', 'Бугельный подъёмник (склон 5)'),
       entity('tow-training', 'Бесплатный подъёмник учебного склона'),
