@@ -10,44 +10,20 @@ export function HomePage({ data }: { data: SiteData }) {
   const secondary = sortResortsForCards(data.resorts.filter((r) => r.status !== 'active'))
 
   return (
-    <div className="home-page__compass-anchor">
-      <PageMarginCompass />
-      <Hero />
+    <>
+      <div className="home-page__compass-anchor">
+        <PageMarginCompass />
+        <Hero />
 
-      <section className="section explore" id="explore" aria-labelledby="explore-title">
-        <div className="section__head">
-          <h2 id="explore-title">Действующие курорты</h2>
-        </div>
-        <div className="explore__map" id="map">
-          <ResortMap resorts={data.resorts} embedded />
-        </div>
-        <div className="resort-grid" id="resorts">
-          {active.map((resort) => (
-            <ResortCard
-              key={resort.id}
-              resort={resort}
-              hours={data.hours}
-              important={data.important}
-              cardTags={data.cardTags}
-            />
-          ))}
-        </div>
-      </section>
-
-      {secondary.length > 0 && (
-        <section
-          className="section resorts resorts--secondary"
-          id="secondary"
-          aria-labelledby="secondary-title"
-        >
+        <section className="section explore" id="explore" aria-labelledby="explore-title">
           <div className="section__head">
-            <h2 id="secondary-title">Дикие и закрытые склоны</h2>
+            <h2 id="explore-title">Действующие курорты</h2>
           </div>
-          <div className="secondary-map" id="map-inactive">
-            <ResortMap resorts={data.resorts} variant="inactive" embedded />
+          <div className="explore__map" id="map">
+            <ResortMap resorts={data.resorts} embedded />
           </div>
-          <div className="resort-grid">
-            {secondary.map((resort) => (
+          <div className="resort-grid" id="resorts">
+            {active.map((resort) => (
               <ResortCard
                 key={resort.id}
                 resort={resort}
@@ -58,7 +34,36 @@ export function HomePage({ data }: { data: SiteData }) {
             ))}
           </div>
         </section>
+      </div>
+
+      {secondary.length > 0 && (
+        <div className="home-page__compass-anchor">
+          <PageMarginCompass />
+          <section
+            className="section resorts resorts--secondary"
+            id="secondary"
+            aria-labelledby="secondary-title"
+          >
+            <div className="section__head">
+              <h2 id="secondary-title">Дикие и закрытые склоны</h2>
+            </div>
+            <div className="secondary-map" id="map-inactive">
+              <ResortMap resorts={data.resorts} variant="inactive" embedded />
+            </div>
+            <div className="resort-grid">
+              {secondary.map((resort) => (
+                <ResortCard
+                  key={resort.id}
+                  resort={resort}
+                  hours={data.hours}
+                  important={data.important}
+                  cardTags={data.cardTags}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
       )}
-    </div>
+    </>
   )
 }
