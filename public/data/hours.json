@@ -20,13 +20,13 @@
     "slopesOpen": true,
     "newsPeriods": [
       {
-        "days": "28.12",
-        "open": "9:00",
-        "close": "22:30"
+        "days": "31.12–10.01",
+        "open": "23:00",
+        "close": "1:30"
       }
     ],
-    "newsSummary": "28.12: 9:00–22:30",
-    "newsSourceUrl": "https://t.me/OhtaPark/11020"
+    "newsSummary": "31.12–10.01: 23:00–1:30",
+    "newsSourceUrl": "https://t.me/OhtaPark/11023"
   },
   {
     "resortId": "igora",
@@ -51,7 +51,31 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "30.12",
+        "open": "11:00",
+        "close": "22:00"
+      },
+      {
+        "days": "31.12",
+        "open": "10:00",
+        "close": "20:00"
+      },
+      {
+        "days": "28.12",
+        "open": "15:00",
+        "close": "22:00"
+      },
+      {
+        "days": "29.12",
+        "open": "11:00",
+        "close": "21:00"
+      }
+    ],
+    "newsSummary": "30.12: 11:00–22:00\n31.12: 10:00–20:00\n28.12: 15:00–22:00\n29.12: 11:00–21:00",
+    "newsSourceUrl": "https://t.me/igora_kurort/5179"
   },
   {
     "resortId": "tuutari-park",
@@ -376,7 +400,7 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": false
+    "slopesOpen": true
   },
   {
     "resortId": "yukki",
