@@ -4,8 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import { FACILITY_STATUS_VALUES as browserStatuses } from '../../../src/lib/facility-catalog.ts'
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -350,21 +349,13 @@ describe('facility-catalog runtime status vocabulary', () => {
 
 describe('facility-catalog not wired into UI', () => {
   it('src/pages and src/components do not import facility-catalog', () => {
-    let out = ''
-    try {
-      out = execFileSync(
-        'rg',
-        ['-l', 'facility-catalog', 'src/pages', 'src/components'],
-        { cwd: root, encoding: 'utf8' },
-      ).trim()
-    } catch (err) {
-      // rg exit 1 = no matches
-      if (err && typeof err === 'object' && 'status' in err && err.status === 1) {
-        out = ''
-      } else {
-        throw err
+    for (const dir of ['src/pages', 'src/components']) {
+      const entries = readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
+      for (const entry of entries) {
+        if (!entry.isFile()) continue
+        const path = join(entry.parentPath, entry.name)
+        assert.doesNotMatch(readFileSync(path, 'utf8'), /facility-catalog/, path)
       }
     }
-    assert.equal(out, '', `UI imports facility-catalog:\n${out}`)
   })
 })
