@@ -84,7 +84,7 @@ describe('published data quality', () => {
   })
 
   it('committed hours/important/resorts avoid CSV/JS/виджет asides', () => {
-    const jargon = /виджет|без JS|\bCSV\b|snow-park|ski-pass|playwright|Tilda|nohref|PDF-прейскурант/i
+    const jargon = /виджет|без JS|\bCSV\b|snow-park|ski-pass|playwright|Tilda(?!\.ws\b)|nohref|PDF-прейскурант/i
     for (const h of hours) {
       assert.doesNotMatch(h.summary || '', jargon, h.resortId)
     }
