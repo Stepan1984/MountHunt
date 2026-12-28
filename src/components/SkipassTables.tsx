@@ -1,4 +1,4 @@
-import { publicPriceNote } from '../lib/data'
+import { publicPriceNote } from '../lib/prices'
 import type { PriceItem, SkipassGroup } from '../types'
 import { DataTable } from './DataTable'
 

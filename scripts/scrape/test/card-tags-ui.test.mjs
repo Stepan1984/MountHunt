@@ -845,7 +845,7 @@ describe('opening day: free-text post → Работает once opened (MSK)', (
 
   it('ResortPage wires resortOpeningDayNote near hours (not a card-tags badge)', () => {
     const pageSrc = readFileSync(join(root, 'src/pages/ResortPage.tsx'), 'utf8')
-    const dataSrc = readFileSync(join(root, 'src/lib/data.ts'), 'utf8')
+    const dataSrc = readFileSync(join(root, 'src/lib/slopes.ts'), 'utf8')
     const cardSrc = readFileSync(join(root, 'src/components/ResortCard.tsx'), 'utf8')
     assert.match(pageSrc, /resortOpeningDayNote/)
     assert.match(dataSrc, /resortOpeningDayNote/)
@@ -853,4 +853,30 @@ describe('opening day: free-text post → Работает once opened (MSK)', (
     assert.doesNotMatch(cardSrc, /resortOpeningDayNote|openingDayLabel/)
     assert.match(pageSrc, /detail-hours-extra/)
   })
+})
+
+it('LAZOORKA opens on the first announced day, not the day of publication', () => {
+  const opening = {
+    resortId: 'lazurnye-ozera',
+    title: 'Лазурные озёра: LAZOORKA ОТКРЫВАЕТ СЕЗОН!',
+    body: 'Уже в эти выходные, 19 и 20 декабря, встречаемся на склоне!',
+    publishedAt: '2026-12-18T10:21:08Z',
+  }
+  assert.equal(parseOpeningDayYmd(opening), '2026-12-19')
+  const signals = (date) => collectSlopeSignals(opening.resortId, { slopesOpen: false }, [opening], new Date(date))
+  assert.deepEqual(signals('2026-12-18T20:59:59Z'), [])
+  assert.equal(resolveSlopesStatus(signals('2026-12-19T10:00:00Z')), 'Работает')
+  assert.equal(parseOpeningDayYmd({ ...opening, title: 'Готовимся к открытию сезона' }), null)
+})
+
+it('only affirmative resort announcements open the season in a skiing context', () => {
+  const opening = {
+    title: 'Курорт открывает сезон!',
+    body: '19 декабря встречаемся на склоне.',
+    publishedAt: '2026-12-18T10:21:08Z',
+  }
+  assert.equal(parseOpeningDayYmd(opening), '2026-12-19')
+  assert.equal(parseOpeningDayYmd({ ...opening, title: 'Курорт пока не открывает сезон!' }), null)
+  assert.equal(parseOpeningDayYmd({ ...opening, title: 'Кафе открывает сезон!', body: 'Терраса с 19 декабря' }), null)
+  assert.equal(parseOpeningDayYmd({ ...opening, title: 'Курорт открывает сезонные продажи' }), null)
 })

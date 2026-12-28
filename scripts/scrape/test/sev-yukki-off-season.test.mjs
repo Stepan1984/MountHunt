@@ -236,7 +236,7 @@ describe('Yukki off-season (MH-433)', () => {
     assert.deepEqual(classifyItem(channelItems[0], 'yukki'), ['restriction.partial'])
   })
 
-  it('holds sticky until_season when wall has no closing post and no open news', () => {
+  it('does not invent a closure from unrelated posts or an empty wall', () => {
     const scrapedAt = '2026-12-06T01:00:00Z'
     const offtopicOnly = `<!DOCTYPE html><html><body>
 <div data-post-id="-137912979_1498"></div>
@@ -247,11 +247,8 @@ describe('Yukki off-season (MH-433)', () => {
       scrapedAt,
       channelItems: [],
     })
-    const off = items.find((i) => i.id === 'yukki-off-season')
-    assert.ok(off, 'prefs: hold until opening news even when closing post aged off')
-    assert.equal(off.publishedAt, scrapedAt)
-    assert.equal(off.sourceUrl, 'https://vk.com/skyukki')
-    assert.deepEqual(classifyItem(off, 'yukki'), ['closure.until_season'])
+    assert.deepEqual(items, [])
+    assert.deepEqual(detectYukkiVkImportant('', 'https://vk.com/skyukki'), [])
   })
 })
 

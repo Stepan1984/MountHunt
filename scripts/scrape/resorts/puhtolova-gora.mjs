@@ -14,13 +14,13 @@ import {
   priceSnapshot,
   tableRows,
 } from '../lib/parse.mjs'
+import { PUHT_HOURS_URL } from '../lib/puhtolova-working.mjs'
 import { detectPuhtolovaSlopeStatus } from '../lib/slope-status.mjs'
 
 const PRICES_URL = 'https://puhgora.ru/uslugi/ceny-na-podyomniki'
-const HOURS_URL = 'https://puhgora.ru/o-kurorte/chasy-raboty'
 const WEBCAM_URL = 'https://puhgora.ru/web-camera'
 export const PUHT_NEWS_URL = 'https://puhgora.ru/o-kurorte/novosti-i-akcii'
-const NEWS_URL = PUHT_NEWS_URL
+export { PUHT_HOURS_URL }
 
 const WEEKDAY = 'Будние дни'
 const WEEKEND = 'Выходные и праздничные дни'
@@ -308,11 +308,11 @@ export async function scrapePuhtolovaGora() {
   try {
     const pricesHtml = await fetchUrl(PRICES_URL)
     await sleep()
-    const hoursHtml = await fetchUrl(HOURS_URL)
+    const hoursHtml = await fetchUrl(PUHT_HOURS_URL)
     await sleep()
     let newsHtml = ''
     try {
-      newsHtml = await fetchUrl(NEWS_URL)
+      newsHtml = await fetchUrl(PUHT_NEWS_URL)
     } catch {
       newsHtml = ''
     }
@@ -323,8 +323,12 @@ export async function scrapePuhtolovaGora() {
 
     const $h = loadHtml(hoursHtml)
     const periods = []
-    $h('table').each((ti, table) => {
+    // The summer section also contains the administration's weekly schedule.
+    const winter = $h('.text-page__part.win table')
+    const tables = winter.length ? winter : $h('table')
+    tables.each((ti, table) => {
       const rows = tableRows($h, $h(table))
+      if (periods.length) return false
       // Schedule table usually has day names
       const looksLikeSchedule = rows.some((r) => /пн|вт|ср|чт|пт|сб|вс|будн|выходн/i.test(r.join(' ')))
       if (!looksLikeSchedule) return
@@ -342,8 +346,7 @@ export async function scrapePuhtolovaGora() {
       }
     })
 
-    // Prefer winter schedule rows (ср/чт/пт, сб/вс, пн/вт)
-    const trimmed = (periods.length > 6 ? periods.slice(0, 3) : periods).map((p) => ({
+    const trimmed = periods.map((p) => ({
       ...p,
       // «пн., вт.» → «пн, вт» (keep commas, drop abbr dots)
       days: stripWeekdayAbbrDots(p.days),
@@ -352,10 +355,11 @@ export async function scrapePuhtolovaGora() {
       formatCardHoursFromPeriods(trimmed) || 'Часто пн–вт выходной'
 
     const embeds = extractIframeSrcs(loadHtml(camHtml), WEBCAM_URL)
-    const important = detectPuhtolovaImportant(newsHtml || '', NEWS_URL, {
+    const important = detectPuhtolovaImportant(newsHtml, PUHT_NEWS_URL, {
+      hoursHtml,
       scrapedAt: nowIso(),
     })
-    const slopeStatus = detectPuhtolovaSlopeStatus(important, newsHtml)
+    const slopeStatus = detectPuhtolovaSlopeStatus(important)
 
     return {
       resortId,
@@ -370,7 +374,7 @@ export async function scrapePuhtolovaGora() {
       }),
       hours: hoursSnapshot({
         resortId,
-        sourceUrl: HOURS_URL,
+        sourceUrl: PUHT_HOURS_URL,
         summary,
         periods: trimmed.slice(0, 12),
         status: trimmed.length ? 'ok' : 'partial',
@@ -394,10 +398,28 @@ export async function scrapePuhtolovaGora() {
       }),
       hours: hoursSnapshot({
         resortId,
-        sourceUrl: HOURS_URL,
+        sourceUrl: PUHT_HOURS_URL,
         summary: 'Не удалось обновить часы',
         status: 'failed',
       }),
     }
+  }
+}
+
+// Both jobs merge managed items and retained VK posts before deciding the flag.
+// Do not change timestamps belonging to the primary schedule.
+export function reconcilePuhtolova(important, hours, nowMs = Date.now()) {
+  const cleaned = important.filter(item => !(item.id === 'puhtolova-off-season'
+    && item.body?.startsWith('Сезон закрыт / закрыто до сезона. Горнолыжные склоны откроются')))
+  const { slopesOpen } = detectPuhtolovaSlopeStatus(cleaned, nowMs)
+  return {
+    important: cleaned,
+    hours: hours.map(row => {
+      if (row.resortId !== 'puhtolova-gora') return row
+      const next = { ...row }
+      if (slopesOpen === undefined) delete next.slopesOpen
+      else next.slopesOpen = slopesOpen
+      return next
+    }),
   }
 }

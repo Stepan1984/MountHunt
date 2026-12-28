@@ -94,7 +94,7 @@ describe('stabilizeEnrichedHoursSnapshot (hourly must not downgrade)', () => {
 describe('hourly scrape-important hours path (enrich only)', () => {
   it('keeps Игора / Красное UI schedules after enrich like production important', () => {
     const important = JSON.parse(
-      readFileSync(join(root, 'public/data/important.json'), 'utf8'),
+      readFileSync(join(root, 'scripts/scrape/test/fixtures/december-news-hours.json'), 'utf8'),
     )
     const prev = [IGORA_GOOD, KRASNOE_GOOD]
     const next = enrichHoursFromImportant(prev, important, {

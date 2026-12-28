@@ -105,7 +105,7 @@ describe('evergreen off-season feed exclusion', () => {
   })
 
   it('allImportantNews applies the evergreen off-season filter', () => {
-    const dataSrc = readFileSync(join(root, 'src/lib/data.ts'), 'utf8')
+    const dataSrc = readFileSync(join(root, 'src/lib/news.ts'), 'utf8')
     assert.match(
       dataSrc,
       /filterImportantFeedItems/,

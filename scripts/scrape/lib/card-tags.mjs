@@ -24,6 +24,7 @@
  *   signals.
  */
 
+import { PUHT_HOURS_URL } from './puhtolova-working.mjs'
 import { getResortFacilities } from './facility-catalog.mjs'
 import {
   facilityStatusDetail,
@@ -539,7 +540,8 @@ export function classifyItem(item, resortId) {
   let restricted = WEATHER_RE.test(t) || PARTIAL_RE.test(t)
   if (!closedUntilSeason && LIFT_CLOSED_RE.test(t)) restricted = true
   if (!CONTEST_RE.test(t) && !PAST_RE.test(t)) {
-    if (FESTIVAL_RE.test(t) || HOLIDAY_RE.test(t)) restricted = true
+    const workshop = /мастер[- ]класс/.test(t) && !SKI_CONTEXT_RE.test(t)
+    if (FESTIVAL_RE.test(t) || (HOLIDAY_RE.test(t) && !workshop)) restricted = true
     else if (COMPETITION_RE.test(t) && SKI_CONTEXT_RE.test(t)) restricted = true
   }
   // Catalog flags: open subset / mixed open+closed → partial.
@@ -671,6 +673,13 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
   if (!resortId || !Array.isArray(items)) return []
   const nowMs = now.getTime()
   const relevant = filterRelevantImportantItems(resortId, items)
+  // Both the live table and VK report areas, not numbered trails.
+  // Keep independent dated events even when the lift status changes.
+  const areaReport = resortId === 'puhtolova-gora' && (
+    relevant.find(item => item.sourceUrl === PUHT_HOURS_URL) ||
+    relevant.find(item => item.id?.startsWith('puhtolova-vk-') &&
+      /работа(?:ет|ют):? основной склон.{0,100}остальные склоны откроются/i.test(itemText(item)))
+  )
 
   // A dated opening post clears earlier «closed / warning» signals.
   let openedAt = 0
@@ -711,14 +720,15 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
     for (const id of ids) {
       const meta = CARD_TAG_CATALOG[id]
       const dated = Boolean(meta.eventDated && eventYmd)
+      if (areaReport && !dated && item !== areaReport && sourceTs <= Date.parse(areaReport.publishedAt)) continue
       const facStatus =
-        id === 'restriction.partial' ? facilityStatusForItem(resortId, item) : null
+        id === 'restriction.partial' && item !== areaReport ? facilityStatusForItem(resortId, item) : null
       const facPartial =
         Boolean(facStatus) &&
         isPartialFacilityStatus(facStatus, getResortFacilities(resortId))
       const sticky =
         id === 'restriction.partial' &&
-        (isStickySlopeRestriction(text, eventYmd) || (facPartial && !dated))
+        (isStickySlopeRestriction(text, eventYmd) || ((facPartial || item === areaReport) && !dated))
       // Sticky still needs publishedAt (AGENTS: undated warnings are skipped;
       // only dated restriction.partial may emit without a publication day).
       if (sticky && !publishedYmd) continue
@@ -751,10 +761,13 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
               item.publishedAt || item.updatedAt,
             )
           : null
-      const detail =
-        id === 'restriction.partial'
-          ? pickPartialDetail(textDetail, facDetail, eventYmd, now)
-          : null
+      let detail = null
+      if (id === 'restriction.partial') {
+        detail = pickPartialDetail(textDetail, facDetail, eventYmd, now)
+        if (item === areaReport) {
+          detail = item.sourceUrl === PUHT_HOURS_URL ? item.body : 'Работает основной склон. Остальные склоны пока не открыты.'
+        }
+      }
 
       /** @type {Record<string, unknown>} */
       const facilitiesPayload = {}
@@ -799,6 +812,13 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
     if (candidate.tag.id === 'restriction.partial') {
       const prevId = prev.tag.sourceItemIds?.[0] || ''
       const nextId = candidate.tag.sourceItemIds?.[0] || ''
+      // A current guest notice explicitly lists the open Okhta trails.
+      // Do not attribute that list to a holiday promotion in a social feed.
+      if (nextId === 'okhta-slopes-partial' && candidate.facStatus?.slopes && candidate.sourceTs >= prev.sourceTs) {
+        newest.set(candidate.tag.id, candidate)
+        continue
+      }
+      if (prevId === 'okhta-slopes-partial' && prev.facStatus?.slopes && prev.sourceTs >= candidate.sourceTs) continue
       const prevChannel = /-(?:tg|vk)-\d/.test(prevId)
       const nextChannel = /-(?:tg|vk)-\d/.test(nextId)
       const prevEvergreen = /(?:lifts|slopes)-partial$/.test(prevId)
@@ -816,7 +836,7 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
   // «Закрыто до сезона» is the dominant state — it drops the partial warning.
   if (tags.some((tag) => tag.id === 'closure.until_season')) {
     tags = tags.filter((tag) => tag.id === 'closure.until_season')
-  } else if (hasFacilityCatalog(resortId)) {
+  } else if (!areaReport && hasFacilityCatalog(resortId)) {
     const hadNewsPartial = tags.some((t) => t.id === 'restriction.partial')
     const prevBlock = opts.previousFacilities?.[resortId]
     const publishedRelevant = relevant.filter((item) => mskYmdFromIso(item.publishedAt))
@@ -827,7 +847,10 @@ export function buildResortTags(resortId, items, now = new Date(), opts = {}) {
       const status = mergeFacilityStatusWithPrevious(
         resortId,
         pack?.status ?? null,
-        prevBlock,
+        {
+          slopes: pack?.replaceSlopes ? undefined : prevBlock?.slopes,
+          lifts: pack?.replaceLifts ? undefined : prevBlock?.lifts,
+        },
       )
       const catalog = getResortFacilities(resortId)
       if (status && isPartialFacilityStatus(status, catalog)) {
@@ -937,6 +960,7 @@ export function mergeStickyPartialsFromPreviousDocument(doc, prevDoc, important,
       continue
     }
 
+    if (resortId === 'puhtolova-gora' && items.some(item => item.sourceUrl === PUHT_HOURS_URL)) continue
     const sourceIds = prevPartial.sourceItemIds || []
     const sourceStillListed = sourceIds.some((id) => items.some((item) => item.id === id))
     if (!sourceStillListed) continue

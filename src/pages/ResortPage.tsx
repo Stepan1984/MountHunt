@@ -6,26 +6,22 @@ import { ExternalLink, LinkedText } from '../components/LinkedText'
 import { ResortMap } from '../components/ResortMap'
 import { SkipassTables } from '../components/SkipassTables'
 import { WebcamSection } from '../components/WebcamPlayer'
-import { liveCardTags, resolveActiveCardStatus } from '../lib/card-tags'
+import { SnapshotInfo } from '../components/SnapshotInfo'
+import { liveCardTags } from '../lib/card-tags'
 import {
   cardNewsHoursOverlayText,
-  formatUpdatedAt,
   formatFacilityHoursCards,
   formatHoursTablePeriods,
   hoursFor,
   hoursLeadText,
   hoursPeriodDisplayValue,
   hoursTableLabelColumn,
-  localizePublicText,
-  pricesFor,
-  publicImportantBody,
-  publicPriceNote,
-  resortAddressQuery,
   isOpeningDayNoteRedundant,
-  resortOpeningDayNote,
-  scrapeStatusLabel,
-  yandexMapsUrl,
-} from '../lib/data'
+} from '../lib/hours'
+import { formatUpdatedAt, resortAddressQuery, yandexMapsUrl } from '../lib/formatting'
+import { localizePublicText, publicImportantBody } from '../lib/public-text'
+import { pricesFor, publicPriceNote } from '../lib/prices'
+import { resortOpeningDayNote, resolveActiveCardStatus } from '../lib/slopes'
 import {
   INSTAGRAM_META_DISCLAIMER,
   isInstagramCommunityUrl,
@@ -54,7 +50,9 @@ export function ResortPage({ data }: { data: SiteData }) {
   const { id } = useParams()
   const resort = data.resorts.find((r) => r.id === id)
   const [showAllPrices, setShowAllPrices] = useState(false)
-  const tagClock = useCardTagClock(data.cardTags, id ?? '')
+  const hours = hoursFor(id ?? '', data.hours)
+  const prices = resort?.status === 'active' ? pricesFor(resort.id, data.prices) : undefined
+  const tagClock = useCardTagClock(data.cardTags, id ?? '', hours?.scrapedAt, prices?.scrapedAt)
 
   function formatRub(price: number | null | undefined): string {
     if (price == null) return '—'
@@ -79,8 +77,6 @@ export function ResortPage({ data }: { data: SiteData }) {
 
   // Same inactive/secondary flag as catalog cards and gray map (PR #57).
   const inactive = resort.status !== 'active'
-  const hours = hoursFor(resort.id, data.hours)
-  const prices = inactive ? undefined : pricesFor(resort.id, data.prices)
   const hasCoords = resort.lat != null && resort.lon != null
   // Booking outbound link replaces the tariff table (no scraped prices).
   const bookingUrl = !inactive ? resort.booking_url || undefined : undefined
@@ -183,6 +179,7 @@ export function ResortPage({ data }: { data: SiteData }) {
           </div>
         ) : null}
       </header>
+      {activeStatus?.needsCheck && <p className="muted">Статус склонов требует уточнения</p>}
 
       {/* Top CTAs: official site + news feed (news hidden for inactive / wild / closed). */}
       {showActions ? (
@@ -265,7 +262,7 @@ export function ResortPage({ data }: { data: SiteData }) {
             {newsHoursExtra ? (
               <p className="detail-hours-extra">{newsHoursExtra}</p>
             ) : null}
-            {hoursSummary && (
+            {hoursSummary && (hours || !data.unavailable.has('hours')) && (
               <p className="detail-lead resort-card__hours">
                 <LinkedText text={hoursSummary} />
               </p>
@@ -297,14 +294,12 @@ export function ResortPage({ data }: { data: SiteData }) {
                 </tbody>
               </DataTable>
             ) : null}
-            {hours?.status === 'failed' && (
-              <p className="muted">
-                Последний сбор часов не удался — показаны прежние данные, если они были.
-              </p>
-            )}
-            <p className="muted">
-              Актуальность: {formatUpdatedAt(hours?.scrapedAt)} · {scrapeStatusLabel(hours?.status)}
-            </p>
+            <SnapshotInfo
+              kind="hours"
+              snapshot={hours}
+              now={tagClock}
+              unavailable={data.unavailable.has('hours')}
+            />
           </section>
         )}
 
@@ -325,7 +320,7 @@ export function ResortPage({ data }: { data: SiteData }) {
               <p>
                 <ExternalLink href={bookingUrl}>бронирование и оплата</ExternalLink>
               </p>
-            ) : priceItems.length > 0 || hasSkipassTables ? (
+            ) : !prices && data.unavailable.has('prices') ? null : priceItems.length > 0 || hasSkipassTables ? (
               <SkipassTables
                 groups={priceGroups}
                 items={priceItems}
@@ -347,15 +342,13 @@ export function ResortPage({ data }: { data: SiteData }) {
                 <LinkedText text={visitorPriceNote} />
               </p>
             )}
-            {!hasBookingLink && prices?.status === 'failed' && (
-              <p className="muted">
-                Последний сбор цен не удался — показаны прежние данные, если они были.
-              </p>
-            )}
             {!hasBookingLink && (
-              <p className="muted">
-                Актуальность: {formatUpdatedAt(prices?.scrapedAt)} · {scrapeStatusLabel(prices?.status)}
-              </p>
+              <SnapshotInfo
+                kind="prices"
+                snapshot={prices}
+                now={tagClock}
+                unavailable={data.unavailable.has('prices')}
+              />
             )}
           </section>
         )}
@@ -535,7 +528,7 @@ export function ResortPage({ data }: { data: SiteData }) {
       </div>
 
       <p className="muted resort-detail__meta">
-        Данные каталога: {formatUpdatedAt(data.meta.updatedAt)}.
+        {data.meta && !data.unavailable.has('meta') && <>Данные каталога: {formatUpdatedAt(data.meta.updatedAt)}.</>}
         {inactive
           ? ' Не оферта.'
           : ' Цены и часы — с официальных публичных страниц курортов; где данных ещё нет — смотрите ссылку на сайт. Не оферта.'}

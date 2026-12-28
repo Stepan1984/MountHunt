@@ -161,6 +161,9 @@ function isOpeningAnnouncement(text: string): boolean {
     // Present tense: «открыт учебный склон», «открыты центральные склоны».
     /открыт[аы]?\s+(?:учебн[а-я]*\s+|центральн[а-я]*\s+|детск[а-я]*\s+)?склон/i.test(t) ||
     /сезон\s+открыт/i.test(t) ||
+    (/(?:^|\s)открывает сезон(?![а-я])/i.test(t) &&
+      !/не открывает сезон/i.test(t) &&
+      /склон|горнолыж|сноуборд|трасс|подъемник/i.test(t)) ||
     /открываемс/i.test(t) ||
     /стартует\s+(?:\S+\s+){0,3}сезон/i.test(t) ||
     /сезон\s+стартует/i.test(t) ||
@@ -304,7 +307,7 @@ function parseFirstOpeningCalendarYmd(text: string, refYmd: string | null): stri
   }
 
   const dayRange = t.match(
-    new RegExp(`(\\d{1,2})\\s*(?:–|—|-|по|до)\\s*(\\d{1,2})\\s+${RU_MONTH_RE}(?:\\s+(\\d{4}))?`, 'i'),
+    new RegExp(`(\\d{1,2})\\s*(?:–|—|-|по|до|и)\\s*(\\d{1,2})\\s+${RU_MONTH_RE}(?:\\s+(\\d{4}))?`, 'i'),
   )
   if (dayRange) {
     const out = resolveYmd(Number(dayRange[1]), RU_MONTHS[dayRange[3]], refYmd, dayRange[4])

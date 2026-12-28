@@ -175,7 +175,8 @@ export function priceSnapshot(partial) {
 export function hoursSnapshot(partial) {
   const snap = {
     resortId: partial.resortId,
-    scrapedAt: partial.scrapedAt ?? nowIso(),
+    scrapedAt: partial.scrapedAt === undefined ? nowIso() : partial.scrapedAt,
+    ...(partial.lastAttemptAt ? { lastAttemptAt: partial.lastAttemptAt } : {}),
     sourceUrl: partial.sourceUrl ?? null,
     summary: partial.summary ?? '',
     periods: partial.periods ?? [],
@@ -294,17 +295,17 @@ export function parseCsv(csv) {
  * @param {(id: string) => T} blank
  */
 export function mergeSnapshot(prev, next, resortId, blank) {
-  if (next && next.status !== 'failed') return next
-  if (next && next.status === 'failed' && (!prev || prev.status === 'pending')) return next
-  if (!prev) return next || blank(resortId)
-  if (!next) {
-    return { ...prev, status: 'failed', note: prev.note || 'Сбор данных не удался — показаны прежние данные' }
-  }
-  // failed after having data: keep items/summary/scrapedAt from prev
+  const lastAttemptAt = next?.scrapedAt ?? nowIso()
+  if (next && next.status !== 'failed') return { ...next, lastAttemptAt }
+
+  // A failed parser may return either a full snapshot or just an error.
+  // Never promote its timestamp to the last successful observation.
+  const previous = prev && prev.status !== 'pending' ? prev : null
   return {
-    ...prev,
+    ...(previous ?? { ...blank(resortId), ...next }),
     status: 'failed',
-    sourceUrl: next.sourceUrl || prev.sourceUrl,
-    note: next.note || prev.note || 'Сбор данных не удался — показаны прежние данные',
+    scrapedAt: previous?.scrapedAt ?? null,
+    lastAttemptAt,
+    note: next?.note || previous?.note || 'Сбор данных не удался',
   }
 }

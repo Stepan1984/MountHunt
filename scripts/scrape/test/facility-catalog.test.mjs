@@ -3,8 +3,8 @@
  * No UI wiring; runtime status is a separate type layer.
  */
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { FACILITY_STATUS_VALUES as browserStatuses } from '../../../src/lib/facility-catalog.ts'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -262,8 +262,8 @@ describe('facility-catalog known entities (attested)', () => {
     )
     assert.ok(slopes.some((s) => s.id === 'slope-3' && /склон\s*3/i.test(s.label)))
     assert.ok(slopes.some((s) => s.id === 'training' && /учебн/i.test(s.label)))
-    assert.deepEqual(lifts.map((l) => l.id).sort(), ['tow-2', 'tow-5', 'tow-training'].sort())
-    assert.ok(!lifts.some((l) => /^tow-[134]$/.test(l.id)), 'no invented tow-1/3/4')
+    assert.deepEqual(lifts.map((l) => l.id).sort(), ['tow-1', 'tow-2', 'tow-5', 'tow-training'].sort())
+    assert.ok(!lifts.some((l) => /^tow-[34]$/.test(l.id)), 'no invented tow-3/4')
     assert.ok(lifts.some((l) => l.id === 'tow-2' && /№\s*2/i.test(l.label)))
     assert.ok(lifts.some((l) => l.id === 'tow-5' && /склон\s*5|бугельн/i.test(l.label)))
     assert.ok(lifts.some((l) => l.id === 'tow-training' && /учебн|бесплатн/i.test(l.label)))
@@ -342,27 +342,20 @@ describe('facility-catalog intentionally empty', () => {
 
 describe('facility-catalog runtime status vocabulary', () => {
   it('exposes closed status vocabulary for scrapers', () => {
+    assert.equal(browserStatuses, FACILITY_STATUS_VALUES)
     assert.deepEqual([...FACILITY_STATUS_VALUES].sort(), ['closed', 'open', 'unknown'].sort())
   })
 })
 
 describe('facility-catalog not wired into UI', () => {
   it('src/pages and src/components do not import facility-catalog', () => {
-    let out = ''
-    try {
-      out = execFileSync(
-        'rg',
-        ['-l', 'facility-catalog', 'src/pages', 'src/components'],
-        { cwd: root, encoding: 'utf8' },
-      ).trim()
-    } catch (err) {
-      // rg exit 1 = no matches
-      if (err && typeof err === 'object' && 'status' in err && err.status === 1) {
-        out = ''
-      } else {
-        throw err
+    for (const dir of ['src/pages', 'src/components']) {
+      const entries = readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
+      for (const entry of entries) {
+        if (!entry.isFile()) continue
+        const path = join(entry.parentPath, entry.name)
+        assert.doesNotMatch(readFileSync(path, 'utf8'), /facility-catalog/, path)
       }
     }
-    assert.equal(out, '', `UI imports facility-catalog:\n${out}`)
   })
 })

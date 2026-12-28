@@ -6,6 +6,7 @@
  * Cards show publishedAt (news / schedule / page date from the source).
  * Scrape time lives on meta.importantScrapedAt (freshness), not on cards.
  */
+import { okhtaOpenTrailIds } from './facility-status.mjs'
 import { dedupeImportantNewsItems } from './news-dedupe.mjs'
 import { cleanText, httpDateToIso, loadHtml, nowIso, ruDateLabelToIso } from './parse.mjs'
 import {
@@ -17,6 +18,7 @@ import {
   parseZoldolWorkingWidget,
   zoldolWorkingPartialMatch,
 } from './zoldol-working.mjs'
+import { parsePuhtolovaWorking, PUHT_HOURS_URL } from './puhtolova-working.mjs'
 import { parseVkCommunityHtml } from './vk.mjs'
 
 /** Stable ids owned by automated important scrapers (cleared when a check succeeds without them). */
@@ -36,7 +38,7 @@ export const MANAGED_IMPORTANT_IDS = Object.freeze({
   ]),
   snezhny: Object.freeze(['snezhny-hours-notice']),
   'drop-park': Object.freeze(['drop-off-season', 'drop-season-open']),
-  'puhtolova-gora': Object.freeze(['puhtolova-off-season', 'puhtolova-season-open']),
+  'puhtolova-gora': Object.freeze(['puhtolova-off-season', 'puhtolova-season-open', 'puhtolova-slopes-closed']),
   'putilovo-park': Object.freeze(['putilovo-off-season']),
   krestovsky: Object.freeze(['krestovsky-off-season']),
   'jib-palace': Object.freeze(['jib-palace-off-season']),
@@ -409,7 +411,29 @@ export function detectZoldolImportant(htmlOrPages, sourceUrl, opts = {}) {
  * @param {{ lastModified?: string | null, scrapedAt?: string }} [opts]
  */
 export function detectLazurnyeImportant(homeHtml, sourceUrl, opts = {}) {
-  const text = cleanText(loadHtml(homeHtml)('body').text())
+  const $ = loadHtml(homeHtml)
+  const ribbon = cleanText($('.ribbon_holder').first().text())
+  const open = ribbon.match(/^сезон\s+(20\d{2})\s*[-–—/]\s*(20\d{2})\s+открыт(?:[!.\s]|$)/i)
+  if (open) {
+    // Limit this undated announcement to the winter named in the current ribbon.
+    const observed = opts.scrapedAt || nowIso()
+    const year = Number(open[1])
+    const stamp = Date.parse(observed)
+    if (Number(open[2]) === year + 1 &&
+        stamp >= Date.parse(year + '-07-01T00:00:00+03:00') &&
+        stamp < Date.parse((year + 1) + '-07-01T00:00:00+03:00')) {
+      return [importantItem({
+        id: 'lazurnye-season-open',
+        resortId: 'lazurnye-ozera',
+        title: 'Лазурные озёра: сезон открыт',
+        body: ribbon,
+        severity: 'info',
+        sourceUrl,
+        publishedAt: observed,
+      })]
+    }
+  }
+  const text = cleanText($('body').text())
   const seasonClosed =
     /Сезон\s*20\d{2}\s*закрыт/i.test(text) ||
     /сезон.*закрыт/i.test(text) ||
@@ -612,10 +636,13 @@ function progressionSpotClosedMatch(text) {
 /**
  * Pack Progression Spot channel cards + sticky managed season-open.
  * @param {object[]} channelItems
- * @param {{ scrapedAt?: string }} [opts]
+ * @param {{ scrapedAt?: string, vkFetched?: boolean }} [opts]
  * @returns {{ items: object[], clearPrefixes?: boolean, preserveManagedIds?: string[] }}
  */
 export function detectProgressionSpotImportant(channelItems, opts = {}) {
+  if (opts.vkFetched === false) {
+    return { items: [], clearPrefixes: false, preserveManagedIds: ['progression-season-open'] }
+  }
   const items = Array.isArray(channelItems) ? channelItems.filter(Boolean) : []
   const closed = items.some((i) =>
     progressionSpotClosedMatch(`${i.title || ''} ${i.body || ''}`),
@@ -677,6 +704,7 @@ export function okhtaPartialSlopesMatch(text) {
   const t = cleanText(text)
   if (!t) return false
   return (
+    okhtaOpenTrailIds(t).length > 0 ||
     /будут\s+работать\s+первый(?:\s+и\s+второй)?\s+склон/i.test(t) ||
     /работа(?:ет|ют)\s+первый(?:\s+и\s+второй)?\s+склон/i.test(t) ||
     /первый\s+и\s+второй\s+склон/i.test(t) ||
@@ -695,7 +723,7 @@ export function okhtaPartialSlopesMatch(text) {
 function detectOkhtaSlopesPartial(trailsHtml, sourceUrl, opts = {}) {
   const notice = extractOkhtaTrailsGuestNotice(trailsHtml)
   if (!notice || !okhtaPartialSlopesMatch(notice.description)) return null
-  const body = [notice.caption, notice.description].filter(Boolean).join('. ')
+  const body = [notice.caption.replace(/[,.]$/, ''), notice.description].filter(Boolean).join('. ')
   return importantItem({
     id: 'okhta-slopes-partial',
     resortId: 'okhta-park',
@@ -966,6 +994,29 @@ export function putilovoOffSeasonMatch(text) {
   )
 }
 
+/** A timed riding session disproves an older seasonal closure, but does not
+ * establish that the park is open every day. Compare original post dates,
+ * never the hourly refresh stamp on the managed card. */
+export function hasRecentPutilovoSession(posts, nowMs = Date.now()) {
+  let session = 0
+  let closure = 0
+  for (const { text, publishedAt } of posts) {
+    const timestamp = Date.parse(publishedAt)
+    if (!Number.isFinite(timestamp) || timestamp > nowMs) continue
+    if (putilovoOffSeasonMatch(text)) {
+      closure = Math.max(closure, timestamp)
+    } else if (
+      isFreshPublishedAt(publishedAt, IMPORTANT_NEWS_MAX_AGE_DAYS, nowMs) &&
+      /сессия\s+с\s+\d{1,2}:\d{2}\s*[-–—]\s*\d{1,2}:\d{2}/i.test(text) &&
+      /на\s+катку|кататься|райдер/i.test(text) &&
+      !/отмен|не\s+состоится/i.test(text)
+    ) {
+      session = Math.max(session, timestamp)
+    }
+  }
+  return session > closure
+}
+
 /**
  * @param {string} text
  */
@@ -1064,7 +1115,7 @@ export function detectPutilovoTelegramImportant(tgHtml, sourceUrl, opts = {}) {
   }
 
   // Stable off-season id (like Drop Park): keep even when the closing post is older than maxAge.
-  if (offSeasonCard) {
+  if (offSeasonCard && !hasRecentPutilovoSession(posts, Date.parse(opts.scrapedAt) || Date.now())) {
     const hasFresherOpen = items.some((i) =>
       putilovoSeasonOpenMatch(`${i.title} ${i.body || ''}`),
     )
@@ -1373,9 +1424,8 @@ export function yukkiSeasonOpenMatch(text) {
  * Channel ops cards stay in detectChannelNewsFromVk; this owns
  * `yukki-off-season` and refreshes publishedAt from scrapedAt each scrape.
  *
- * Prefs: hold «Закрыто до сезона» until opening news. The multi-profile СТЦ
- * wall often drops the alpine closing post, so we keep the sticky whenever
- * there is no explicit open signal (do not invent open).
+ * The wall contains many unrelated sports. A missing alpine post is not
+ * evidence of closure.
  *
  * @param {string} vkHtml
  * @param {string} sourceUrl
@@ -1398,13 +1448,12 @@ export function detectYukkiVkImportant(vkHtml, sourceUrl, opts = {}) {
     closingPost = post
   }
 
+  if (!closingPost) return [...channelItems]
   const offSeasonCard = importantItem({
     id: 'yukki-off-season',
     resortId: 'yukki',
     title: 'Юкки: сезон закрыт',
-    body: closingPost
-      ? 'Сезон закрыт / закрыто до сезона. В паблике курорта: зимний сезон на горнолыжных склонах закрыт до следующего сезона.'
-      : 'Сезон закрыт / закрыто до сезона. Горнолыжные склоны Юкки вне сезона; ждём новость об открытии.',
+    body: 'Сезон закрыт / закрыто до сезона. В паблике курорта: зимний сезон на горнолыжных склонах закрыт до следующего сезона.',
     severity: 'warn',
     sourceUrl: closingPost?.url || sourceUrl,
     publishedAt: opts.scrapedAt || nowIso(),
@@ -1876,49 +1925,45 @@ export function detectDropParkImportant(htmlOrPages, sourceUrl, opts = {}) {
   return { ok: true, items: [] }
 }
 
-/**
- * Пухтолова гора: fresh «открытие сезона» from news listing; otherwise sticky
- * managed off-season (hanging notice TTL → closure.until_season), like
- * Putilovo / Krestovsky. publishedAt refreshes from scrapedAt each scrape.
- * @param {string} newsHtml
- * @param {string} sourceUrl
- * @param {{ lastModified?: string | null, scrapedAt?: string }} [opts]
- */
+// The current lifts table takes precedence over a dated season announcement.
 export function detectPuhtolovaImportant(newsHtml, sourceUrl, opts = {}) {
-  const text = cleanText(loadHtml(newsHtml || '<body></body>')('body').text())
-  const items = parseDatedNewsItems(text)
-  const open = items.find(
-    (it) =>
-      isFreshPublishedAt(it.publishedAt) &&
-      (/открытие\s+сезон/i.test(it.title) ||
-        /открытие\s+центрального\s+склон/i.test(it.title) ||
-        /склон.{0,20}открыт/i.test(it.title)),
-  )
-  if (open) {
-    return [
-      importantItem({
-        id: 'puhtolova-season-open',
-        resortId: 'puhtolova-gora',
-        title: 'Пухтолова гора: открытие сезона',
-        body: 'В новостях курорта есть сообщение об открытии склонов.',
-        severity: 'info',
-        sourceUrl,
-        publishedAt: open.publishedAt,
-      }),
-    ]
+  const resortId = 'puhtolova-gora'
+  const table = opts.hoursHtml && parsePuhtolovaWorking(opts.hoursHtml)
+  if (table) {
+    const title = table.partial ? 'частичная работа склонов' : table.open ? 'склоны открыты' : 'склоны закрыты'
+    return [importantItem({
+      id: table.open ? 'puhtolova-season-open' : 'puhtolova-slopes-closed',
+      resortId,
+      title: 'Пухтолова гора: ' + title,
+      body: table.body,
+      severity: table.open && !table.partial ? 'info' : 'warn',
+      sourceUrl: PUHT_HOURS_URL,
+      publishedAt: opts.scrapedAt || nowIso(),
+    })]
   }
-  // Wording matches UNTIL_SEASON_RE; scrapedAt keeps the badge live each hourly run.
-  return [
-    importantItem({
-      id: 'puhtolova-off-season',
-      resortId: 'puhtolova-gora',
-      title: 'Пухтолова гора: сезон закрыт',
-      body: 'Сезон закрыт / закрыто до сезона. Горнолыжные склоны откроются с началом нового сезона.',
-      severity: 'warn',
+
+  const $ = loadHtml(newsHtml || '<body></body>')
+  $('p,br,li,div').before(' ')
+  const nowMs = Date.parse(opts.scrapedAt || nowIso())
+  const items = parseDatedNewsItems($('body').text())
+    .filter(it => isFreshPublishedAt(it.publishedAt, IMPORTANT_NEWS_MAX_AGE_DAYS, nowMs)
+      && Date.parse(it.publishedAt) <= nowMs)
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+  for (const { title, publishedAt } of items) {
+    const closed = /(?:горнолыжный|зимний) сезон (?:закрыт|заверш[её]н)|склоны закрыты до сезона/i.test(title)
+    const open = /открытие (?:горнолыжного |зимнего )?сезона|открытие центрального склона|склон[ы]? открыт|горнолыжный сезон (?:уже )?открыт/i.test(title)
+    if (!open && !closed) continue
+    return [importantItem({
+      id: closed ? 'puhtolova-off-season' : 'puhtolova-season-open',
+      resortId,
+      title: closed ? 'Пухтолова гора: сезон закрыт' : 'Пухтолова гора: открытие сезона',
+      body: title,
+      severity: closed ? 'warn' : 'info',
       sourceUrl,
-      publishedAt: opts.scrapedAt || httpDateToIso(opts.lastModified) || nowIso(),
-    }),
-  ]
+      publishedAt,
+    })]
+  }
+  return []
 }
 
 /**

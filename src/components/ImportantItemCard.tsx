@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { LinkedText } from './LinkedText'
-import { formatImportantDate, publicImportantBody } from '../lib/data'
+import { formatImportantDate } from '../lib/formatting'
+import { publicImportantBody } from '../lib/public-text'
 import { newsSourceLabel } from '../lib/links'
 import type { ImportantItem } from '../types'
 

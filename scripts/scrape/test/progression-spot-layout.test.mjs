@@ -16,7 +16,7 @@ describe('Progression Spot layout (MH-417)', () => {
   const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
   const prices = JSON.parse(readFileSync(join(root, 'public/data/prices.json'), 'utf8'))
   const refreshSrc = readFileSync(join(root, 'scripts/refresh-seed.mjs'), 'utf8')
-  const dataSrc = readFileSync(join(root, 'src/lib/data.ts'), 'utf8')
+  const dataSrc = readFileSync(join(root, 'src/lib/slopes.ts'), 'utf8')
   const cardTagsSrc = readFileSync(join(root, 'scripts/scrape/lib/card-tags.mjs'), 'utf8')
 
   const spot = resorts.find((r) => r.id === 'progression-spot')

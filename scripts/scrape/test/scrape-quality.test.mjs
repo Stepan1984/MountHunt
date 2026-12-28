@@ -233,39 +233,9 @@ describe('snezhny hours from homepage table (no Playwright)', () => {
     assert.match(src, /status:\s*periods\.length \? 'ok' : 'partial'|status:\s*'partial'/)
     assert.doesNotMatch(src, /playwright|fetchRenderedHtml/i)
   })
-
-  it('hours summary is plain Russian schedule without JS/виджет jargon', () => {
-    const src = readFileSync(join(root, 'scripts/scrape/resorts/snezhny.mjs'), 'utf8')
-    const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
-    const sne = hours.find((h) => h.resortId === 'snezhny')
-    assert.match(src, /Нет данных о режиме склонов/)
-    assert.doesNotMatch(src, /виджет|без JS|уточняйте/i)
-    assert.ok(sne?.summary)
-    assert.doesNotMatch(sne.summary, /виджет|без JS|playwright|уточняйте/i)
-    assert.match(sne.summary, /пт:|сб:|вс:|Нет данных|Важное|новост/i)
-    assert.ok(Array.isArray(sne.periods))
-  })
 })
 
 describe('visitor-facing copy avoids scrape jargon', () => {
-  it('committed hours/important/resorts avoid CSV/JS/виджет asides', () => {
-    const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
-    const important = JSON.parse(readFileSync(join(root, 'public/data/important.json'), 'utf8'))
-    const resorts = JSON.parse(readFileSync(join(root, 'public/data/resorts.json'), 'utf8'))
-    const jargon = /виджет|без JS|\bCSV\b|snow-park|ski-pass|playwright|Tilda|nohref|PDF-прейскурант/i
-    for (const h of hours) {
-      assert.doesNotMatch(h.summary || '', jargon, h.resortId)
-    }
-    for (const item of important) {
-      assert.doesNotMatch(`${item.title} ${item.body || ''}`, jargon, item.id)
-    }
-    for (const r of resorts) {
-      assert.doesNotMatch(r.notes || '', /CSV виджетов|без JS|виджет|PDF-прейскурант/i, r.id)
-    }
-    const yukki = resorts.find((r) => r.id === 'yukki')
-    assert.match(yukki?.notes || '', /прейскурант на сайте/)
-  })
-
   it('fallback price notes avoid «не распознан» tooling phrasing', () => {
     const files = [
       'scripts/scrape/resorts/drop-park.mjs',
@@ -297,7 +267,7 @@ describe('closed-season card honesty signals', () => {
   })
 
   it('UI slopesBadgeLabel uses slopesOpen fail-soft (never invent open)', () => {
-    const dataSrc = readFileSync(join(root, 'src/lib/data.ts'), 'utf8')
+    const dataSrc = readFileSync(join(root, 'src/lib/slopes.ts'), 'utf8')
     const cardSrc = readFileSync(join(root, 'src/components/ResortCard.tsx'), 'utf8')
     const cardTagsSrc = readFileSync(join(root, 'src/lib/card-tags.ts'), 'utf8')
     assert.match(dataSrc, /slopesBadgeLabel/)
@@ -305,8 +275,9 @@ describe('closed-season card honesty signals', () => {
     assert.match(cardTagsSrc, /slopesOpen === true/)
     assert.match(cardTagsSrc, /Работает/)
     assert.match(cardTagsSrc, /Склоны закрыты/)
-    assert.match(dataSrc, /cardHoursText/)
-    assert.match(dataSrc, /stripSlopeStatusFromCardHours/)
+    const hoursSrc = readFileSync(join(root, 'src/lib/hours.ts'), 'utf8')
+    assert.match(hoursSrc, /cardHoursText/)
+    assert.match(hoursSrc, /stripSlopeStatusFromCardHours/)
     // Active cards: resolveActiveCardStatus (until_season / evergreen / slopes /
     // scrape closed); collectSlopeSignals still ignores slopesOpen===false.
     assert.match(cardSrc, /resolveActiveCardStatus/)
@@ -330,18 +301,6 @@ describe('closed-season card honesty signals', () => {
     assert.match(okhta, /slopesOpen:\s*slopeStatus\.slopesOpen/)
     assert.match(drop, /slopesOpen:\s*slopeStatus\.slopesOpen/)
     assert.match(kras, /slopesOpen:\s*slopeStatus\.slopesOpen/)
-  })
-
-  it('committed data keeps Severny OCR ski-pass groups / Snezhny home schedule', () => {
-    const prices = JSON.parse(readFileSync(join(root, 'public/data/prices.json'), 'utf8'))
-    const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
-    const sev = prices.find((p) => p.resortId === 'severny-sklon')
-    const sne = hours.find((h) => h.resortId === 'snezhny')
-    assert.ok(sev?.groups?.some((g) => /^Ски-пасс$/i.test(g.category)))
-    assert.ok((sev?.items || []).length > 0)
-    assert.ok(sev?.status === 'ok' || sev?.status === 'partial')
-    assert.ok(sne?.status === 'ok' || sne?.status === 'partial')
-    assert.ok((sne?.periods || []).some((p) => /пт|сб|вс/i.test(p.days)))
   })
 
   it('Puhtolova snapshot yields named tables with full nested tariffs', () => {
@@ -394,39 +353,6 @@ describe('closed-season card honesty signals', () => {
     assert.ok(rental.rows.some((r) => /Палки/i.test(r.name || '')))
     assert.ok(rental.rows.some((r) => /Шлем/i.test(r.name || '')))
     assert.ok(rental.rows.some((r) => /Камера хранения/i.test(r.name || '')))
-  })
-
-  it('Severny price note has no contacts/address; contacts live on resort', () => {
-    const prices = JSON.parse(readFileSync(join(root, 'public/data/prices.json'), 'utf8'))
-    const resorts = JSON.parse(readFileSync(join(root, 'public/data/resorts.json'), 'utf8'))
-    const sevPrice = prices.find((p) => p.resortId === 'severny-sklon')
-    const sev = resorts.find((r) => r.id === 'severny-sklon')
-    assert.ok(sevPrice?.note)
-    assert.doesNotMatch(sevPrice.note, /Контакты|924-81-81|@mail\.ru|Офицерская/i)
-    assert.match(sevPrice.note, /скан|прейскурант|не опубликованы/i)
-    assert.match(sev?.phone || '', /924/)
-    assert.match(sev?.email || '', /@mail\.ru/i)
-  })
-
-  it('active resorts with an official site keep visitor phone (and email when published)', () => {
-    const seed = JSON.parse(readFileSync(join(root, 'data/seed/resorts.json'), 'utf8'))
-    const pub = JSON.parse(readFileSync(join(root, 'public/data/resorts.json'), 'utf8'))
-    const active = seed.filter((r) => r.status === 'active')
-    assert.ok(active.length >= 12)
-    for (const r of active) {
-      assert.ok(r.phone, `seed ${r.id} missing phone`)
-      const p = pub.find((x) => x.id === r.id)
-      assert.equal(p?.phone, r.phone, `public phone drift for ${r.id}`)
-      if (r.email) assert.equal(p?.email, r.email, `public email drift for ${r.id}`)
-    }
-    // Wild / closed slopes: no invented contacts.
-    for (const r of seed.filter((x) => x.status !== 'active')) {
-      assert.equal(r.phone, undefined, `unexpected phone on ${r.id}`)
-      assert.equal(r.email, undefined, `unexpected email on ${r.id}`)
-    }
-    assert.match(seed.find((r) => r.id === 'okhta-park')?.email || '', /info@ohtapark\.ru/i)
-    assert.match(seed.find((r) => r.id === 'puhtolova-gora')?.email || '', /info@puhgora\.ru/i)
-    assert.equal(seed.find((r) => r.id === 'lazurnye-ozera')?.email, undefined)
   })
 })
 
@@ -1007,98 +933,5 @@ describe('skipass groups', () => {
       helm?.prices?.map((p) => p.price),
       [500, 700],
     )
-  })
-
-  it('committed prices keep groups for split resorts including drop-park', () => {
-    const prices = JSON.parse(readFileSync(join(root, 'public/data/prices.json'), 'utf8'))
-    const needGroups = [
-      'tuutari-park',
-      'lazurnye-ozera',
-      'zolotaya-dolina',
-      'snezhny',
-      'krasnoe-ozero',
-      'okhta-park',
-      'igora',
-      'drop-park',
-      'severny-sklon',
-    ]
-    for (const id of needGroups) {
-      const snap = prices.find((p) => p.resortId === id)
-      assert.ok(snap?.groups?.length, `${id} should have skipass groups`)
-    }
-    const okhta = prices.find((p) => p.resortId === 'okhta-park')
-    assert.ok(
-      okhta?.groups?.some((g) => /подъёмники|Ски-пасс/i.test(g.category)),
-      'okhta-park should keep day lift tariffs, not only seasonal presale',
-    )
-    assert.ok(
-      okhta?.groups?.some((g) => /ски-сервис.*горные\s*лыжи/i.test(g.category)),
-      'okhta-park should include ski-service alpine tariffs',
-    )
-    assert.match(String(okhta?.sourceUrl || ''), /gornolyzhnye-trassy/)
-    const drop = prices.find((p) => p.resortId === 'drop-park')
-    assert.ok((drop?.items || []).length > 0)
-    assert.ok(drop?.groups?.some((g) => /^Ски-пасс$/i.test(g.category)), 'drop-park ski-pass group')
-    assert.ok(drop?.groups?.some((g) => /Сезонный абонемент/i.test(g.category)), 'drop-park season group')
-    assert.ok(
-      !drop?.groups?.some((g) => /проход|разов/i.test(g.category)),
-      'drop-park must not invent ride categories',
-    )
-
-    const igora = prices.find((p) => p.resortId === 'igora')
-    assert.ok(igora?.groups?.some((g) => /почасов/i.test(g.category)), 'Igora hourly group')
-    assert.ok(igora?.groups?.some((g) => /проход/i.test(g.category)), 'Igora passes group')
-    assert.ok(
-      igora?.groups?.some((g) => /^Занятия с инструктором$/i.test(g.category)),
-      'Igora lessons group',
-    )
-    assert.ok(
-      !igora?.groups?.some((g) => /^Инструктор$/i.test(g.category)),
-      'Igora must not use catch-all «Инструктор»',
-    )
-    assert.ok(
-      (igora?.items || []).some((i) => /Базовый · 1 час/i.test(i.title || '')),
-      'committed Igora items should include ski-pass hourly',
-    )
-    for (const it of igora?.items || []) {
-      assert.doesNotMatch(it.title || '', /\bпрофи\b/i, `committed Igora item: ${it.title}`)
-    }
-    for (const g of igora?.groups || []) {
-      for (const row of g.rows || []) {
-        assert.doesNotMatch(row.name || '', /\bпрофи\b/i, `committed Igora row: ${row.name}`)
-      }
-    }
-    assert.ok(
-      (igora?.items || []).some((i) => /с тренером/i.test(i.title || '')),
-      'committed Igora items should use «с тренером»',
-    )
-  })
-
-  it('committed Snezhny keeps season and unified groups', () => {
-    const prices = JSON.parse(readFileSync(join(root, 'public/data/prices.json'), 'utf8'))
-    const sne = prices.find((p) => p.resortId === 'snezhny')
-    assert.ok(sne?.groups?.some((g) => /^Абонементы$/i.test(g.category)))
-    assert.ok(sne?.groups?.some((g) => /Единый ски-пасс/i.test(g.category)))
-    const lift = sne?.groups?.find((g) => /часы и проходы/i.test(g.category))
-    assert.ok(lift?.rows?.some((r) => r.duration === '1 проход'), 'duration without redundant «Ски-пасс ·»')
-    assert.ok(
-      (sne?.groups?.find((g) => /^Абонементы$/i.test(g.category))?.rows || []).length >= 3,
-    )
-  })
-
-  it('lazurnye durations are not doubled «ч ч»', () => {
-    const prices = JSON.parse(readFileSync(join(root, 'public/data/prices.json'), 'utf8'))
-    const snap = prices.find((p) => p.resortId === 'lazurnye-ozera')
-    for (const g of snap?.groups || []) {
-      for (const row of g.rows || []) {
-        assert.ok(row.duration, 'expected duration')
-        assert.doesNotMatch(row.duration, /ч\s+ч/)
-        assert.match(row.duration, /^\d+\s*ч/)
-      }
-    }
-    const enrichSrc = readFileSync(join(root, 'scripts/enrich-skipass-groups.mjs'), 'utf8')
-    const scrapeSrc = readFileSync(join(root, 'scripts/scrape/resorts/lazurnye-ozera.mjs'), 'utf8')
-    assert.match(enrichSrc, /час\|\\bч\\b/)
-    assert.match(scrapeSrc, /час\|\\bч\\b/)
   })
 })

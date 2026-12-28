@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { nextFreshnessDelayMs } from './freshness'
 import type { CardTagsDocument } from '../types'
 import { nextCardTagExpiryDelayMs } from './card-tags'
 
@@ -16,6 +17,8 @@ const EXPIRY_GRACE_MS = 500
 export function useCardTagClock(
   doc: CardTagsDocument | null | undefined,
   resortId: string,
+  hoursAt?: string | null,
+  pricesAt?: string | null,
 ): Date {
   const [now, setNow] = useState(() => new Date())
 
@@ -32,16 +35,25 @@ export function useCardTagClock(
     }
   }, [])
 
+  // Refreshes and navigation can replace the snapshot between timer ticks.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setNow(new Date()), 0)
+    return () => window.clearTimeout(timer)
+  }, [doc, resortId, hoursAt, pricesAt])
+
   useEffect(() => {
     if (!resortId) return
-    const delay = nextCardTagExpiryDelayMs(doc, resortId, now)
-    if (delay == null) return
+    const delay = Math.min(
+      nextCardTagExpiryDelayMs(doc, resortId, now) ?? Infinity,
+      nextFreshnessDelayMs(now, hoursAt, pricesAt) ?? Infinity,
+    )
+    if (!Number.isFinite(delay)) return
     const timer = window.setTimeout(
       () => setNow(new Date()),
       Math.min(delay + EXPIRY_GRACE_MS, MAX_TIMER_MS),
     )
     return () => window.clearTimeout(timer)
-  }, [doc, resortId, now])
+  }, [doc, resortId, now, hoursAt, pricesAt])
 
   return now
 }

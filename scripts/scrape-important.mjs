@@ -63,7 +63,7 @@ import {
   OKHTA_TRAILS_URL,
   OKHTA_WINTER_URL,
 } from './scrape/resorts/okhta-park.mjs'
-import { PUHT_NEWS_URL } from './scrape/resorts/puhtolova-gora.mjs'
+import { PUHT_NEWS_URL, PUHT_HOURS_URL, reconcilePuhtolova } from './scrape/resorts/puhtolova-gora.mjs'
 import { SNEZHNY_NEWS_URL } from './scrape/resorts/snezhny.mjs'
 import { TUUTARI_NEWS_URL, TUUTARI_PRICES_URL } from './scrape/resorts/tuutari-park.mjs'
 import {
@@ -382,12 +382,11 @@ const CHECKERS = [
   {
     id: 'puhtolova-gora',
     async run() {
-      const scrapedAt = nowIso()
-      const { body, lastModified } = await fetchUrlResult(PUHT_NEWS_URL)
-      const site = detectPuhtolovaImportant(body, PUHT_NEWS_URL, {
-        lastModified,
-        scrapedAt,
-      })
+      const hoursHtml = await fetchUrl(PUHT_HOURS_URL)
+      await sleep()
+      const newsHtml = await fetchUrl(PUHT_NEWS_URL).catch(() => '')
+      const site = detectPuhtolovaImportant(newsHtml, PUHT_NEWS_URL, { hoursHtml })
+      if (!newsHtml && !site.length) throw new Error('Пухтолова гора: нет таблицы и новостей')
       const siteTexts = site.map((i) => `${i.title || ''} ${i.body || ''}`)
       return withChannelNews('puhtolova-gora', site, siteTexts)
     },
@@ -494,13 +493,9 @@ const CHECKERS = [
     id: 'progression-spot',
     async run() {
       const src = channelSource('progression-spot')
-      if (!src) return []
+      if (!src) throw new Error('Progression Spot: нет источника VK')
       const ch = await fetchResortChannelNews(src)
-      if (ch.clearPrefixes === false) {
-        // VK soft-fail: keep previous managed open + channel cards.
-        return { items: ch.items, clearPrefixes: false }
-      }
-      return detectProgressionSpotImportant(ch.items, { scrapedAt: nowIso() })
+      return detectProgressionSpotImportant(ch.items, { scrapedAt: nowIso(), vkFetched: ch.vkFetched })
     },
   },
   {
@@ -571,8 +566,11 @@ async function main() {
     severity: 'info',
   })
 
-  const important = mergeImportantFailSoft(prevImportant, results, { chromeNote })
-  const prevHours = readJson(hoursPath, [])
+  const merged = mergeImportantFailSoft(prevImportant, results, { chromeNote })
+  const storedHours = readJson(hoursPath, [])
+  const { important, hours: prevHours } = results.some(r => r.resortId === 'puhtolova-gora' && r.ok)
+    ? reconcilePuhtolova(merged, storedHours)
+    : { important: merged, hours: storedHours }
   const hours = enrichHoursFromImportant(prevHours, important)
   const okCount = results.filter((r) => r.ok).length
   const failCount = results.length - okCount
@@ -584,7 +582,9 @@ async function main() {
       : ''
   const meta = {
     ...prevMeta,
-    importantScrapedAt: scrapedAt,
+    importantLastAttemptAt: scrapedAt,
+    ...(okCount ? { importantScrapedAt: scrapedAt } : {}),
+    importantResults: results.map(({ resortId, ok, error }) => ({ id: resortId, ok, error })),
     importantNote: `Важное: ok ${okCount}, fail ${failCount}`,
     // Keep daily scrape source if present; annotate important refresh.
     source: prevMeta.source?.startsWith('scrape')

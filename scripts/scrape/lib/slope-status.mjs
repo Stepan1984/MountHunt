@@ -15,7 +15,7 @@
  * slopesOpen false and surface them in hours.summary when detected.
  */
 import { cleanText, loadHtml } from './parse.mjs'
-import { okhtaSeasonOpenMatch, zoldolSeasonOpenMatch } from './important.mjs'
+import { detectLazurnyeImportant, isFreshPublishedAt, okhtaSeasonOpenMatch, zoldolSeasonOpenMatch } from './important.mjs'
 
 /** Managed important ids that mean slopes/park are open (fresh sources). */
 export const SLOPE_OPEN_IMPORTANT_IDS = Object.freeze([
@@ -376,24 +376,27 @@ export function detectZoldolSlopeStatus(htmlOrPages, importantItems = []) {
 }
 
 /**
- * Lazurnye: trust fresh important ids; home page only for closed banner.
+ * Lazurnye: trust fresh important ids and the dated home ribbon.
  * Do not invent open from home alpine phrases (stale footer / old news).
  * @param {string} homeHtml
  * @param {object[]} [importantItems]
  */
 export function detectLazurnyeSlopeStatus(homeHtml, importantItems = []) {
-  if (hasFreshImportantOpen(importantItems, 'lazurnye-season-open')) {
+  const signals = importantItems.some(i => i?.id === 'lazurnye-season-open' || i?.id === 'lazurnye-season-closed')
+    ? importantItems
+    : detectLazurnyeImportant(homeHtml || '', 'https://lazoorsnow.ru/')
+  if (hasFreshImportantOpen(signals, 'lazurnye-season-open')) {
     return { slopesOpen: true }
   }
-  if (importantItems.some((i) => i?.id === 'lazurnye-season-closed')) {
+  if (signals.some((i) => i?.id === 'lazurnye-season-closed')) {
     return { slopesOpen: false }
   }
   const text = cleanText(loadHtml(homeHtml || '<body></body>')('body').text())
   if (alpineSlopesClosedMatch(text) || /Сезон\s*20\d{2}\s*закрыт/i.test(text)) {
     return { slopesOpen: false }
   }
-  // No fresh open id and no closed banner → fail-soft closed (never invent open).
-  return { slopesOpen: false }
+  // No evidence of a seasonal closure.
+  return { slopesOpen: undefined }
 }
 
 /**
@@ -411,16 +414,26 @@ export function detectTuutariSlopeStatus(importantItems = [], _newsHtml = '') {
   return { slopesOpen: false }
 }
 
-/**
- * Puhtolova from fresh important only (same archive risk as Tuutari).
- * @param {object[]} importantItems
- * @param {string} [_newsHtml] unused; kept for call-site compatibility
- */
-export function detectPuhtolovaSlopeStatus(importantItems = [], _newsHtml = '') {
-  if (hasFreshImportantOpen(importantItems, 'puhtolova-season-open')) {
-    return { slopesOpen: true }
+// Only a positive statement can establish the status. Keep the date of the
+// source so that a retained VK post cannot override a newer table reading.
+export function detectPuhtolovaSlopeStatus(importantItems = [], nowMs = Date.now()) {
+  let latest = 0
+  let slopesOpen
+  for (const item of importantItems) {
+    const ts = Date.parse(item.publishedAt)
+    if (!isFreshPublishedAt(item.publishedAt, undefined, nowMs) || ts > nowMs || ts <= latest) continue
+    const text = cleanText(item.title + ' ' + (item.body || ''))
+    const vk = item.id?.startsWith('puhtolova-vk-')
+    if (item.id === 'puhtolova-season-open' || (vk &&
+      /горнолыжный сезон (?:на Пухтолов[а-я]+ Гор[а-я]+ )?(?:уже )?открыт|основной склон (?:работает|открыт)|работа(?:ет|ют):? основной склон/i.test(text))) {
+      slopesOpen = true
+    } else if (['puhtolova-off-season', 'puhtolova-slopes-closed'].includes(item.id)
+      || (vk && /(?:горнолыжный|зимний) сезон закрыт|все склоны закрыты/i.test(text))) {
+      slopesOpen = false
+    } else continue
+    latest = ts
   }
-  return { slopesOpen: false }
+  return { slopesOpen }
 }
 
 /**

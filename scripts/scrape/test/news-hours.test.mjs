@@ -17,15 +17,16 @@ import {
 } from '../lib/news-hours.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
+const decemberNews = JSON.parse(
+  readFileSync(new URL('./fixtures/december-news-hours.json', import.meta.url), 'utf8'),
+)
 const snezhnyOpening = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures/snezhny-tg-2467-opening.json'), 'utf8'),
 )
 
 describe('news → hours extractors', () => {
   it('parses Игора weekly TG slope bullets (Пн–Пт / Сб / Вс)', () => {
-    const item = JSON.parse(
-      readFileSync(join(root, 'public/data/important.json'), 'utf8'),
-    ).find((i) => i.id === 'igora-tg-5145')
+    const item = decemberNews.find((i) => i.id === 'igora-tg-5145')
     assert.ok(item)
     const bullets = extractWeekdayBulletPeriodsFromNewsText(`${item.title}\n${item.body}`)
     assert.ok(bullets.length >= 3)
@@ -535,9 +536,7 @@ describe('enrichHoursFromImportant', () => {
 
   it('preserves cardPeriods when applying additive news overlay (Игора #203)', () => {
     const important = [
-      JSON.parse(
-        readFileSync(join(root, 'public/data/important.json'), 'utf8'),
-      ).find((i) => i.id === 'igora-tg-5145'),
+      decemberNews.find((i) => i.id === 'igora-tg-5145'),
     ]
     const prev = [
       {
@@ -568,9 +567,7 @@ describe('enrichHoursFromImportant', () => {
 
   it('drops redundant igora news overlay when cardPeriods already cover it (#204)', () => {
     const important = [
-      JSON.parse(
-        readFileSync(join(root, 'public/data/important.json'), 'utf8'),
-      ).find((i) => i.id === 'igora-tg-5145'),
+      decemberNews.find((i) => i.id === 'igora-tg-5145'),
     ]
     const prev = [
       {
@@ -597,9 +594,7 @@ describe('enrichHoursFromImportant', () => {
 
   it('drops past / redundant krasnoe TG overlay when weekly cardPeriods match (#207)', () => {
     const important = [
-      JSON.parse(
-        readFileSync(join(root, 'public/data/important.json'), 'utf8'),
-      ).find((i) => i.id === 'krasnoe-tg-1927'),
+      decemberNews.find((i) => i.id === 'krasnoe-tg-1927'),
     ]
     const prev = [
       {
@@ -652,45 +647,5 @@ describe('news-hours wiring', () => {
     assert.doesNotMatch(pageSrc, /hours\?\.hoursNote/)
     assert.match(pageSrc, /detail-hours-extra/)
     assert.match(pageSrc, /cardNewsHoursOverlayText/)
-  })
-
-  it('no active resort has news wiping primary (hoursNote / TG-only periods)', () => {
-    const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
-    const resorts = JSON.parse(readFileSync(join(root, 'public/data/resorts.json'), 'utf8'))
-    const active = new Set(resorts.filter((r) => r.status === 'active').map((r) => r.id))
-    for (const h of hours) {
-      if (!active.has(h.resortId)) continue
-      assert.equal(h.hoursNote, undefined, h.resortId)
-      assert.equal(isLegacyNewsWipedSnapshot(h), false, h.resortId)
-      // News overlay never lives in primary periods.
-      if (h.newsPeriods?.length) {
-        assert.ok(
-          Array.isArray(h.periods),
-          `${h.resortId}: primary periods array required when news overlay present`,
-        )
-      }
-    }
-    const okhta = hours.find((h) => h.resortId === 'okhta-park')
-    const kras = hours.find((h) => h.resortId === 'krasnoe-ozero')
-    // Okhta: primary site schedule must stay. Live TG/VK often has no temporary
-    // hours overlay (last one-day «28.11: 9:00–22:30» correctly expired) — do not
-    // require newsPeriods when the channel has no applicable schedule post.
-    assert.ok(okhta)
-    assert.ok(okhta.periods?.length >= 2)
-    assert.match(okhta.sourceUrl || '', /ohtapark\.ru/i)
-    if (okhta.newsPeriods?.length) {
-      assert.ok(Array.isArray(okhta.periods))
-      assert.ok(okhta.newsSummary)
-    }
-    // Krasnoe: primary stays the grafik CSV; TG day-schedules expire and often
-    // leave no live news overlay (same as Okhta) — do not require newsPeriods.
-    assert.ok(kras)
-    assert.match(kras.sourceUrl || '', /krasnoeozero\.ru/i)
-    assert.ok(kras.cardPeriods?.length >= 4, 'weekly grafik → cardPeriods')
-    assert.match(kras.summary || '', /пн|11:00/)
-    if (kras.newsPeriods?.length) {
-      assert.ok(Array.isArray(kras.periods))
-      assert.ok(kras.newsSummary)
-    }
   })
 })

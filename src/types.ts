@@ -59,6 +59,7 @@ export type Resort = {
 export type HoursSnapshot = {
   resortId: string
   scrapedAt: string | null
+  lastAttemptAt?: string | null
   sourceUrl: string | null
   summary: string
   periods?: { days: string; open: string; close: string }[]
@@ -150,6 +151,7 @@ export type SkipassGroup = {
 export type PriceSnapshot = {
   resortId: string
   scrapedAt: string | null
+  lastAttemptAt?: string | null
   sourceUrl: string | null
   currency: 'RUB'
   /** Flat list for cards / fail-soft UI when groups are absent. */
@@ -177,6 +179,7 @@ export type ImportantItem = {
 }
 
 export type Meta = {
+  versions?: Record<string, string>
   updatedAt: string
   source: string
   note?: string
@@ -234,12 +237,15 @@ export type CardTagsDocument = {
   >
 }
 
+export type DataKey = 'resorts' | 'hours' | 'prices' | 'important' | 'cardTags'
+
 export type SiteData = {
   resorts: Resort[]
   hours: HoursSnapshot[]
   prices: PriceSnapshot[]
   important: ImportantItem[]
-  meta: Meta
+  meta: Meta | null
+  unavailable: ReadonlySet<DataKey | 'meta'>
   /** Optional — missing file → no news badges (fail-soft). */
   cardTags?: CardTagsDocument | null
 }

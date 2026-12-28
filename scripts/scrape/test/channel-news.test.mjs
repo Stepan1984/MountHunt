@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
+import { freezeNewsClock } from './fixture-clock.mjs'
 import { fileURLToPath } from 'node:url'
 import {
   channelTitleBody,
@@ -32,6 +33,8 @@ const yukkiVkFixture = join(root, 'fixtures/skyukki-vk.html')
 const puhtolovaVkFixture = join(root, 'fixtures/puhgora-vk.html')
 
 describe('channel-news', () => {
+  beforeEach(freezeNewsClock)
+
   it('lists TG/VK for every active resort with community channels in seed', () => {
     const byId = Object.fromEntries(RESORT_CHANNEL_SOURCES.map((s) => [s.resortId, s]))
     assert.ok(byId['okhta-park']?.telegram && byId['okhta-park']?.vk)
@@ -454,6 +457,8 @@ describe('channel-news', () => {
 })
 
 describe('telegram channel deep fetch', () => {
+  beforeEach(freezeNewsClock)
+
   it('reads older-page before id from preview HTML', () => {
     const html = `
       <html><body>

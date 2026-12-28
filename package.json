@@ -12,6 +12,9 @@
     "scrape": "node scripts/scrape.mjs",
     "scrape:important": "node scripts/scrape-important.mjs",
     "scrape:card-tags": "node scripts/scrape-card-tags.mjs",
+    "test:unit": "node scripts/scrape/test/run.mjs unit",
+    "test:integration": "node scripts/scrape/test/run.mjs integration",
+    "test:quality": "node scripts/scrape/test/run.mjs quality",
     "test:scrape": "node --test scripts/scrape/test/*.test.mjs",
     "data:refresh": "node scripts/refresh-seed.mjs"
   },

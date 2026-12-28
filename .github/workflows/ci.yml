@@ -1,0 +1,30 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - run: npm run test:quality
+      - run: node scripts/check-data.mjs
+      - run: npm run data:refresh
+      - run: node scripts/check-data.mjs --versions
+      # npm run build runs tsc -b before Vite.
+      - run: npm run build
+      - run: node scripts/check-pages.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/smoke-pages.mjs

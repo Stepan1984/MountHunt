@@ -5,14 +5,15 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
+import { freezeNewsClock } from './fixture-clock.mjs'
 import { fileURLToPath } from 'node:url'
 import {
   detectChannelNewsFromVk,
   resortChannelPostRelevant,
 } from '../lib/channel-news.mjs'
 import { buildResortTags, classifyItem } from '../lib/card-tags.mjs'
-import { detectProgressionSpotImportant } from '../lib/important.mjs'
+import { detectProgressionSpotImportant, mergeImportantFailSoft } from '../lib/important.mjs'
 import { enrichHoursFromImportant } from '../lib/news-hours.mjs'
 import {
   listVkWallPostRefs,
@@ -30,6 +31,8 @@ const communityFixture = join(root, 'fixtures/progression-spot-vk.html')
 const wall200Fixture = join(root, 'fixtures/progression-spot-vk-wall-200.html')
 
 describe('Progression Spot open (MH-422)', () => {
+  beforeEach(freezeNewsClock)
+
   const communityHtml = readFileSync(communityFixture, 'utf8')
   const wall200Html = readFileSync(wall200Fixture, 'utf8')
 
@@ -136,6 +139,22 @@ describe('Progression Spot open (MH-422)', () => {
       ),
       'Работает',
     )
+  })
+
+  it('failed VK read preserves both the managed opening and the last channel posts', () => {
+    const resortId = 'progression-spot'
+    const prior = [
+      { resortId, id: 'progression-season-open', publishedAt: '2026-12-01T00:00:00Z' },
+      { resortId, id: 'progression-vk-201', publishedAt: '2026-12-01T00:00:00Z' },
+    ]
+    const packed = detectProgressionSpotImportant([], { vkFetched: false })
+    const merged = mergeImportantFailSoft(prior, [{ resortId, ok: true, ...packed }])
+    assert.deepEqual(merged, prior)
+
+    const closed = detectProgressionSpotImportant([
+      { resortId, id: 'progression-vk-202', title: 'Сезон закрыт' },
+    ], { vkFetched: true })
+    assert.deepEqual(mergeImportantFailSoft(merged, [{ resortId, ok: true, ...closed }]), closed.items)
   })
 
   it('winter «режим работы» VK card seeds progression-season-open', () => {

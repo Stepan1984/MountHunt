@@ -1,11 +1,9 @@
 import { Link } from 'react-router-dom'
-import { cardBadgeSlots, liveCardTags, resolveActiveCardStatus } from '../lib/card-tags'
+import { resolveActiveCardStatus } from '../lib/slopes'
+import { freshness } from '../lib/freshness'
+import { cardBadgeSlots, liveCardTags } from '../lib/card-tags'
 import { useCardTagClock } from '../lib/use-card-tag-clock'
-import {
-  cardHoursText,
-  cardNewsHoursOverlayText,
-  hoursFor,
-} from '../lib/data'
+import { cardHoursText, cardNewsHoursOverlayText, hoursFor } from '../lib/hours'
 import type { CardTagsDocument, HoursSnapshot, ImportantItem, Resort } from '../types'
 
 type Props = {
@@ -25,7 +23,8 @@ export function ResortCard({
   const h = hoursFor(resort.id, hours)
   // News-derived badges (rules, MSK end-of-day expiry). The clock re-renders
   // at the nearest expiry, so a badge cannot outlive midnight in an open tab.
-  const tagClock = useCardTagClock(cardTags, resort.id)
+  const tagClock = useCardTagClock(cardTags, resort.id, h?.scrapedAt)
+  const age = freshness('hours', h, tagClock)
   const rawNewsTags = !inactive ? liveCardTags(cardTags, resort.id, tagClock) : []
   const untilSeasonTag = rawNewsTags.find((tag) => tag.id === 'closure.until_season')
   const partialTag = rawNewsTags.find((tag) => tag.id === 'restriction.partial')
@@ -85,6 +84,7 @@ export function ResortCard({
         ) : null}
       </div>
       <p className="resort-card__area">{resort.city_or_district || resort.area}</p>
+      {status?.needsCheck && <small className="muted">Статус склонов требует уточнения</small>}
       {showHours ? (
         <div className="resort-card__facts">
           <div className="resort-card__hours">
@@ -96,6 +96,9 @@ export function ResortCard({
               </>
             ) : null}
           </div>
+          {hasPrimaryHours && age !== 'актуально' && (
+            <small className="muted">Актуальность расписания: {age}</small>
+          )}
         </div>
       ) : null}
     </article>

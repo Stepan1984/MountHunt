@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'node:test'
+import { freezeNewsClock } from './fixture-clock.mjs'
 import { fileURLToPath } from 'node:url'
 import {
   detectDropParkImportant,
@@ -59,6 +60,8 @@ const zoldolHoursScheduleFixture = join(
 )
 
 describe('important detectors', () => {
+  beforeEach(freezeNewsClock)
+
   it('detects Zoldol closed slopes from hours copy', () => {
     const html = '<html><body><p>Горнолыжные склоны закрыты на летний период</p></body></html>'
     const items = detectZoldolImportant(html, 'https://zoldol.ru/vremya-raboty')
@@ -812,6 +815,8 @@ describe('important workflow wiring', () => {
 })
 
 describe('catalog source detectors', () => {
+  beforeEach(freezeNewsClock)
+
   it('detects Tuutari season prep from dated news', () => {
     const html =
       '<html><body><p>20.11.2026 Набор в детские группы</p><p>18.11.2026 Сезон 2026-2027 Ждем первых морозов и в бой !</p><p>15.11.2026 Горнолыжная школа</p></body></html>'
@@ -922,15 +927,13 @@ describe('catalog source detectors', () => {
     assert.ok(next.find((i) => i.id === 'tuutari-season-open'))
   })
 
-  it('stale Puhtolova season open → sticky off-season, not season-open', () => {
+  it('stale Puhtolova announcement says nothing about the current season', () => {
     const html =
       '<html><body><p>17.12.2025 Открытие сезона 20 декабря!</p><p>08.03.2026 SUPER четверг</p></body></html>'
     const items = detectPuhtolovaImportant(html, 'https://puhgora.ru/o-kurorte/novosti-i-akcii', {
       scrapedAt: '2026-12-06T01:00:00Z',
     })
-    assert.equal(items.length, 1)
-    assert.equal(items[0].id, 'puhtolova-off-season')
-    assert.equal(items[0].publishedAt, '2026-12-06T01:00:00Z')
+    assert.deepEqual(items, [])
   })
 
   it('authored Drop Park open wins over prior-season TG about', () => {
@@ -1038,6 +1041,8 @@ describe('catalog source detectors', () => {
 })
 
 describe('Krasnoe Telegram (@redlakeclub)', () => {
+  beforeEach(freezeNewsClock)
+
   it('parses posts from t.me/s HTML fixture', () => {
     const html = readFileSync(krasnoeTgFixture, 'utf8')
     const posts = parseTelegramChannelHtml(html)
@@ -1215,6 +1220,8 @@ describe('Krasnoe Telegram (@redlakeclub)', () => {
 })
 
 describe('Спортпарк Путилово (@SPORTPARKPUTILOVO)', () => {
+  beforeEach(freezeNewsClock)
+
   it('parses session hours from TG-style copy', () => {
     const pack = parsePutilovoHoursFromText(
       'Всех желающих ждем завтра 11.03.2026 с 12:00-19:00 с быстрым канатом',

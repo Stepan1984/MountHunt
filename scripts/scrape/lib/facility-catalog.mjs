@@ -11,32 +11,12 @@
  * Source of truth: FACILITY_CATALOG below (repo code, not hourly scrape JSON).
  */
 
-/** @typedef {{ id: string, label: string }} FacilityEntity */
+export { FACILITY_STATUS_VALUES } from '../../../shared/facility-status.ts'
 
-/**
- * @typedef {{
- *   resortId: string,
- *   lifts: FacilityEntity[],
- *   slopes: FacilityEntity[],
- * }} ResortFacilityCatalog
- */
-
-/** Closed vocabulary for scrape facility flags. */
-export const FACILITY_STATUS_VALUES = Object.freeze(['open', 'closed', 'unknown'])
-
-/** @typedef {'open' | 'closed' | 'unknown'} FacilityStatus */
-
-/**
- * Optional runtime layer shape (filled by facility-status / card-tags).
- * Keys are facility entity ids from the static catalog.
- *
- * @typedef {{
- *   resortId: string,
- *   lifts?: Record<string, FacilityStatus>,
- *   slopes?: Record<string, FacilityStatus>,
- *   updatedAt?: string | null,
- * }} ResortFacilityStatus
- */
+/** @typedef {import('../../../shared/facility-status.ts').FacilityEntity} FacilityEntity */
+/** @typedef {import('../../../shared/facility-status.ts').ResortFacilityCatalog} ResortFacilityCatalog */
+/** @typedef {import('../../../shared/facility-status.ts').FacilityStatus} FacilityStatus */
+/** @typedef {import('../../../shared/facility-status.ts').ResortFacilityStatus} ResortFacilityStatus */
 
 const ID_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
 
@@ -183,11 +163,12 @@ export const FACILITY_CATALOG = Object.freeze({
   ),
   'progression-spot': empty(),
   // Source: zoldol.ru/zdmap → dash.zoldol.ru Mapplic map092025 (level «Золотая долина»).
-  // Slopes: labeled sklon1–5 + uchebny. Lifts: tow-5 + tow-training on map; tow-2 from
-  // dash working widget («работают подъёмники: 2» with slopes 2 + учебный).
+  // Slopes: labeled sklon1–5 + uchebny. Lifts: tow-5 + tow-training on map; numbered lifts 1 and 2
+  // from dash working widget («Работают подъёмники: 1, 2»).
   // Site identity is Золотая долина (not snezhny). Amenities / summer parks skipped.
   'zolotaya-dolina': entry(
     [
+      entity('tow-1', 'Подъёмник №1'),
       entity('tow-2', 'Бугельный подъёмник №2'),
       entity('tow-5', 'Бугельный подъёмник (склон 5)'),
       entity('tow-training', 'Бесплатный подъёмник учебного склона'),

@@ -13,14 +13,16 @@ permissions:
 
 jobs:
   refresh-important:
-    runs-on: ubuntu-latest
-    # A scheduled run and a manual dispatch must not race on git push.
+    if: github.ref == 'refs/heads/main'
     concurrency:
-      group: important-refresh
+      group: refresh-public-data
       cancel-in-progress: false
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -44,6 +46,9 @@ jobs:
       - name: Rebuild card tags
         run: npm run scrape:card-tags
 
+      - name: Check data and report changes
+        run: node scripts/check-data.mjs --refresh hourly
+
       - name: Commit important + hours + card tags if changed
         run: |
           git config user.name "github-actions[bot]"
@@ -54,7 +59,5 @@ jobs:
             echo "Нет изменений «Важного» / часов / бейджей"
           else
             git commit -m "chore(data): обновление Важного, часов и бейджей (hourly)"
-            # Another run may have pushed while this job was scraping.
-            git pull --rebase
             git push
           fi

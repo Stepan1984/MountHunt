@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ImportantItemCard } from '../components/ImportantItemCard'
-import { allImportantNews } from '../lib/data'
+import { allImportantNews } from '../lib/news'
 import type { SiteData } from '../types'
 
 const ALL_RESORTS = 'all'
@@ -88,7 +88,10 @@ export function NewsPage({ data }: { data: SiteData }) {
         </div>
       ) : null}
 
-      {items.length === 0 ? (
+      {data.unavailable.has('important') && (
+        <p className="muted" role="status">Обновление новостей временно недоступно.</p>
+      )}
+      {data.unavailable.has('important') && items.length === 0 ? null : items.length === 0 ? (
         <p className="muted">Пока нет новостей по склонам.</p>
       ) : filtered.length === 0 ? (
         <p className="muted">Пока нет новостей по этому курорту.</p>

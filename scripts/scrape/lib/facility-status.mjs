@@ -320,6 +320,15 @@ function statusFromCue(cue, text, entityRe) {
   return 'unknown'
 }
 
+// «Сегодня открыты 1, 2, 3 и 5 склоны» in the trails service widget.
+export function okhtaOpenTrailIds(text) {
+  const match = String(text || '').match(/(?:^|[.!?]\s*|частичная работа склонов\s+)сегодня\s+открыт[ыа]?\s+((?:№\s*)?\d+(?:\s*(?:,|и)\s*(?:№\s*)?\d+)*)\s+склон(?:ы|а)?(?:[.!]|$)/i)
+  if (!match) return []
+  const ids = match[1].match(/\d+/g).map(n => 'trail-' + n)
+  const { slopes } = getResortFacilities('okhta-park')
+  return ids.every(id => slopes.some(row => row.id === id)) ? ids : []
+}
+
 /**
  * @param {string} resortId
  * @param {string} text
@@ -412,6 +421,10 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
     }
   }
 
+  if (resortId === 'okhta-park') {
+    for (const id of okhtaOpenTrailIds(t)) slopes[id] = 'open'
+  }
+
   // Okhta news: «будут работать первый и второй склоны» → trail-1/trail-2 open.
   // Skip when the pair is closed / not working.
   if (resortId === 'okhta-park' && /первы[йи]\s+и\s+второ/.test(t)) {
@@ -440,13 +453,13 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
         slopes.training = 'open'
       }
     }
-    const liftWidget = t.match(/работают\s+подъ[её]мник[а-я]*\s*[:—-]?\s*(\d+)/)
-    const liftCount = liftWidget ? Number(liftWidget[1]) : 0
-    if (liftCount >= 2 && slopes['slope-2'] === 'open' && slopes.training === 'open') {
-      if (lifts['tow-2'] !== 'closed') lifts['tow-2'] = 'open'
-      if (lifts['tow-training'] !== 'closed') lifts['tow-training'] = 'open'
-    } else if (liftCount === 1 && slopes.training === 'open') {
-      if (lifts['tow-training'] !== 'closed') lifts['tow-training'] = 'open'
+    // The widget lists lift IDs, independent of the list of open slopes.
+    const liftWidget = t.match(/работают подъемники:\s*(\d+(?:\s*,\s*\d+)*)\s*(?:\.|$)/)
+    if (liftWidget) {
+      for (const number of liftWidget[1].split(/\s*,\s*/)) {
+        const id = 'tow-' + number
+        if (catalog.lifts.some(lift => lift.id === id)) lifts[id] = 'open'
+      }
     }
   }
 
@@ -549,6 +562,8 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
  *   sourceItemIds: string[],
  *   sourceUrl?: string,
  *   newestTs: number,
+ *   replaceLifts?: boolean,
+ *   replaceSlopes?: boolean,
  * } | null}
  */
 export function mergeFacilityStatusFromImportantItems(resortId, items) {
@@ -559,8 +574,10 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
   if (!relevant.length) return null
 
   /** @type {Record<string, { st: FacilityStatus, ts: number, itemId?: string, sourceUrl?: string }>} */
-  const liftState = {}
-  const slopeState = {}
+  let liftState = {}
+  let replaceLifts = false
+  let slopeState = {}
+  let replaceSlopes = false
 
   const sorted = [...relevant].sort(
     (a, b) =>
@@ -575,6 +592,28 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
       { updatedAt: item.publishedAt || item.updatedAt || null },
     )
     if (!snap) continue
+    if (item.id === 'okhta-slopes-partial' && okhtaOpenTrailIds(item.body).length) {
+      slopeState = {}
+      replaceSlopes = true
+    }
+    // Igora publishes the full weekly slope inventory under this heading.
+    // Replace previously reported facilities, then apply any newer updates.
+    if (resortId === 'igora' && /режим работы курорта/i.test(item.title) &&
+        /склоны и подъ[её]мники/i.test(item.body) &&
+        /пн\s*[-–—]\s*пт/i.test(item.body) && Object.values(snap.slopes ?? {}).includes('open')) {
+      slopeState = {}
+      replaceSlopes = true
+      if (Object.values(snap.lifts ?? {}).includes('open')) {
+        liftState = {}
+        replaceLifts = true
+      }
+    }
+    // A numeric list from the official widget supersedes older lift reports
+    // and previousFacilities. A single lift mentioned in news does not.
+    if (item.id === 'zoldol-slopes-partial' && Object.values(snap.lifts ?? {}).includes('open')) {
+      liftState = {}
+      replaceLifts = true
+    }
     const ts = Date.parse(item.publishedAt || item.updatedAt || '') || 0
     for (const [id, st] of Object.entries(snap.lifts || {})) {
       if (!st || st === 'unknown') continue
@@ -613,6 +652,8 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
   return {
     status,
     sourceItemIds: [...new Set(sourceItemIds)],
+    ...(replaceLifts ? { replaceLifts } : {}),
+    ...(replaceSlopes ? { replaceSlopes } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
     newestTs,
   }

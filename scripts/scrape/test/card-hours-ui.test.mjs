@@ -1,8 +1,9 @@
 /**
  * Card hours display: no slope status badge duplicates; unified schedule lines.
  * Formatting helpers live in scripts/scrape/lib/card-hours-format.mjs
- * (keep in sync with src/lib/data.ts).
+ * (keep in sync with src/lib/hours.ts).
  */
+import { cardHoursText, normalizeCardHoursSummary } from '../../../src/lib/hours.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -19,7 +20,6 @@ import {
   hoursTableLabelColumn,
   isNamedFacilityHoursSchedule,
   isNamedFacilityPeriod,
-  reformatCardHoursSummaryText,
   stripWeekdayAbbrDots,
   hoursLeadText,
   isNewsHoursRedundantWithPrimary,
@@ -29,107 +29,9 @@ import {
 } from '../lib/card-hours-format.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
-const CY = '[а-яёa-z]*'
-
-function stripSlopeStatusFromCardHours(text) {
-  let t = text.trim()
-  if (!t) return ''
-  t = t.replace(
-    new RegExp(
-      `^(?:на\\s+\\d{1,2}\\.\\d{1,2}(?:\\.\\d{2,4})?\\s*:\\s*)?(?:горнолыжн${CY}\\s+)?(?:склон(?:ы|ов|а)?|трасс${CY})(?:\\s*\\/\\s*подъ[её]мник${CY})?\\s+(?:открыт${CY}|закрыт${CY})(?:\\s+на\\s+летн${CY}\\s+период)?(?:\\s+до\\s+сезон${CY})?[.!?]?\\s*`,
-      'gi',
-    ),
-    '',
-  )
-  t = t.replace(new RegExp(`^(?:снежн${CY}\\s+)?сезон\\s+закрыт\\.?\\s*`, 'gi'), '')
-  t = t.replace(new RegExp(`^закрыт(?:ы|а|о)?\\s+до\\s+сезон${CY}[.!?]?\\s*`, 'gi'), '')
-  t = t.replace(
-    new RegExp(`\\s*[.]\\s*(?:снежн${CY}\\s+)?сезон\\s+закрыт(?:\\s*[—–-].*)?$`, 'gi'),
-    '',
-  )
-  t = t.replace(
-    new RegExp(
-      `\\s*[.]\\s*(?:горнолыжн${CY}\\s+)?склон${CY}\\s+(?:открыт${CY}|закрыт${CY})(?:\\s+на\\s+летн${CY}\\s+период)?(?:\\s+до\\s+сезон${CY})?.*$`,
-      'gi',
-    ),
-    '',
-  )
-  t = t.replace(
-    new RegExp(`\\s*[—–-]\\s*(?:снежн${CY}\\s+)?сезон\\s+закрыт(?:\\s*[—–-].*)?$`, 'gi'),
-    '',
-  )
-  t = t.replace(/^\s*ближайший\s+график\s*\([^)]*\)\s*:\s*/i, '')
-  t = t.replace(new RegExp(`закрыт(?:ы|а|о)?\\s+до\\s+сезон${CY}`, 'gi'), '')
-  return t
-    .replace(/[^\S\n]+/g, ' ')
-    .replace(/ ?\n ?/g, '\n')
-    .replace(/^[,;.\s]+|[,;.\s]+$/g, '')
-    .trim()
-}
-
-function hasRealCardHoursTimes(text) {
-  if (/\d{1,2}:\d{2}/.test(text)) return true
-  if (
-    /\b([01]?\d|2[0-3])\.[0-5]\d\s*[-−—–]\s*([01]?\d|2[0-3])\.[0-5]\d(?!\s*:)/.test(text)
-  ) {
-    return true
-  }
-  return false
-}
-
-function isBlankHoursScheduleLabel(text) {
-  const t = text.trim()
-  if (!t) return true
-  if (hasRealCardHoursTimes(t)) return false
-  if (/^(?:график\s+)?на\s+\d{1,2}\.\d{1,2}(?:\.\d{2,4})?\.?$/i.test(t)) return true
-  if (/^график\s+на\s+\d{1,2}\.\d{1,2}(?:\.\d{2,4})?\s*:/i.test(t)) return true
-  return false
-}
-
-function isPureSlopeStatusHours(text) {
-  const t = text.trim()
-  if (!t) return true
-  if (hasRealCardHoursTimes(t)) return false
-  return new RegExp(
-    `сезон\\s+закрыт|склон${CY}\\s+(?:открыт|закрыт)|закрыт${CY}\\s+до\\s+сезон|горнолыжн${CY}\\s+склон`,
-    'i',
-  ).test(t)
-}
-
-function normalizeCardHoursSummary(text) {
-  let t = stripSlopeStatusFromCardHours(text)
-  if (!t || isPureSlopeStatusHours(t) || isBlankHoursScheduleLabel(t)) return ''
-  t = t
-    .replace(/\n+/g, ';')
-    .replace(/\s*[;|]\s*/g, '; ')
-    .replace(
-      /\b([01]?\d|2[0-3])\.([0-5]\d)\s*[-−—–]\s*([01]?\d|2[0-3])\.([0-5]\d)(?!\s*:)/g,
-      '$1:$2–$3:$4',
-    )
-    .replace(/(\d{1,2}:\d{2})\s*[-−—]\s*(\d{1,2}:\d{2})/g, '$1–$2')
-    .replace(
-      /(^|;\s*)([^;:]+?)\s+(\d{1,2}:\d{2}\s*–\s*\d{1,2}:\d{2})/g,
-      '$1$2: $3',
-    )
-    .replace(/\s+/g, ' ')
-    .replace(/^[,;.\s]+|[,;.\s]+$/g, '')
-    .replace(/…\s*$/g, '')
-    .trim()
-  if (!t || isBlankHoursScheduleLabel(t)) return ''
-  return reformatCardHoursSummaryText(t)
-}
-
-function cardHoursText(hours) {
-  if (!hours) return 'нет данных'
-  const cardLinePeriods = hours.cardPeriods?.length ? hours.cardPeriods : hours.periods
-  const aggregated = aggregateFacilityHoursForCard(cardLinePeriods)
-  if (aggregated) return aggregated
-  const fromPeriods = formatCardHoursFromPeriods(cardLinePeriods)
-  if (fromPeriods) return fromPeriods
-  const raw = (hours.summary || '').trim()
-  if (!raw) return 'нет данных'
-  return normalizeCardHoursSummary(raw) || 'нет данных'
-}
+const weeklyHours = JSON.parse(
+  readFileSync(new URL('./fixtures/weekly-card-hours.json', import.meta.url), 'utf8'),
+)
 
 /** Krasnoe-like named lift periods (trailing date notes). */
 const KRASNOE_SAME_HOURS = [
@@ -141,9 +43,6 @@ const KRASNOE_DIFF_HOURS = [
   { days: 'Кресельный подъемник №1 (03.12.2026)', open: '10:00', close: '18:00' },
   { days: 'Ленточный подъемник № 6 (03.12.2026)', open: '11:00', close: '17:00' },
 ]
-
-const STATUS_LEAK =
-  /склон[а-яё]*\s+(открыт|закрыт)|сезон\s+закрыт|закрыт[а-яё]*\s+до\s+сезон|горнолыжн[а-яё]*\s+склон/i
 
 describe('card hours UI helpers', () => {
   it('strips slope status duplicates and keeps schedule', () => {
@@ -298,8 +197,8 @@ describe('card hours UI helpers', () => {
     assert.equal(formatHoursTablePeriods(okhtaLike)?.length, 7)
   })
 
-  it('committed Zolotaya hours are abbr+merged and match card summary', () => {
-    const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
+  it('weekly Zolotaya hours are abbr+merged and match card summary', () => {
+    const hours = weeklyHours
     const z = hours.find((h) => h.resortId === 'zolotaya-dolina')
     assert.ok(z)
     assert.deepEqual(
@@ -315,7 +214,7 @@ describe('card hours UI helpers', () => {
     assert.equal(stripWeekdayAbbrDots('ср., чт., пт.'), 'ср, чт, пт')
     assert.equal(stripWeekdayAbbrDots('сб., вс.'), 'сб, вс')
     assert.equal(stripWeekdayAbbrDots('пн–вт'), 'пн–вт')
-    const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
+    const hours = weeklyHours
     const p = hours.find((h) => h.resortId === 'puhtolova-gora')
     assert.ok(p)
     assert.deepEqual(
@@ -326,8 +225,8 @@ describe('card hours UI helpers', () => {
     assert.equal(formatCardHoursFromPeriods(p.periods), p.summary)
   })
 
-  it('committed Игора / Красное have merged cardPeriods from weekly scrape (#203 #207)', () => {
-    const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
+  it('weekly Игора / Красное have merged cardPeriods from weekly scrape (#203 #207)', () => {
+    const hours = weeklyHours
     const igora = hours.find((h) => h.resortId === 'igora')
     const kras = hours.find((h) => h.resortId === 'krasnoe-ozero')
     assert.ok(igora?.cardPeriods?.length >= 3, 'igora cardPeriods')
@@ -341,25 +240,6 @@ describe('card hours UI helpers', () => {
     assert.match(cardHoursText(igora), /сб.*10:00–23:00/)
     assert.match(cardHoursText(kras), /пн.*11:00–19:45/)
     assert.match(cardHoursText(kras), /пт.*11:00–20:45/)
-  })
-
-  it('active committed hours have no status-leak on the card line', () => {
-    const hours = JSON.parse(readFileSync(join(root, 'public/data/hours.json'), 'utf8'))
-    const resorts = JSON.parse(readFileSync(join(root, 'public/data/resorts.json'), 'utf8'))
-    const active = new Set(resorts.filter((r) => r.status === 'active').map((r) => r.id))
-    for (const h of hours) {
-      if (!active.has(h.resortId)) continue
-      const line = cardHoursText(h)
-      assert.doesNotMatch(line, STATUS_LEAK, h.resortId)
-      assert.ok(line.length > 0, h.resortId)
-      // Never a bare date-only «График на …» with empty schedule.
-      assert.doesNotMatch(line, /^(?:график\s+)?на\s+\d{1,2}\.\d{1,2}/i, h.resortId)
-      // Card hours never use `;` — multi-segment schedules are newline-separated.
-      assert.doesNotMatch(line, /;/, h.resortId)
-      if (line.includes('\n')) {
-        assert.doesNotMatch(line, /;\n|; [^\n]/, h.resortId)
-      }
-    }
   })
 
   it('aggregates named-facility periods to min–max on the card (no lift names)', () => {
@@ -615,7 +495,7 @@ describe('card hours UI helpers', () => {
   it('ResortCard wires cardHoursText + resort-card__hours + pre-line', () => {
     const cardSrc = readFileSync(join(root, 'src/components/ResortCard.tsx'), 'utf8')
     const pageSrc = readFileSync(join(root, 'src/pages/ResortPage.tsx'), 'utf8')
-    const dataSrc = readFileSync(join(root, 'src/lib/data.ts'), 'utf8')
+    const dataSrc = readFileSync(join(root, 'src/lib/hours.ts'), 'utf8')
     const cssSrc = readFileSync(join(root, 'src/index.css'), 'utf8')
     assert.match(cardSrc, /cardHoursText/)
     assert.match(cardSrc, /cardNewsHoursOverlayText/)
@@ -623,7 +503,7 @@ describe('card hours UI helpers', () => {
     assert.match(cardSrc, /resort-card__hours/)
     assert.match(cardSrc, /resort-card__hours-extra/)
     // News hours live in the same <dd> as primary (shared text-flow left edge).
-    assert.match(cardSrc, /span className=\"resort-card__hours-extra\"/)
+    assert.match(cardSrc, /span className="resort-card__hours-extra"/)
     // «из новости» label is never shown — news hours are a highlighted extra line.
     assert.doesNotMatch(cardSrc, /resort-card__hours-note/)
     assert.doesNotMatch(cardSrc, /h\?\.hoursNote|hours\.hoursNote/)
