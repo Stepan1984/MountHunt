@@ -17,7 +17,16 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "28.12",
+        "open": "9:00",
+        "close": "22:30"
+      }
+    ],
+    "newsSummary": "28.12: 9:00–22:30",
+    "newsSourceUrl": "https://t.me/OhtaPark/11020"
   },
   {
     "resortId": "igora",
@@ -427,7 +436,16 @@
       }
     ],
     "status": "partial",
-    "slopesOpen": false
+    "slopesOpen": false,
+    "newsPeriods": [
+      {
+        "days": "сб–вс",
+        "open": "11:00",
+        "close": "20:30"
+      }
+    ],
+    "newsSummary": "сб–вс: 11:00–20:30",
+    "newsSourceUrl": "https://t.me/dropsnowpark/1045"
   },
   {
     "resortId": "jib-palace",

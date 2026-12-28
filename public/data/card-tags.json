@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T00:45:44.178Z",
+  "updatedAt": "2026-12-28T07:52:28.413Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -8,7 +8,10 @@
         "kind": "warning",
         "label": "Частичное ограничение",
         "severity": "warn",
-        "sourceItemIds": [],
+        "sourceItemIds": [
+          "okhta-tg-11020"
+        ],
+        "sourceUrl": "https://t.me/OhtaPark/11020",
         "expiresAt": "9999-12-31T20:59:59.999Z",
         "detail": "работают только трасса 2",
         "facilities": {
@@ -83,9 +86,9 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "krasnoe-tg-1973"
+          "krasnoe-tg-1976"
         ],
-        "sourceUrl": "https://t.me/redlakeclub/1973",
+        "sourceUrl": "https://t.me/redlakeclub/1976",
         "detail": "работают только трасса №4 — основной склон, трасса №10 — учебная, трасса №11 — новый кулуар, подъёмник №1, подъёмник №2, ленточный подъёмник №6 и подъёмник №10",
         "facilities": {
           "slopes": {
@@ -206,6 +209,21 @@
         }
       }
     ],
+    "drop-park": [
+      {
+        "id": "restriction.partial",
+        "kind": "warning",
+        "label": "Частичное ограничение",
+        "severity": "warn",
+        "sourceItemIds": [
+          "drop-tg-1045"
+        ],
+        "sourceUrl": "https://t.me/dropsnowpark/1045",
+        "eventDate": "2026-12-30",
+        "detail": "В новогодние праздники работаем по графику: 29-30 декабря работаем с 11:00 до 20:30 31 декабря выходной 🎄 1 января работаем по погоде с…",
+        "expiresAt": "2026-12-30T20:59:59.999Z"
+      }
+    ],
     "jib-palace": [
       {
         "id": "closure.until_season",
@@ -239,7 +257,7 @@
       "slopes": {
         "trail-2": "open"
       },
-      "updatedAt": "2026-12-28T00:45:44.178Z"
+      "updatedAt": "2026-12-28T07:52:28.413Z"
     },
     "igora": {
       "resortId": "igora",
@@ -255,7 +273,7 @@
         "tow-mop": "open",
         "tow-platter": "open"
       },
-      "updatedAt": "2026-12-28T00:45:44.178Z"
+      "updatedAt": "2026-12-28T07:52:28.413Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -271,7 +289,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-28T00:45:44.178Z"
+      "updatedAt": "2026-12-28T07:52:28.413Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -286,7 +304,7 @@
         "magic-carpet-6": "open",
         "chair-10": "open"
       },
-      "updatedAt": "2026-12-28T00:45:44.178Z"
+      "updatedAt": "2026-12-28T07:52:28.413Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -300,7 +318,7 @@
         "tow-2": "open",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-28T00:45:44.178Z"
+      "updatedAt": "2026-12-28T07:52:28.413Z"
     },
     "snezhny": {
       "resortId": "snezhny",
@@ -309,14 +327,14 @@
         "funpark-crocodile": "open",
         "sport": "open"
       },
-      "updatedAt": "2026-12-28T00:45:44.178Z"
+      "updatedAt": "2026-12-28T07:52:28.413Z"
     },
     "lazurnye-ozera": {
       "resortId": "lazurnye-ozera",
       "slopes": {
         "main": "open"
       },
-      "updatedAt": "2026-12-28T00:45:44.178Z"
+      "updatedAt": "2026-12-28T07:52:28.413Z"
     }
   }
 }
