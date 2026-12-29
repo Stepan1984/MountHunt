@@ -16,6 +16,7 @@ import {
 } from '../lib/parse.mjs'
 import { PUHT_HOURS_URL } from '../lib/puhtolova-working.mjs'
 import { detectPuhtolovaSlopeStatus } from '../lib/slope-status.mjs'
+import { buildHolidayPeriods } from '../lib/holiday-hours.mjs'
 
 const PRICES_URL = 'https://puhgora.ru/uslugi/ceny-na-podyomniki'
 const WEBCAM_URL = 'https://puhgora.ru/web-camera'
@@ -259,11 +260,6 @@ function parseRentalTable(rows, category) {
   return { category, columns, columnGroups, rows: out }
 }
 
-/** @param {number} n */
-function pad2(n) {
-  return String(n).padStart(2, '0')
-}
-
 /**
  * Visible page text without scripts, styles or HTML comments.
  * @param {import('cheerio').CheerioAPI} $
@@ -291,65 +287,6 @@ function parseSeasonAnchor(html) {
   if (endYear <= startYear) endYear += 100
   if (endYear !== startYear + 1) return null
   return { startYear, endYear }
-}
-
-/**
- * Parse a holiday date label like «31 декабря», «1 января», «2 - 9 января».
- * @param {string} raw
- * @param {{ startYear: number, endYear: number }} anchor
- */
-function parseHolidayDateLabel(raw, anchor) {
-  const text = cleanText(raw).replace(/\.$/, '')
-  const m = text.match(
-    /^(\d{1,2})(?:\s*[–—−-]\s*(\d{1,2}))?\s+(январ[яь]|декабр[яь])(?:\s+(\d{4}))?$/i,
-  )
-  if (!m) return null
-  const dd1 = Number(m[1])
-  const dd2 = m[2] ? Number(m[2]) : dd1
-  const mm = /^январ/i.test(m[3]) ? 1 : 12
-  const explicitYear = m[4] ? Number(m[4]) : null
-  const year1 = explicitYear ?? (mm === 12 ? anchor.startYear : anchor.endYear)
-  const year2 = year1
-  const isoFor = (y, d) => {
-    const dt = new Date(Date.UTC(y, mm - 1, d))
-    if (
-      dt.getUTCFullYear() !== y ||
-      dt.getUTCMonth() !== mm - 1 ||
-      dt.getUTCDate() !== d
-    ) {
-      return null
-    }
-    return `${y}-${pad2(mm)}-${pad2(d)}`
-  }
-  const startDate = isoFor(year1, dd1)
-  const endDate = isoFor(year2, dd2)
-  if (!startDate || !endDate || endDate < startDate) return null
-  const seasonStart = `${anchor.startYear}-12-01`
-  const seasonEnd = `${anchor.endYear}-01-31`
-  if (startDate < seasonStart || endDate > seasonEnd) return null
-  const days = dd1 === dd2 ? `${pad2(dd1)}.${pad2(mm)}` : `${pad2(dd1)}.${pad2(mm)}–${pad2(dd2)}.${pad2(mm)}`
-  return { days, startDate, endDate }
-}
-
-/**
- * @param {{ label: string, open: string, close: string }[]} rows
- * @param {{ startYear: number, endYear: number }} anchor
- * @param {number} nowMs
- */
-function buildHolidayPeriods(rows, anchor, nowMs) {
-  const periods = []
-  for (const row of rows) {
-    const date = parseHolidayDateLabel(row.label, anchor)
-    if (!date) continue
-    const open = cleanText(row.open)
-    const close = cleanText(row.close)
-    if (!open || !close) continue
-    periods.push({ days: date.days, open, close, endDate: date.endDate })
-  }
-  if (!periods.length) return []
-  const todayMsk = new Date(nowMs + 3 * 3600_000).toISOString().slice(0, 10)
-  const lastEndDate = periods.reduce((max, p) => (p.endDate > max ? p.endDate : max), '')
-  return todayMsk <= lastEndDate ? periods : []
 }
 
 /**

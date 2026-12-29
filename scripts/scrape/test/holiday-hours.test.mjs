@@ -14,6 +14,8 @@ const puhtHtml = readFileSync(join(fixtures, 'puhtolova-newyear-hours.html'), 'u
 const okhtaHtml = readFileSync(join(fixtures, 'okhta-newyear-hours.html'), 'utf8')
 
 const DEC29 = Date.parse('2026-12-29T10:00:00Z')
+const MSK_DEC31_LAST_MINUTE = Date.parse('2026-12-31T20:59:59.999Z')
+const MSK_JAN1 = Date.parse('2026-12-31T21:00:00Z')
 const MSK_LAST_MINUTE = Date.parse('2027-01-10T20:59:59.999Z')
 const MSK_EXPIRED = Date.parse('2027-01-10T21:00:00Z')
 
@@ -29,6 +31,15 @@ const OKHTA_HOLIDAYS = [
   { days: '01.01', open: '11:00', close: '22:30', endDate: '2027-01-01' },
   { days: '02.01–10.01', open: '09:00', close: '22:30', endDate: '2027-01-10' },
 ]
+
+describe('Holiday row expiry at MSK midnight', () => {
+  it('drops the 31.12 row at 01.01 00:00 MSK for both resorts', () => {
+    assert.deepEqual(parsePuhtolovaHolidayPeriods(puhtHtml, MSK_DEC31_LAST_MINUTE), PUHT_HOLIDAYS)
+    assert.deepEqual(parsePuhtolovaHolidayPeriods(puhtHtml, MSK_JAN1), PUHT_HOLIDAYS.slice(1))
+    assert.deepEqual(parseOkhtaHolidayPeriods(okhtaHtml, MSK_DEC31_LAST_MINUTE), OKHTA_HOLIDAYS)
+    assert.deepEqual(parseOkhtaHolidayPeriods(okhtaHtml, MSK_JAN1), OKHTA_HOLIDAYS.slice(1))
+  })
+})
 
 describe('Puhtolova New Year holiday hours', () => {
   it('parses the visible 2026–27 holiday table and ignores the commented archive', () => {
@@ -52,7 +63,7 @@ describe('Puhtolova New Year holiday hours', () => {
   })
 
   it('keeps holidayPeriods through the last MSK minute and omits it after expiry', async (t) => {
-    assert.deepEqual(parsePuhtolovaHolidayPeriods(puhtHtml, MSK_LAST_MINUTE), PUHT_HOLIDAYS)
+    assert.deepEqual(parsePuhtolovaHolidayPeriods(puhtHtml, MSK_LAST_MINUTE), PUHT_HOLIDAYS.slice(-1))
     assert.deepEqual(parsePuhtolovaHolidayPeriods(puhtHtml, MSK_EXPIRED), [])
 
     t.mock.timers.enable({ apis: ['Date'], now: MSK_EXPIRED })
@@ -106,7 +117,7 @@ describe('Okhta Park New Year holiday hours', () => {
   })
 
   it('expires after the last holiday date in MSK and drops the field from scrape output', async (t) => {
-    assert.deepEqual(parseOkhtaHolidayPeriods(okhtaHtml, MSK_LAST_MINUTE), OKHTA_HOLIDAYS)
+    assert.deepEqual(parseOkhtaHolidayPeriods(okhtaHtml, MSK_LAST_MINUTE), OKHTA_HOLIDAYS.slice(-1))
     assert.deepEqual(parseOkhtaHolidayPeriods(okhtaHtml, MSK_EXPIRED), [])
 
     t.mock.timers.enable({ apis: ['Date'], now: MSK_EXPIRED })
