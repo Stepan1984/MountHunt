@@ -155,6 +155,16 @@ describe('tuutari weekend dates: «и» joins only adjacent dates into a range',
     ])
   })
 
+  it('does not duplicate the second day when adjacent dates are joined by «и» without «мы»', () => {
+    const text = '26 и 27 декабря работаем с 10:00 до 19:00'
+    assert.deepEqual(extractDatedDayPeriodsFromNewsText(text), [
+      { days: '26.12–27.12', open: '10:00', close: '19:00' },
+    ])
+    assert.deepEqual(extractDatedDayPeriodsFromNewsText('27 декабря работаем с 10:00 до 19:00'), [
+      { days: '27.12', open: '10:00', close: '19:00' },
+    ])
+  })
+
   it('does not join digits from separate sentences or clauses', () => {
     const text = '26 декабря: 10:00–19:00. 29 декабря — выходной'
     assert.equal(extractNewsHoursDaysLabel(text, item.publishedAt), '26.12')

@@ -200,13 +200,9 @@ export function extractDatedDayPeriodsFromNewsText(text) {
       `(\\d{1,2})[.:](\\d{2})\\s*(?:[-–—]|до)\\s*(\\d{1,2})[.:](\\d{2})`,
     'gi',
   )
-  const rangeScheduleRe = new RegExp(
-    `(\\d{1,2})(?:\\s*[-–—]\\s*(\\d{1,2}))?(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
-      `\\s+работа(?:ем|ют|ет)\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
-    'gi',
-  )
-  const listScheduleRe = new RegExp(
-    `(?<!\\d)(\\d{1,2})\\s+и\\s+(\\d{1,2})(?!\\d)\\s+${RU_MONTH_RE}` +
+  const dateScheduleRe = new RegExp(
+    `(?<!\\d)(\\d{1,2})(?:(\\s*[-–—]\\s*|\\s+и\\s+)(\\d{1,2})(?!\\d))?` +
+      `(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
       `(?:\\s+мы)?\\s+работа(?:ем|ют|ет)\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
     'gi',
   )
@@ -234,32 +230,30 @@ export function extractDatedDayPeriodsFromNewsText(text) {
     if (!days || !clock) continue
     found.push({ index: m.index ?? 0, period: { days, open: clock.open, close: clock.close } })
   }
-  for (const m of t.matchAll(rangeScheduleRe)) {
+  for (const m of t.matchAll(dateScheduleRe)) {
     if (skip(m)) continue
-    const month = RU_MONTHS[m[3].toLowerCase()]
-    const from = ddmm(m[1], month)
-    const to = m[2] ? ddmm(m[2], month) : from
-    if (!from || !to || (m[2] && Number(m[2]) < Number(m[1]))) continue
-    const days = m[2] ? `${from}–${to}` : from
-    const clock = normClock(m[4], m[5], m[6], m[7])
-    if (!clock) continue
-    found.push({ index: m.index ?? 0, period: { days, open: clock.open, close: clock.close } })
-  }
-  for (const m of t.matchAll(listScheduleRe)) {
-    if (skip(m)) continue
-    const month = RU_MONTHS[m[3].toLowerCase()]
+    const month = RU_MONTHS[m[4].toLowerCase()]
     const first = ddmm(m[1], month)
-    const second = ddmm(m[2], month)
-    if (!first || !second) continue
-    const clock = normClock(m[4], m[5], m[6], m[7])
+    const second = m[3] ? ddmm(m[3], month) : null
+    if (!first || (m[3] && !second)) continue
+    const clock = normClock(m[5], m[6], m[7], m[8])
     if (!clock) continue
     const index = m.index ?? 0
-    if (Number(m[2]) === Number(m[1]) + 1) {
-      found.push({ index, period: { days: `${first}–${second}`, ...clock } })
-    } else {
-      found.push({ index, period: { days: first, ...clock } })
-      found.push({ index, period: { days: second, ...clock } })
+    if (!second) {
+      found.push({ index, period: { days: first, open: clock.open, close: clock.close } })
+      continue
     }
+    if (m[2].trim() === 'и') {
+      if (Number(m[3]) === Number(m[1]) + 1) {
+        found.push({ index, period: { days: `${first}–${second}`, ...clock } })
+      } else {
+        found.push({ index, period: { days: first, ...clock } })
+        found.push({ index, period: { days: second, ...clock } })
+      }
+      continue
+    }
+    if (Number(m[3]) < Number(m[1])) continue
+    found.push({ index, period: { days: `${first}–${second}`, ...clock } })
   }
   for (const m of t.matchAll(dayOffRe)) {
     if (skip(m)) continue
