@@ -1,0 +1,22 @@
+[
+  {
+    "resortId": "tuutari-park",
+    "scrapedAt": "2026-12-29T07:18:59Z",
+    "sourceUrl": "https://tyytari.ru/",
+    "summary": "ближайшие дни: 17:00–21:00",
+    "periods": [
+      { "days": "ближайшие дни", "open": "17:00", "close": "21:00" }
+    ],
+    "status": "partial",
+    "slopesOpen": true
+  },
+  {
+    "resortId": "severny-sklon",
+    "scrapedAt": "2026-12-29T07:21:25Z",
+    "sourceUrl": "https://severnysklon.ru/",
+    "summary": "Часы горнолыжного склона на сайте не опубликованы",
+    "periods": [],
+    "status": "partial",
+    "slopesOpen": false
+  }
+]

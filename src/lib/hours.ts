@@ -320,7 +320,7 @@ export function isNamedFacilityPeriod(days: string | null | undefined): boolean 
   if (parsed.indices) return false
   const label = parsed.label.trim()
   if (!label) return false
-  if (/^ежедневно$/i.test(label)) return false
+  if (/^(?:ежедневно|ближайшие\s+дни)$/i.test(label)) return false
   if (DATE_OR_RANGE_LABEL.test(label)) return false
   return true
 }
