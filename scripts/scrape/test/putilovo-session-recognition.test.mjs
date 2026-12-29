@@ -35,6 +35,14 @@ describe('Putilovo session recognition (post /62 wording)', () => {
     assert.equal(hasRecentPutilovoSession(posts, nowMs), false)
   })
 
+  it('does not count «Невозможно приехать кататься с 16:00-22:00» as a session', () => {
+    const posts = [{
+      text: 'Невозможно приехать кататься с 16:00-22:00',
+      publishedAt: '2026-12-27T08:47:44Z',
+    }]
+    assert.equal(hasRecentPutilovoSession(posts, nowMs), false)
+  })
+
   it('does not treat a technical stop as a session', () => {
     const posts = [{
       text: 'По техническим причинам сегодня не можем запустить канат!СНОУПАРК сегодня НЕ РАБОТАЕТ',
