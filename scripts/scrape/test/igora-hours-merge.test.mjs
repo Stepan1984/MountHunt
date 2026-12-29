@@ -10,6 +10,7 @@ import {
   mergeIgoraSlopeHoursForCard,
 } from '../lib/card-hours-format.mjs'
 import { parseIgoraHours } from '../resorts/igora.mjs'
+import { cardHoursText } from '../../../src/lib/hours.ts'
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
 const fx = (name) => readFileSync(join(fixtures, name), 'utf8')
@@ -108,7 +109,7 @@ describe('mergeIgoraSlopeHoursForCard', () => {
     }
   })
 
-  it('does not fill a real gap between windows', () => {
+  it('does not fill a real gap between windows; keeps both periods', () => {
     const slopes = [
       {
         name: 'Склон №1',
@@ -123,15 +124,74 @@ describe('mergeIgoraSlopeHoursForCard', () => {
       },
     ]
     assert.deepEqual(mergeIgoraSlopeHoursForCard(slopes), [
+      { days: 'вт', open: '10:00', close: '12:00' },
+      { days: 'вт', open: '14:00', close: '16:00' },
       { days: 'ср', open: '10:00', close: '16:00' },
     ])
-    assert.equal(
+    assert.deepEqual(
       mergeIgoraSlopeHoursForCard([
         { name: 'Склон №1', periods: [{ days: 'вт', open: '10:00', close: '12:00' }] },
         { name: 'Склон №2', periods: [{ days: 'вт', open: '14:00', close: '16:00' }] },
       ]),
+      [
+        { days: 'вт', open: '10:00', close: '12:00' },
+        { days: 'вт', open: '14:00', close: '16:00' },
+      ],
+    )
+  })
+
+  it('ignores zero-length input intervals', () => {
+    assert.equal(
+      mergeIgoraSlopeHoursForCard([
+        { name: 'Склон №1', periods: [{ days: 'вт', open: '12:00', close: '12:00' }] },
+      ]),
       null,
     )
+    assert.deepEqual(
+      mergeIgoraSlopeHoursForCard([
+        { name: 'Склон №1', periods: [{ days: 'вт', open: '10:00', close: '12:00' }] },
+        { name: 'Склон №2', periods: [{ days: 'вт', open: '14:00', close: '14:00' }] },
+      ]),
+      [{ days: 'вт', open: '10:00', close: '12:00' }],
+    )
+    assert.deepEqual(
+      groupHoursPeriods([
+        { days: 'вт', open: '12:00', close: '12:00' },
+        { days: 'вт', open: '10:00', close: '12:00' },
+      ]),
+      [{ days: 'вт', open: '10:00', close: '12:00' }],
+    )
+    assert.equal(
+      cardHoursText({
+        cardPeriods: [{ days: 'вт', open: '12:00', close: '12:00' }],
+        summary: '',
+      }),
+      'нет данных',
+    )
+  })
+
+  it('cardHoursText shows both windows without filling the gap, including adjacent days', () => {
+    const gap = [
+      { days: 'вт', open: '10:00', close: '12:00' },
+      { days: 'вт', open: '14:00', close: '16:00' },
+    ]
+    assert.equal(
+      cardHoursText({ cardPeriods: gap, summary: '' }),
+      'вт: 10:00–12:00, 14:00–16:00',
+    )
+    assert.equal(
+      cardHoursText({ periods: gap, summary: '' }),
+      'вт: 10:00–12:00, 14:00–16:00',
+    )
+
+    const adjacent = [
+      ...gap,
+      { days: 'ср', open: '10:00', close: '12:00' },
+      { days: 'ср', open: '14:00', close: '16:00' },
+    ]
+    const expected = 'вт–ср: 10:00–12:00, 14:00–16:00'
+    assert.equal(cardHoursText({ cardPeriods: adjacent, summary: '' }), expected)
+    assert.equal(formatCardHoursFromPeriods(adjacent), expected)
   })
 })
 
@@ -145,6 +205,21 @@ describe('groupHoursPeriods gaps', () => {
       [
         { days: 'пн', open: '10:00', close: '16:00' },
         { days: 'ср', open: '10:00', close: '16:00' },
+      ],
+    )
+  })
+
+  it('keeps both periods on the same day and groups adjacent equal schedules', () => {
+    assert.deepEqual(
+      groupHoursPeriods([
+        { days: 'вт', open: '10:00', close: '12:00' },
+        { days: 'вт', open: '14:00', close: '16:00' },
+        { days: 'ср', open: '10:00', close: '12:00' },
+        { days: 'ср', open: '14:00', close: '16:00' },
+      ]),
+      [
+        { days: 'вт–ср', open: '10:00', close: '12:00' },
+        { days: 'вт–ср', open: '14:00', close: '16:00' },
       ],
     )
   })

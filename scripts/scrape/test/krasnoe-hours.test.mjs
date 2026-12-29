@@ -13,6 +13,7 @@ import {
   KRASNOE_HOURS_CSV_URL,
   parseHoursFromCsv,
 } from '../resorts/krasnoe-ozero.mjs'
+import { cardHoursText } from '../../../src/lib/hours.ts'
 
 const fixturesDir = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
 
@@ -189,7 +190,7 @@ describe('Krasnoe weekly schedule from grafik CSV', () => {
     assert.ok(rows?.some((c) => /Кресельный подъемник №1/i.test(c.name)))
   })
 
-  it('weekly CSV keeps positive intersection, bridges windows, merges touching and drops real gaps', () => {
+  it('weekly CSV keeps positive intersection, bridges windows, merges touching and shows real gaps', () => {
     const csv = readFileSync(
       join(fixturesDir, 'krasnoe-hours-window-merge.csv'),
       'utf8',
@@ -198,14 +199,27 @@ describe('Krasnoe weekly schedule from grafik CSV', () => {
       now: new Date('2026-12-29T12:00:00+03:00'),
     })
     assert.equal(hours.slopesOpen, true)
-    assert.deepEqual(hours.cardPeriods, [
+    const expected = [
       { days: 'пн', open: '11:00', close: '18:00' },
       { days: 'вт', open: '10:00', close: '16:00' },
+      { days: 'ср', open: '10:00', close: '12:00' },
+      { days: 'ср', open: '14:00', close: '16:00' },
       { days: 'чт', open: '11:00', close: '19:45' },
       { days: 'сб', open: '11:00', close: '20:00' },
       { days: 'вс', open: '11:00', close: '19:00' },
-    ])
-    assert.doesNotMatch(hours.summary, /ср/)
+    ]
+    assert.deepEqual(hours.cardPeriods, expected)
+    const expectedText = [
+      'пн: 11:00–18:00',
+      'вт: 10:00–16:00',
+      'ср: 10:00–12:00, 14:00–16:00',
+      'чт: 11:00–19:45',
+      'сб: 11:00–20:00',
+      'вс: 11:00–19:00',
+    ].join('\n')
+    assert.equal(hours.summary, expectedText)
+    assert.equal(cardHoursText(hours), expectedText)
+    assert.doesNotMatch(expectedText, /ср: 10:00–16:00/)
   })
 
   it('touching lift windows on Tue (№2 до 13:00, №1 с 13:00) → no zero-length card period', () => {
