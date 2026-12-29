@@ -194,23 +194,7 @@ describe('real post snezhny-tg-2517: «ежедневно» in prose is not recu
   })
 })
 
-const IGORA_5179 = {
-  id: 'igora-tg-5179',
-  resortId: 'igora',
-  title: 'Режим работы курорта «Игора» с 28 декабря по 3 января',
-  body:
-    '🔴 СКЛОНЫ И ПОДЪЁМНИКИ Инструкторский склон, склоны № 2, 4, 5 ' +
-    '28-30 декабря: 11:00-22:00 31 декабря: 10:00-20:00 1-3 января: 10:00-23:00 ' +
-    '4-кресельный подъемник 28 декабря: 15:00-22:00 29-30 декабря: 11:00-22:00 ' +
-    '31 декабря: 10:00-20:00 1-3 января: 10:00-23:00 ' +
-    'Бугель-швабра 28-29 декабря: 11:00-21:00 30 декабря: 11:00-22:00 ' +
-    '31 декабря: 10:00-20:00 1-3 января: 10:00-23:00 ' +
-    'Посадка на подъемники заканчивается за 15 мин…',
-  severity: 'warn',
-  updatedAt: '2026-12-28T18:44:29Z',
-  sourceUrl: 'https://t.me/igora_kurort/5179',
-  publishedAt: '2026-12-28T13:04:50Z',
-}
+const IGORA_5179 = fixture('igora-tg-5179.json')
 
 describe('real post igora-tg-5179: lift schedules are not slope news hours', () => {
   const datedCardPeriods = [
@@ -257,5 +241,22 @@ describe('real post igora-tg-5179: lift schedules are not slope news hours', () 
     assert.equal(h.newsSummary, undefined)
     assert.equal(h.newsSourceUrl, undefined)
     assert.equal(cardNewsHoursOverlayText(h, NOW), null)
+  })
+})
+
+describe('igora post with weather-dependent lifts keeps dated slope hours', () => {
+  const weatherLifts = {
+    ...IGORA_5179,
+    id: 'igora-tg-weather-lifts',
+    body:
+      'Склоны №2, 4, 5: 29 декабря: 11:00–22:00. ' +
+      '4-кресельный подъёмник и бугель работают по погоде',
+  }
+
+  it('does not skip unambiguous slope hours because of lift words', () => {
+    const pack = parseHoursFromImportantItem(weatherLifts, { nowMs: NOW })
+    assert.ok(pack)
+    assert.deepEqual(pack.periods, [{ days: '29.12', open: '11:00', close: '22:00' }])
+    assert.equal(pack.summary, '29.12: 11:00–22:00')
   })
 })

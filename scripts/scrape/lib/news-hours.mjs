@@ -539,8 +539,10 @@ function formatNewsPeriodLine(p) {
 
 /**
  * Mixed Igora weekly posts list dated slope hours and then separate dated
- * chair/tow lift blocks. The generic news parser cannot attribute those lift
- * clocks, so keep them out of the additive news-hours overlay.
+ * chair/tow lift clock blocks. The generic news parser cannot attribute those
+ * lift clocks, so keep them out of the additive news-hours overlay. Only skip
+ * lift labels that actually carry a clock range before the next lift label;
+ * bare mentions like «работают по погоде» do not make slope hours ambiguous.
  * @param {{ title?: string, body?: string, resortId?: string, id?: string }} item
  */
 function isMixedIgoraLiftSchedulePost(item) {
@@ -553,12 +555,18 @@ function isMixedIgoraLiftSchedulePost(item) {
       t,
     )
   if (!hasDatedSlopeSchedule) return false
-  const liftSections = new Set(
-    (t.match(/кресельн[а-яё]*\s+подъ[её]мник|бугел[а-яё-]*|швабра/gi) || []).map((s) =>
-      s.toLowerCase(),
-    ),
-  )
-  return liftSections.size >= 2
+  const liftRe = /кресельн[а-яё]*\s+подъ[её]мник|бугел[а-яё-]*|швабра/gi
+  const liftMatches = [...t.matchAll(liftRe)]
+  const scheduledLifts = new Set()
+  for (let i = 0; i < liftMatches.length; i++) {
+    const match = liftMatches[i]
+    const start = (match.index ?? 0) + match[0].length
+    const next = liftMatches[i + 1]
+    const end = next ? (next.index ?? t.length) : t.length
+    if (!CLOCK.test(t.slice(start, end))) continue
+    scheduledLifts.add(match[0].toLowerCase())
+  }
+  return scheduledLifts.size >= 2
 }
 
 /**
