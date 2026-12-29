@@ -458,26 +458,120 @@ export function detectSnezhnySlopeStatus(pages = {}) {
   }
 }
 
+/**
+ * Alpine slope cards on /work/ (not lifts, rental, or admin offices).
+ * Moved from igora.mjs to avoid a circular import; igora.mjs re-exports it.
+ * @param {string} title
+ */
+export function isIgoraAlpineSlopeCardTitle(title) {
+  const t = cleanText(title)
+  if (!/склон/i.test(t)) return false
+  if (/отдел/i.test(t)) return false
+  if (/подъ[её]мник|канат|дорог/i.test(t)) return false
+  return true
+}
+
 /** Dated working-hours line on /work/: «28, 29, 30 декабря – 11:00–22:00». */
-const IGORA_DATED_SLOPE_HOURS_RE =
-  /^\s*(?:\d{1,2}(?:\s*,\s*\d{1,2})*|\d{1,2}\s*[-–—]\s*\d{1,2})\s+(?:январ[ья]|феврал[ья]|март[а]?|апрел[ья]|ма[йя]|июн[ья]|июл[ья]|август[а]?|сентябр[ья]|октябр[ья]|ноябр[ья]|декабр[ья])\s*[–\-—]\s*\d{1,2}:\d{2}\s*[–\-—]\s*\d{1,2}:\d{2}/i
+const IGORA_DATED_HOURS_LINE_RE =
+  /^(.+?)\s*[-–—]?\s*(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})/
+
+const IGORA_MONTHS = {
+  января: 1,
+  февраля: 2,
+  марта: 3,
+  апреля: 4,
+  мая: 5,
+  июня: 6,
+  июля: 7,
+  августа: 8,
+  сентября: 9,
+  октября: 10,
+  ноября: 11,
+  декабря: 12,
+}
+
+/** @param {string} name */
+function igoraMonthNum(name) {
+  return IGORA_MONTHS[String(name || '').trim()] ?? null
+}
+
+function igoraMdy(month, day) {
+  return `${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
 
 /**
- * Concrete dated schedule for alpine slope cards on /work/ (after the
- * /slopes/ hero opening banner is gone). Offices/lifts are excluded.
- * @param {string} hoursHtml
+ * Mdy set («MM-DD») of a dated-hours date spec:
+ * «28, 29, 30 декабря», «31 декабря», «1-9 января», «31 декабря – 01 января».
+ */
+function igoraDateSpecToMdySet(spec) {
+  const set = new Set()
+  for (const part of spec.split(/\s+[-–—]\s+/)) {
+    let m = part.match(/^(\d{1,2}(?:\s*,\s*\d{1,2})*)\s+([а-я]+)$/)
+    if (m) {
+      const month = igoraMonthNum(m[2])
+      if (month) for (const d of m[1].split(',')) set.add(igoraMdy(month, d.trim()))
+      continue
+    }
+    m = part.match(/^(\d{1,2})\s+([а-я]+)$/)
+    if (m) {
+      const month = igoraMonthNum(m[2])
+      if (month) set.add(igoraMdy(month, m[1]))
+      continue
+    }
+    m = part.match(/^(\d{1,2})\s*[-–—]\s*(\d{1,2})\s+([а-я]+)$/)
+    if (m) {
+      const month = igoraMonthNum(m[3])
+      if (month) for (let d = Number(m[1]); d <= Number(m[2]); d++) set.add(igoraMdy(month, d))
+      continue
+    }
+  }
+  return set
+}
+
+/**
+ * Parse a dated working-hours line («28, 29, 30 декабря – 11:00–22:00»,
+ * «31 декабря – 01 января 10:00 – 20:00»). Closed/off lines return null.
+ * @param {string} text
+ * @returns {{ days: string, open: string, close: string, mdy: Set<string> } | null}
+ */
+export function parseIgoraDatedSlopeHoursLine(text) {
+  const raw = cleanText(text)
+  const m = raw.match(IGORA_DATED_HOURS_LINE_RE)
+  if (!m) return null
+  if (/закрыт|не\s*работа|выходн/i.test(raw)) return null
+  const days = cleanText(m[1])
+  const mdy = igoraDateSpecToMdySet(days)
+  if (!mdy.size) return null
+  return { days, open: m[2], close: m[3], mdy }
+}
+
+/** Current day in Europe/Moscow as YYYY-MM-DD. */
+function igoraTodayYmd() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Moscow',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+}
+
+/**
+ * True when an alpine slope card on /work/ has a dated working-hours line
+ * covering the current day (explicit date only — no weekday extrapolation).
  */
 function igoraDatedAlpineSchedule(hoursHtml) {
   const $ = loadHtml(hoursHtml || '<body></body>')
+  const todayMdy = igoraTodayYmd().slice(5)
   let found = false
   $('.ui-worktime-card').each((_, card) => {
     if (found) return
     const title = cleanText($(card).find('.ui-worktime-card__title').first().text())
-    if (!/склон/i.test(title) || /отдел|подъ[её]мник|канат|дорог/i.test(title)) return
+    if (!isIgoraAlpineSlopeCardTitle(title)) return
     $(card)
       .find('.ui-worktime-card__info li, li')
       .each((__, li) => {
-        if (IGORA_DATED_SLOPE_HOURS_RE.test(cleanText($(li).text()))) found = true
+        const parsed = parseIgoraDatedSlopeHoursLine($(li).text())
+        if (parsed && parsed.mdy.has(todayMdy)) found = true
       })
   })
   return found

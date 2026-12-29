@@ -20,7 +20,13 @@ import {
   tableRows,
 } from '../lib/parse.mjs'
 import { detectIgoraImportant } from '../lib/important.mjs'
-import { detectIgoraSlopeStatus } from '../lib/slope-status.mjs'
+import {
+  detectIgoraSlopeStatus,
+  isIgoraAlpineSlopeCardTitle,
+  parseIgoraDatedSlopeHoursLine,
+} from '../lib/slope-status.mjs'
+
+export { isIgoraAlpineSlopeCardTitle }
 
 /** @deprecated Legacy single /price/ page (404 after 2026 redesign). Kept for HTML snapshot tests. */
 const PRICE_URL = 'https://igora.ru/price/'
@@ -1880,18 +1886,6 @@ function parseIgoraHoursLine(line) {
 }
 
 /**
- * Alpine slope cards on /work/ (not lifts, rental, or admin offices).
- * @param {string} title
- */
-export function isIgoraAlpineSlopeCardTitle(title) {
-  const t = cleanText(title)
-  if (!/склон/i.test(t)) return false
-  if (/отдел/i.test(t)) return false
-  if (/подъ[её]мник|канат|дорог/i.test(t)) return false
-  return true
-}
-
-/**
  * @param {import('cheerio').CheerioAPI} $
  * @param {import('cheerio').Element} card
  */
@@ -1903,7 +1897,9 @@ function parseIgoraSlopeCard($, card) {
   $(card)
     .find('.ui-worktime-card__info li, li')
     .each((_, li) => {
-      const p = parseIgoraHoursLine($(li).text())
+      const raw = $(li).text()
+      const dated = parseIgoraDatedSlopeHoursLine(raw)
+      const p = dated ? { days: dated.days, open: dated.open, close: dated.close } : parseIgoraHoursLine(raw)
       if (!p || seenDay.has(p.days)) return
       seenDay.add(p.days)
       periods.push(p)

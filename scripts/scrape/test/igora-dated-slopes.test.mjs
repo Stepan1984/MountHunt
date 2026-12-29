@@ -3,6 +3,12 @@
  * the /slopes/ hero opening banner is gone, but /work/ lists concrete dates
  * for Склон №2, №4, №5 and Инструкторский склон.
  *
+ * RED cases (per review):
+ * - only dated lines that explicitly contain the current MSK day open the slopes
+ * - past/future-only date sets do not open
+ * - when dated slope cards exist, office weekday hours must not leak into
+ *   the daily hours (parseIgoraHours).
+ *
  * Offline fixtures only — mirrors the live /work/ card markup without storing
  * a site snapshot in the repo.
  */
@@ -20,50 +26,104 @@ import { hoursSnapshot } from '../lib/parse.mjs'
 import { detectIgoraSlopeStatus } from '../lib/slope-status.mjs'
 import { parseIgoraHours } from '../resorts/igora.mjs'
 
-const NOW = new Date('2026-12-29T12:00:00Z')
 const SCRAPED_AT = '2026-12-29T05:30:00Z'
+// Fixed "today" for the date-aware open rule: 29.12.2026 MSK.
+const MSK_NOW = Date.parse('2026-12-29T15:00:00Z')
+// 31.12.2026 MSK, used by the cross-month range case.
+const MSK_NOV30 = Date.parse('2026-12-31T15:00:00Z')
 
 const SLOPES_HTML = `<html><body>
   <h1>Зимний сезон 2026/27</h1>
   <p>Ски-пассы. Абонемент можно приобрести в здании проката.</p>
 </body></html>`
 
-const slopeCard = (title) => `<div class="ui-worktime-card">
+const slopeCard = (title, lines) => `<div class="ui-worktime-card">
   <h3 class="ui-worktime-card__title">${title}</h3>
   <ul class="ui-worktime-card__info">
-    <li>28, 29, 30 декабря – 11:00–22:00</li>
-    <li>31 декабря – 10:00–20:00</li>
-    <li>1-9 января – 10:00–23:00</li>
-    <li>10 января – 10:00–21:00</li>
+    ${lines.map((l) => `<li>${l}</li>`).join('\n    ')}
   </ul>
 </div>`
 
+const officeCard = `<div class="ui-worktime-card">
+  <h3 class="ui-worktime-card__title">Инструкторский отдел</h3>
+  <ul class="ui-worktime-card__info">
+    <li>Пн–Пт 11:00–22:00</li>
+    <li>Сб 10:00–23:00</li>
+    <li>Вс 10:00–21:00</li>
+  </ul>
+</div>`
+
+const SLOPE_LINES = [
+  '28, 29, 30 декабря – 11:00–22:00',
+  '31 декабря – 10:00–20:00',
+  '1-9 января – 10:00–23:00',
+  '10 января – 10:00–21:00',
+]
+const FUTURE_ONLY_LINES = [
+  '31 декабря – 10:00–20:00',
+  '1-9 января – 10:00–23:00',
+  '10 января – 10:00–21:00',
+  '28 декабря – 15:00–22:00',
+]
+
 const WORK_HTML = `<html><body>
-  ${['Склон №2', 'Склон №4', 'Склон №5', 'Инструкторский склон'].map(slopeCard).join('\n')}
-  <div class="ui-worktime-card">
-    <h3 class="ui-worktime-card__title">Канатная дорога – 4-х кресельный подъёмник</h3>
-    <ul class="ui-worktime-card__info"><li>28 декабря – 15:00–22:00</li></ul>
-  </div>
-  <div class="ui-worktime-card">
-    <h3 class="ui-worktime-card__title">Инструкторский отдел</h3>
-    <ul class="ui-worktime-card__info">
-      <li>Пн–Пт 11:00–22:00</li>
-      <li>Сб 10:00–23:00</li>
-      <li>Вс 10:00–21:00</li>
-    </ul>
-  </div>
+  ${['Склон №2', 'Склон №4', 'Склон №5', 'Инструкторский склон']
+    .map((t) => slopeCard(t, SLOPE_LINES))
+    .join('\n')}
+  ${officeCard}
+</body></html>`
+
+const WORK_FUTURE_ONLY_HTML = `<html><body>
+  ${slopeCard('Склон №2', FUTURE_ONLY_LINES)}
+  ${officeCard}
+</body></html>`
+
+const WORK_SINGLE_DAY_HTML = `<html><body>
+  ${slopeCard('Склон №2', ['29 декабря – 15:00–22:00'])}
+  ${officeCard}
+</body></html>`
+
+const WORK_LIST_NO_TODAY_HTML = `<html><body>
+  ${slopeCard('Склон №2', ['28, 30, 31 декабря – 11:00–22:00'])}
+  ${officeCard}
+</body></html>`
+
+const WORK_RANGE_NO_TODAY_HTML = `<html><body>
+  ${slopeCard('Склон №2', ['1-9 января – 10:00–23:00'])}
+  ${officeCard}
+</body></html>`
+
+const WORK_CROSS_MONTH_HTML = `<html><body>
+  ${slopeCard('Склон №2', ['31 декабря – 01 января 10:00 – 20:00'])}
+  ${officeCard}
 </body></html>`
 
 const WORK_OFFICE_HTML = `<html><body>
-  <div class="ui-worktime-card">
-    <h3 class="ui-worktime-card__title">Инструкторский отдел</h3>
-    <ul class="ui-worktime-card__info">
-      <li>Пн–Пт 11:00–22:00</li>
-      <li>Сб 10:00–23:00</li>
-      <li>Вс 10:00–21:00</li>
-    </ul>
-  </div>
+  ${officeCard}
 </body></html>`
+
+const WORK_LIFT_DATED_HTML = `<html><body>
+  ${slopeCard('Канатная дорога – 4-х кресельный подъёмник', ['29 декабря – 11:00–22:00'])}
+  ${slopeCard('Бугель-швабра', ['29 декабря – 11:00–21:00'])}
+  ${officeCard}
+</body></html>`
+
+const WORK_CLOSED_WORDING_HTML = `<html><body>
+  ${slopeCard('Склон №2', [
+    '29 декабря – закрыто',
+    '29 декабря – не работает 11:00–22:00',
+  ])}
+  ${officeCard}
+</body></html>`
+
+const WORK_JAN1_ONLY_HTML = `<html><body>
+  ${slopeCard('Склон №2', ['1 января – 10:00–23:00'])}
+  ${officeCard}
+</body></html>`
+
+// 2026-12-31T20:30Z = 23:30 MSK, still 31 Dec; +1h = 00:30 MSK, 1 Jan.
+const MSK_BEFORE_NEW_YEAR = Date.parse('2026-12-31T20:30:00Z')
+const MSK_AFTER_NEW_YEAR = Date.parse('2026-12-31T21:30:00Z')
 
 const IMPORTANT_5179 = {
   id: 'igora-tg-5179',
@@ -88,14 +148,31 @@ const NEWS_PACK = {
   sourceUrl: IMPORTANT_5179.sourceUrl,
 }
 
+const NOW = new Date('2026-12-29T12:00:00Z')
+
+const mockMskDate = (t, time) => {
+  t.mock.timers.enable({ apis: ['Date'] })
+  t.mock.timers.setTime(time)
+}
+
 describe('Igora dated alpine slopes recognition', () => {
-  it('daily: /slopes/ has no hero, /work/ dated slope schedule → slopesOpen true', () => {
+  it('daily: /slopes/ has no hero, /work/ dated slope schedule → slopesOpen true', (t) => {
+    mockMskDate(t, MSK_NOW)
     const important = detectIgoraImportant(SLOPES_HTML, 'https://igora.ru/slopes/', {
       scrapedAt: SCRAPED_AT,
     })
     assert.equal(important.length, 0)
     const hours = parseIgoraHours(WORK_HTML)
     assert.equal(hours.status, 'ok')
+    // Dated slope lines are parsed; office weekday hours must not leak.
+    assert.equal(
+      hours.periods.some(
+        (p) => /Склон №2 · 28, 29, 30 декабря/.test(p.days) && p.open === '11:00' && p.close === '22:00',
+      ),
+      true,
+    )
+    assert.equal(hours.periods.some((p) => /Инструкторский отдел/.test(p.days)), false)
+    assert.equal(hours.periods.some((p) => /Пн–Пт/.test(p.days)), false)
     const slopeStatus = detectIgoraSlopeStatus(
       { slopesHtml: SLOPES_HTML, hoursHtml: WORK_HTML },
       important,
@@ -111,6 +188,103 @@ describe('Igora dated alpine slopes recognition', () => {
       slopesOpen: slopeStatus.slopesOpen,
     })
     assert.equal(daily.slopesOpen, true)
+  })
+
+  it('dated slope card without today (future/past only) → slopesOpen false', (t) => {
+    mockMskDate(t, MSK_NOW)
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_FUTURE_ONLY_HTML }).slopesOpen,
+      false,
+    )
+  })
+
+  it('single day line matching today → slopesOpen true', (t) => {
+    mockMskDate(t, MSK_NOW)
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_SINGLE_DAY_HTML }).slopesOpen,
+      true,
+    )
+  })
+
+  it('list without today → slopesOpen false', (t) => {
+    mockMskDate(t, MSK_NOW)
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_LIST_NO_TODAY_HTML }).slopesOpen,
+      false,
+    )
+  })
+
+  it('range without today → slopesOpen false', (t) => {
+    mockMskDate(t, MSK_NOW)
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_RANGE_NO_TODAY_HTML }).slopesOpen,
+      false,
+    )
+  })
+
+  it('cross-month range containing today → open; without today → false', (t) => {
+    mockMskDate(t, MSK_NOW)
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_CROSS_MONTH_HTML }).slopesOpen,
+      false,
+    )
+    t.mock.timers.setTime(MSK_NOV30)
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_CROSS_MONTH_HTML }).slopesOpen,
+      true,
+    )
+  })
+
+  it('explicit season-closed copy still wins over dated schedule', () => {
+    const closedWork = WORK_HTML.replace(
+      '<body>',
+      '<body><p>Горнолыжные склоны закрыты до сезона</p>',
+    )
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: closedWork }).slopesOpen,
+      false,
+    )
+  })
+
+  it('weekday-only office card is not an alpine slope open signal', () => {
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_OFFICE_HTML }).slopesOpen,
+      false,
+    )
+  })
+
+  it('foreign objects (lifts) with dated hours do not open alpine slopes', (t) => {
+    mockMskDate(t, MSK_NOW)
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_LIFT_DATED_HTML }).slopesOpen,
+      false,
+    )
+  })
+
+  it('closed / not-working wording is not a working schedule', (t) => {
+    mockMskDate(t, MSK_NOW)
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_CLOSED_WORDING_HTML }).slopesOpen,
+      false,
+    )
+    const hours = parseIgoraHours(WORK_CLOSED_WORDING_HTML)
+    assert.equal(
+      hours.periods.some((p) => /Склон №2/.test(p.days)),
+      false,
+    )
+  })
+
+  it('today is taken from Moscow time around midnight', (t) => {
+    mockMskDate(t, MSK_BEFORE_NEW_YEAR)
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_JAN1_ONLY_HTML }).slopesOpen,
+      false,
+    )
+    t.mock.timers.setTime(MSK_AFTER_NEW_YEAR)
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_JAN1_ONLY_HTML }).slopesOpen,
+      true,
+    )
   })
 
   it('hourly: news overlay keeps daily slopesOpen true', () => {
@@ -155,24 +329,6 @@ describe('Igora dated alpine slopes recognition', () => {
     assert.deepEqual(
       slots.map((s) => s.key),
       ['status', 'partial'],
-    )
-  })
-
-  it('explicit season-closed copy still wins over dated schedule', () => {
-    const closedWork = WORK_HTML.replace(
-      '<body>',
-      '<body><p>Горнолыжные склоны закрыты до сезона</p>',
-    )
-    assert.equal(
-      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: closedWork }).slopesOpen,
-      false,
-    )
-  })
-
-  it('weekday-only office card is not an alpine slope open signal', () => {
-    assert.equal(
-      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_OFFICE_HTML }).slopesOpen,
-      false,
     )
   })
 })
