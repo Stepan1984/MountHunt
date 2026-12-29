@@ -185,6 +185,9 @@ export function hoursSnapshot(partial) {
   if (Array.isArray(partial.cardPeriods) && partial.cardPeriods.length) {
     snap.cardPeriods = partial.cardPeriods
   }
+  if (Array.isArray(partial.holidayPeriods) && partial.holidayPeriods.length) {
+    snap.holidayPeriods = partial.holidayPeriods
+  }
   // Structured alpine open/closed for card badges. Omit when unknown (UI fail-soft ≠ open).
   if (partial.slopesOpen === true || partial.slopesOpen === false) {
     snap.slopesOpen = partial.slopesOpen

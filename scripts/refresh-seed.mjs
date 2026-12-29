@@ -195,7 +195,7 @@ function ensureHours() {
   })
   writeFileSync(
     path,
-    `${JSON.stringify(withScheduleContext(next, existing), null, 2)}\n`,
+    `${JSON.stringify(withScheduleContext(next), null, 2)}\n`,
   )
 }
 

@@ -12,12 +12,19 @@ import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
 import { applyNewsHoursToSnapshot } from '../lib/news-hours.mjs'
 import { hoursSnapshot } from '../lib/parse.mjs'
-import { resolveKrestovskyHours } from '../resorts/krestovsky.mjs'
+import {
+  krestovskyScheduleContextFromHtml,
+  resolveKrestovskyHours,
+} from '../resorts/krestovsky.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
 const repoRoot = join(root, '../../..')
 const siteFixture = join(repoRoot, 'data/snapshots/krestovsky/jib-style.html')
 const tgFixture = join(root, 'fixtures/spotkrestovskiy-tg.html')
+
+const PROGRESSION_CONTEXT = 'Актуальность графика не подтверждена'
+const JIB_CONTEXT = 'Летний график завершившегося сезона'
+const KRESTOVSKY_CONTEXT = 'Сезон: 9 февраля — 25 марта 2026'
 
 const PROGRESSION_EXISTING = {
   resortId: 'progression-spot',
@@ -58,6 +65,17 @@ const KRESTOVSKY_EXISTING = {
   lastAttemptAt: '2026-12-29T07:21:39Z',
 }
 
+const KRESTOVSKY_NEW_PUBLICATION = {
+  ...KRESTOVSKY_EXISTING,
+  scrapedAt: '2027-02-10T07:00:00Z',
+  summary: 'Сезон: 10 февраля — 26 марта · сейчас закрыто',
+  periods: [
+    { days: 'ежедневно', open: '11:00', close: '14:00' },
+    { days: 'ежедневно', open: '15:00', close: '19:00' },
+  ],
+  lastAttemptAt: '2027-02-10T07:00:00Z',
+}
+
 function runRefreshSeed(existingHours) {
   const dir = mkdtempSync(join(tmpdir(), 'mounthunt-schedule-context-'))
   try {
@@ -87,15 +105,14 @@ function runRefreshSeed(existingHours) {
 }
 
 describe('scheduleContext для статичных и завершённых расписаний', () => {
-  it('data:refresh с существующим снимком добавляет/сохраняет пометки без изменения часов и статусов', () => {
+  it('data:refresh с существующим снимком добавляет/сохраняет пометки без технических URL', () => {
     const hours = runRefreshSeed([PROGRESSION_EXISTING, JIB_EXISTING, KRESTOVSKY_EXISTING])
     const byId = new Map(hours.map((h) => [h.resortId, h]))
 
     const progression = byId.get('progression-spot')
     assert.ok(progression)
-    assert.match(progression.scheduleContext, /статич/i)
-    assert.match(progression.scheduleContext, /актуальность не подтверждена/i)
-    assert.match(progression.scheduleContext, /taplink\.cc\/progression_spot/i)
+    assert.equal(progression.scheduleContext, PROGRESSION_CONTEXT)
+    assert.doesNotMatch(progression.scheduleContext, /taplink|https?:|t\.me/i)
     assert.deepEqual(
       { ...progression, scheduleContext: undefined },
       {
@@ -114,9 +131,8 @@ describe('scheduleContext для статичных и завершённых р
 
     const jib = byId.get('jib-palace')
     assert.ok(jib)
-    assert.match(jib.scheduleContext, /летн/i)
-    assert.match(jib.scheduleContext, /заверш/i)
-    assert.match(jib.scheduleContext, /t\.me\/jibpalas\/113/i)
+    assert.equal(jib.scheduleContext, JIB_CONTEXT)
+    assert.doesNotMatch(jib.scheduleContext, /t\.me|https?:/i)
     assert.deepEqual(
       { ...jib, scheduleContext: undefined },
       { ...JIB_EXISTING, scheduleContext: undefined },
@@ -124,8 +140,8 @@ describe('scheduleContext для статичных и завершённых р
 
     const krestovsky = byId.get('krestovsky')
     assert.ok(krestovsky)
-    assert.match(krestovsky.scheduleContext, /9 февраля — 25 марта 2026/)
-    assert.match(krestovsky.scheduleContext, /jib\.style/i)
+    assert.equal(krestovsky.scheduleContext, KRESTOVSKY_CONTEXT)
+    assert.doesNotMatch(krestovsky.scheduleContext, /jib\.style|https?:/i)
     assert.deepEqual(
       { ...krestovsky, scheduleContext: undefined },
       { ...KRESTOVSKY_EXISTING, scheduleContext: undefined },
@@ -133,22 +149,136 @@ describe('scheduleContext для статичных и завершённых р
   })
 
   it('data:refresh сохраняет уже записанную свежую пометку Крестовского', () => {
+    const freshContext = 'Сезон: 9 февраля — 25 марта 2027'
     const fresh = {
       ...KRESTOVSKY_EXISTING,
-      scheduleContext: 'График сезона 9 февраля — 25 марта 2027 по jib.style',
+      summary: 'Сезон: 9 февраля — 25 марта · сейчас закрыто',
+      scheduleContext: freshContext,
     }
     const hours = runRefreshSeed([PROGRESSION_EXISTING, JIB_EXISTING, fresh])
     const krestovsky = hours.find((h) => h.resortId === 'krestovsky')
-    assert.equal(krestovsky.scheduleContext, fresh.scheduleContext)
+    assert.equal(krestovsky.scheduleContext, freshContext)
   })
 
-  it('Крестовский: resolveKrestovskyHours задаёт контекст периода и источника, не меняя часы/статус', () => {
+  it('data:refresh не переносит старую пометку на новую публикацию Крестовского', () => {
+    const hours = runRefreshSeed([PROGRESSION_EXISTING, JIB_EXISTING, KRESTOVSKY_NEW_PUBLICATION])
+    const krestovsky = hours.find((h) => h.resortId === 'krestovsky')
+    assert.equal(Object.hasOwn(krestovsky, 'scheduleContext'), false)
+    assert.equal(krestovsky.summary, KRESTOVSKY_NEW_PUBLICATION.summary)
+    assert.deepEqual(krestovsky.periods, KRESTOVSKY_NEW_PUBLICATION.periods)
+  })
+
+  it('withScheduleContext: новая публикация не получает старую пометку', async () => {
+    const { withScheduleContext } = await import('../lib/schedule-context.mjs')
+    const oldWithContext = {
+      ...KRESTOVSKY_EXISTING,
+      scheduleContext: KRESTOVSKY_CONTEXT,
+    }
+    const newProgression = {
+      resortId: 'progression-spot',
+      sourceUrl: 'https://example.test/progression',
+      summary: 'пн–вс: 12:00–18:00',
+      periods: [{ days: 'пн–вс', open: '12:00', close: '18:00' }],
+      status: 'ok',
+    }
+    const newJib = {
+      resortId: 'jib-palace',
+      sourceUrl: 'https://example.test/jib',
+      summary: 'вт–вс: 12:00–20:00',
+      periods: [{ days: 'вт–вс', open: '12:00', close: '20:00' }],
+      status: 'ok',
+    }
+    const next = withScheduleContext(
+      [newProgression, newJib, KRESTOVSKY_NEW_PUBLICATION],
+      [oldWithContext],
+    )
+    assert.equal(Object.hasOwn(next[0], 'scheduleContext'), false)
+    assert.equal(Object.hasOwn(next[1], 'scheduleContext'), false)
+    assert.equal(Object.hasOwn(next[2], 'scheduleContext'), false)
+  })
+
+  it('withScheduleContext: пометки только для известных статичных часов и старого окна Крестовского', async () => {
+    const { withScheduleContext } = await import('../lib/schedule-context.mjs')
+    assert.equal(withScheduleContext.length, 1)
+
+    const progressionBySourceAndSummary = {
+      ...PROGRESSION_EXISTING,
+      scrapedAt: null,
+    }
+    const progressionByPeriods = {
+      resortId: 'progression-spot',
+      sourceUrl: 'https://other.test/',
+      summary: 'иное расписание',
+      periods: PROGRESSION_EXISTING.periods,
+      status: 'ok',
+    }
+    const jibByPeriods = {
+      resortId: 'jib-palace',
+      sourceUrl: 'https://other.test/',
+      summary: 'иное расписание',
+      periods: JIB_EXISTING.periods,
+      status: 'ok',
+    }
+    const krestovskyClosed = { ...KRESTOVSKY_EXISTING }
+    const krestovskyOpen = { ...KRESTOVSKY_EXISTING, slopesOpen: true }
+    const krestovskyNewOwn = {
+      ...KRESTOVSKY_NEW_PUBLICATION,
+      scheduleContext: 'Сезон: 10 февраля — 26 марта 2027',
+    }
+    const tuutari = {
+      resortId: 'tuutari-park',
+      summary: 'ежедневно 10:00–19:00',
+      periods: [],
+      status: 'ok',
+      scrapedAt: null,
+    }
+
+    const next = withScheduleContext([
+      progressionBySourceAndSummary,
+      progressionByPeriods,
+      jibByPeriods,
+      krestovskyClosed,
+      krestovskyOpen,
+      krestovskyNewOwn,
+      tuutari,
+    ])
+    const byKey = new Map(next.map((h, i) => [i, h]))
+    assert.equal(byKey.get(0).scheduleContext, PROGRESSION_CONTEXT)
+    assert.equal(byKey.get(1).scheduleContext, PROGRESSION_CONTEXT)
+    assert.equal(byKey.get(2).scheduleContext, JIB_CONTEXT)
+    assert.equal(byKey.get(3).scheduleContext, KRESTOVSKY_CONTEXT)
+    assert.equal(Object.hasOwn(byKey.get(4), 'scheduleContext'), false)
+    assert.equal(byKey.get(5).scheduleContext, 'Сезон: 10 февраля — 26 марта 2027')
+    assert.deepEqual(byKey.get(6), tuutari)
+    assert.equal(Object.hasOwn(byKey.get(6), 'scheduleContext'), false)
+    // Исходные объекты не мутируем.
+    assert.equal(Object.hasOwn(progressionBySourceAndSummary, 'scheduleContext'), false)
+    assert.deepEqual(progressionByPeriods.periods, PROGRESSION_EXISTING.periods)
+  })
+
+  it('Крестовский: контекст задаётся только при распознанном годе из HTML', () => {
     const siteHtml = readFileSync(siteFixture, 'utf8')
     const tgHtml = readFileSync(tgFixture, 'utf8')
+    assert.equal(
+      krestovskyScheduleContextFromHtml(siteHtml),
+      KRESTOVSKY_CONTEXT,
+    )
+    assert.equal(
+      krestovskyScheduleContextFromHtml(
+        '<body>Спот работает ежедневно с 9 февраля по 25 марта 2027.</body>',
+      ),
+      'Сезон: 9 февраля — 25 марта 2027',
+    )
+    assert.equal(
+      krestovskyScheduleContextFromHtml(
+        '<body>Спот работает ежедневно с 9 февраля по 25 марта.</body>',
+      ),
+      null,
+    )
+
     const pack = resolveKrestovskyHours(siteHtml, tgHtml)
     assert.ok(pack)
-    assert.match(pack.scheduleContext, /9 февраля — 25 марта 2026/)
-    assert.match(pack.scheduleContext, /jib\.style/i)
+    assert.equal(pack.scheduleContext, KRESTOVSKY_CONTEXT)
     assert.equal(pack.status, 'ok')
     assert.equal(pack.slopesOpen, false)
     assert.equal(pack.summary, 'Сезон: 9 февраля — 25 марта · сейчас закрыто')
@@ -175,7 +305,7 @@ describe('scheduleContext для статичных и завершённых р
   it('news overlay сохраняет scheduleContext и основной график без изменений', () => {
     const prev = {
       ...KRESTOVSKY_EXISTING,
-      scheduleContext: 'График сезона 9 февраля — 25 марта 2026 по jib.style',
+      scheduleContext: KRESTOVSKY_CONTEXT,
     }
     const next = applyNewsHoursToSnapshot(
       prev,
@@ -195,43 +325,64 @@ describe('scheduleContext для статичных и завершённых р
     assert.deepEqual(next.newsPeriods, [{ days: '28.12', open: '11:00', close: '19:00' }])
   })
 
-  it('пост-обработка дневного scrape возвращает пометки и не трогает остальные поля', async () => {
-    const { withScheduleContext } = await import('../lib/schedule-context.mjs')
-    const prevHours = [
-      KRESTOVSKY_EXISTING,
-      { ...PROGRESSION_EXISTING, scheduleContext: 'Старый контекст Progression' },
-      { ...JIB_EXISTING, scheduleContext: 'Летний график завершённого сезона по t.me/jibpalas/113' },
+  it('news overlay и hoursSnapshot сохраняют holidayPeriods', () => {
+    const holidays = [
+      { days: '31.12', open: '10:00', close: '18:00', endDate: '2026-12-31' },
+      { days: '01.01', open: '', close: '', endDate: '2027-01-01' },
+      { days: '02.01–09.01', open: '10:00', close: '22:30', endDate: '2027-01-09' },
     ]
-    const scraped = [
-      { ...KRESTOVSKY_EXISTING, summary: 'Сезон: 9 февраля — 25 марта · сейчас закрыто', scrapedAt: '2026-12-30T07:00:00Z' },
-      PROGRESSION_EXISTING,
-      { ...JIB_EXISTING },
-      { resortId: 'tuutari-park', summary: 'ежедневно 10:00–19:00', periods: [], status: 'ok', scrapedAt: null },
-    ]
-    const next = withScheduleContext(scraped, prevHours)
-    const byId = new Map(next.map((h) => [h.resortId, h]))
-
-    assert.match(byId.get('krestovsky').scheduleContext, /9 февраля — 25 марта 2026/)
-    assert.equal(byId.get('krestovsky').summary, scraped[0].summary)
-    assert.equal(byId.get('krestovsky').scrapedAt, scraped[0].scrapedAt)
-    assert.equal(byId.get('krestovsky').status, 'ok')
-    assert.deepEqual(byId.get('krestovsky').periods, scraped[0].periods)
-
-    assert.equal(
-      byId.get('progression-spot').scheduleContext,
-      'Старый контекст Progression',
+    const prev = {
+      resortId: 'okhta-park',
+      scrapedAt: '2026-12-29T07:20:33Z',
+      sourceUrl: 'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/',
+      summary: 'пн–чт: 11:00–22:30\nпт–вс: 9:00–22:30',
+      periods: [
+        { days: 'пн–чт', open: '11:00', close: '22:30' },
+        { days: 'пт–вс', open: '9:00', close: '22:30' },
+      ],
+      holidayPeriods: holidays,
+      status: 'ok',
+      slopesOpen: true,
+    }
+    const next = applyNewsHoursToSnapshot(
+      prev,
+      {
+        summary: '28.12: 11:00–21:00',
+        periods: [{ days: '28.12', open: '11:00', close: '21:00' }],
+        sourceUrl: 'https://t.me/OhtaPark/1',
+      },
+      'okhta-park',
     )
-    assert.equal(
-      byId.get('jib-palace').scheduleContext,
-      'Летний график завершённого сезона по t.me/jibpalas/113',
-    )
-    assert.deepEqual(byId.get('tuutari-park'), scraped[3])
-    assert.equal(Object.hasOwn(byId.get('tuutari-park'), 'scheduleContext'), false)
+    assert.deepEqual(next.holidayPeriods, holidays)
+    assert.deepEqual(next.periods, prev.periods)
+    assert.equal(next.summary, prev.summary)
+    assert.equal(next.status, prev.status)
+    assert.equal(next.slopesOpen, prev.slopesOpen)
+
+    const snap = hoursSnapshot({
+      resortId: 'okhta-park',
+      sourceUrl: prev.sourceUrl,
+      summary: prev.summary,
+      periods: prev.periods,
+      holidayPeriods: holidays,
+      status: 'ok',
+    })
+    assert.deepEqual(snap.holidayPeriods, holidays)
+    const withoutHolidays = hoursSnapshot({
+      resortId: 'okhta-park',
+      sourceUrl: prev.sourceUrl,
+      summary: prev.summary,
+      periods: prev.periods,
+      holidayPeriods: [],
+      status: 'ok',
+    })
+    assert.equal(Object.hasOwn(withoutHolidays, 'holidayPeriods'), false)
   })
 
-  it('дневной scrape использует withScheduleContext после news-overlay', () => {
+  it('дневной scrape использует withScheduleContext после news-overlay без previousList', () => {
     const scrapeSrc = readFileSync(join(repoRoot, 'scripts/scrape.mjs'), 'utf8')
     assert.match(scrapeSrc, /withScheduleContext/)
     assert.match(scrapeSrc, /enrichHoursFromImportant\(primary, important\)/)
+    assert.doesNotMatch(scrapeSrc, /withScheduleContext\([\s\S]*prevHours/)
   })
 })

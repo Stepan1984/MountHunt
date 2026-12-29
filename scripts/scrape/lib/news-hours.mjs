@@ -746,6 +746,10 @@ export function applyNewsHoursToSnapshot(prev, newsPack, resortId) {
     wiped || !Array.isArray(prev?.cardPeriods) || !prev.cardPeriods.length
       ? undefined
       : prev.cardPeriods
+  const holidayPeriods =
+    wiped || !Array.isArray(prev?.holidayPeriods) || !prev.holidayPeriods.length
+      ? undefined
+      : prev.holidayPeriods
 
   const snap = hoursSnapshot({
     resortId,
@@ -758,6 +762,7 @@ export function applyNewsHoursToSnapshot(prev, newsPack, resortId) {
     slopesOpen,
     brushesOpen,
     cardPeriods,
+    holidayPeriods,
     scheduleContext: prev?.scheduleContext,
     newsSummary: newsPack.summary,
     newsPeriods: newsPack.periods,

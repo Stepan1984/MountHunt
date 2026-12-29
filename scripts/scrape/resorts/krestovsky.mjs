@@ -80,7 +80,8 @@ export function krestovskyScheduleContextFromHtml(html) {
   const text = cleanText(loadHtml(html)('body').text())
   const endIcon = season.endLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const year = text.match(new RegExp(`${endIcon}\\s+(\\d{4})`, 'i'))?.[1]
-  return `График сезона ${season.summary}${year ? ` ${year}` : ''} по jib.style`
+  if (!year) return null
+  return `Сезон: ${season.summary} ${year}`
 }
 
 /**

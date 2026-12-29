@@ -448,7 +448,6 @@ async function main() {
   // News clocks are additive (newsPeriods) — never replace site-scrape periods.
   const hours = withScheduleContext(
     enrichHoursFromImportant(primary, important),
-    prevHours,
   )
 
   const success = results.filter(
