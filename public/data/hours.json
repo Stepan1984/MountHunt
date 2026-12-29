@@ -387,6 +387,7 @@
   {
     "resortId": "snezhny",
     "scrapedAt": "2026-12-29T15:56:34Z",
+    "lastAttemptAt": "2026-12-29T15:56:34Z",
     "sourceUrl": "https://snegny.ru/",
     "summary": "пн–вт: 12:00–21:00\nср: 12:00–22:00\nчт: 12:00–21:00\nпт: 10:00–22:00\nсб: 9:00–23:00\nвс: 9:00–21:00",
     "periods": [
@@ -423,7 +424,15 @@
     ],
     "status": "ok",
     "slopesOpen": true,
-    "lastAttemptAt": "2026-12-29T15:56:34Z"
+    "newsPeriods": [
+      {
+        "days": "31.12–10.01",
+        "open": "13:00",
+        "close": "22:00"
+      }
+    ],
+    "newsSummary": "31.12–10.01: 13:00–22:00",
+    "newsSourceUrl": "https://vk.com/wall-10664799_16154"
   },
   {
     "resortId": "severny-sklon",
@@ -570,7 +579,7 @@
     "slopesOpen": false,
     "newsPeriods": [
       {
-        "days": "28.12–30.12",
+        "days": "29.12–30.12",
         "open": "11:00",
         "close": "20:30"
       },
@@ -580,8 +589,8 @@
         "close": ""
       }
     ],
-    "newsSummary": "28.12–30.12: 11:00–20:30\n31.12: выходной",
-    "newsSourceUrl": "https://t.me/dropsnowpark/1045"
+    "newsSummary": "29.12–30.12: 11:00–20:30\n31.12: выходной",
+    "newsSourceUrl": "https://t.me/dropsnowpark/1051"
   },
   {
     "resortId": "jib-palace",
