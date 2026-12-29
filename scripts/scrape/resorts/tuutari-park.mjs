@@ -252,28 +252,32 @@ function tuutariHoursPeriod(days, m) {
 export function parseTuutariHours(hoursHtml) {
   const $h = loadHtml(hoursHtml || '<body></body>')
   const body = cleanText($h('body').text())
+  const infoText = cleanText($h('.index-info-text').first().text())
   const periods = []
   const idx = body.toLowerCase().lastIndexOf('режим работы парка')
   const slice = idx >= 0 ? body.slice(idx, idx + 280) : body
+  const scope = infoText || (idx >= 0 ? slice : '')
   /** @param {string} text @param {string} label */
   const matchIn = (text, label) =>
     text.match(new RegExp(`${label}\\s+с\\s*${TUUTARI_TIME_RANGE}`, 'i'))
 
-  const wd = matchIn(slice, 'Будние дни')
-  const we = matchIn(slice, 'Выходные дни')
-  if (wd) periods.push(tuutariHoursPeriod('будни', wd))
-  if (we) periods.push(tuutariHoursPeriod('выходные', we))
-  if (!periods.length) {
+  if (scope) {
+    const wd = matchIn(scope, 'Будние дни')
+    const we = matchIn(scope, 'Выходные дни')
+    if (wd) periods.push(tuutariHoursPeriod('будни', wd))
+    if (we) periods.push(tuutariHoursPeriod('выходные', we))
+    if (!periods.length) {
+      const nearest = matchIn(scope, 'Ближайшие дни')
+      if (nearest) periods.push(tuutariHoursPeriod('ближайшие дни', nearest))
+    }
+  }
+  if (!periods.length && !infoText) {
     const weekday = matchIn(body, 'Будние дни')
     const weekend = matchIn(body, 'Выходные дни')
     if (weekday && weekend) {
       periods.push(tuutariHoursPeriod('будни', weekday))
       periods.push(tuutariHoursPeriod('выходные', weekend))
     }
-  }
-  if (!periods.length) {
-    const nearest = matchIn(slice, 'Ближайшие дни')
-    if (nearest) periods.push(tuutariHoursPeriod('ближайшие дни', nearest))
   }
 
   const summary = formatCardHoursFromPeriods(periods) || 'Нет данных о режиме парка'

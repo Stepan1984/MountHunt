@@ -14,10 +14,22 @@ const legacyHtml = readFileSync(
   join(root, 'fixtures/tuutari-home-hours-legacy.html'),
   'utf8',
 )
+const staleWeeklyHtml = readFileSync(
+  join(root, 'fixtures/tuutari-home-hours-stale-weekly.html'),
+  'utf8',
+)
 
 describe('parseTuutariHours', () => {
   it('reads weather «Ближайшие дни» from the current homepage without inventing weekdays', () => {
     const { summary, periods } = parseTuutariHours(homeHtml)
+    assert.deepEqual(periods, [
+      { days: 'ближайшие дни', open: '17:00', close: '21:00' },
+    ])
+    assert.equal(summary, 'ближайшие дни: 17:00–21:00')
+  })
+
+  it('prefers the current «Ближайшие дни» info block over stale weekly lines elsewhere', () => {
+    const { summary, periods } = parseTuutariHours(staleWeeklyHtml)
     assert.deepEqual(periods, [
       { days: 'ближайшие дни', open: '17:00', close: '21:00' },
     ])
