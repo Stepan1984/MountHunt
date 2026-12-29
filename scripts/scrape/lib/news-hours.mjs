@@ -476,11 +476,8 @@ export function newsDayLabelToUtcMs(label, publishedAt) {
     // Year in Moscow time (a 22:00Z post on 31.12 is already 01.01 next year).
     const msk = new Date(pub + 3 * 3600_000)
     yyyy = msk.getUTCFullYear()
-    const pubMonth = msk.getUTCMonth() + 1
-    // «30.12–06.01» and «1 января» posted in December belong to the next year.
-    if (dates.length > 1 ? mm < Number(dates[0][2]) : pubMonth === 12 && mm === 1) {
-      yyyy += 1
-    }
+    // «30.12–06.01» ends in January of the next year.
+    if (dates.length > 1 && mm < Number(dates[0][2])) yyyy += 1
   } else if (yyyy < 100) {
     yyyy += 2000
   }
@@ -541,6 +538,30 @@ function formatNewsPeriodLine(p) {
 }
 
 /**
+ * Mixed Igora weekly posts list dated slope hours and then separate dated
+ * chair/tow lift blocks. The generic news parser cannot attribute those lift
+ * clocks, so keep them out of the additive news-hours overlay.
+ * @param {{ title?: string, body?: string, resortId?: string, id?: string }} item
+ */
+function isMixedIgoraLiftSchedulePost(item) {
+  const isIgora = item?.resortId === 'igora' || String(item?.id || '').startsWith('igora-')
+  if (!isIgora) return false
+  const t = cleanText(`${item?.title || ''}\n${item?.body || ''}`)
+  const hasDatedSlopeSchedule =
+    /склон/i.test(t) &&
+    /\d{1,2}(?:\s*[-–—]\s*\d{1,2})?\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s*:/.test(
+      t,
+    )
+  if (!hasDatedSlopeSchedule) return false
+  const liftSections = new Set(
+    (t.match(/кресельн[а-яё]*\s+подъ[её]мник|бугел[а-яё-]*|швабра/gi) || []).map((s) =>
+      s.toLowerCase(),
+    ),
+  )
+  return liftSections.size >= 2
+}
+
+/**
  * @param {{ title?: string, body?: string, publishedAt?: string | null, sourceUrl?: string, resortId?: string, id?: string }} item
  * @param {{ nowMs?: number, maxAgeDays?: number }} [opts]
  * @returns {{ summary: string, periods: { days: string, open: string, close: string }[], sourceUrl: string | null, publishedAt: string | null } | null}
@@ -549,6 +570,7 @@ export function parseHoursFromImportantItem(item, opts = {}) {
   const title = item?.title || ''
   const body = item?.body || ''
   const text = `${title}\n${body}`
+  if (isMixedIgoraLiftSchedulePost(item)) return null
   if (!newsTextHasOperatingHours(text)) return null
 
   const publishedAt = item.publishedAt || null

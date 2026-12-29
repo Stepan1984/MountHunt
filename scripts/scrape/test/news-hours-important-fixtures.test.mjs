@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
+import { cardNewsHoursOverlayText } from '../lib/card-hours-format.mjs'
 import {
   enrichHoursFromImportant,
   extractDatedDayPeriodsFromNewsText,
@@ -59,13 +60,13 @@ describe('real post okhta-tg-11023: ice rink night is not slope schedule', () =>
   it('keeps a mixed post with an explicit slope schedule', () => {
     const mixed = {
       ...okhta,
-      body: `${okhta.body} Склоны работают: 31 декабря — 09:00–22:00, 1 января — 10:00–21:30.`,
+      body: `${okhta.body} Склоны работают: 30 декабря — 09:00–22:00, 31 декабря — 10:00–21:30.`,
     }
     const pack = parseHoursFromImportantItem(mixed, { nowMs: NOW })
     assert.ok(pack)
     assert.deepEqual(pack.periods, [
-      { days: '31.12', open: '9:00', close: '22:00' },
-      { days: '01.01', open: '10:00', close: '21:30' },
+      { days: '30.12', open: '9:00', close: '22:00' },
+      { days: '31.12', open: '10:00', close: '21:30' },
     ])
   })
 })
@@ -190,5 +191,71 @@ describe('real post snezhny-tg-2517: «ежедневно» in prose is not recu
     const pack = parseHoursFromImportantItem(dailyPost, { nowMs: NOW })
     assert.ok(pack)
     assert.deepEqual(pack.periods, [{ days: 'ежедневно', open: '10:00', close: '21:00' }])
+  })
+})
+
+const IGORA_5179 = {
+  id: 'igora-tg-5179',
+  resortId: 'igora',
+  title: 'Режим работы курорта «Игора» с 28 декабря по 3 января',
+  body:
+    '🔴 СКЛОНЫ И ПОДЪЁМНИКИ Инструкторский склон, склоны № 2, 4, 5 ' +
+    '28-30 декабря: 11:00-22:00 31 декабря: 10:00-20:00 1-3 января: 10:00-23:00 ' +
+    '4-кресельный подъемник 28 декабря: 15:00-22:00 29-30 декабря: 11:00-22:00 ' +
+    '31 декабря: 10:00-20:00 1-3 января: 10:00-23:00 ' +
+    'Бугель-швабра 28-29 декабря: 11:00-21:00 30 декабря: 11:00-22:00 ' +
+    '31 декабря: 10:00-20:00 1-3 января: 10:00-23:00 ' +
+    'Посадка на подъемники заканчивается за 15 мин…',
+  severity: 'warn',
+  updatedAt: '2026-12-28T18:44:29Z',
+  sourceUrl: 'https://t.me/igora_kurort/5179',
+  publishedAt: '2026-12-28T13:04:50Z',
+}
+
+describe('real post igora-tg-5179: lift schedules are not slope news hours', () => {
+  const datedCardPeriods = [
+    { days: '28.12', open: '11:00', close: '22:00' },
+    { days: '29.12', open: '11:00', close: '22:00' },
+    { days: '30.12', open: '11:00', close: '22:00' },
+    { days: '31.12', open: '10:00', close: '20:00' },
+    { days: '01.01–03.01', open: '10:00', close: '23:00' },
+  ]
+  const igoraSnapshot = {
+    resortId: 'igora',
+    scrapedAt: '2026-12-29T05:30:00Z',
+    sourceUrl: 'https://igora.ru/work/',
+    summary: '28.12: 11:00–22:00\n29.12: 11:00–22:00\n30.12: 11:00–22:00\n31.12: 10:00–20:00\n01.01–03.01: 10:00–23:00',
+    periods: [
+      { days: 'Склон №2 · 28, 29, 30 декабря', open: '11:00', close: '22:00' },
+      { days: 'Склон №2 · 31 декабря', open: '10:00', close: '20:00' },
+      { days: 'Склон №2 · 1-3 января', open: '10:00', close: '23:00' },
+    ],
+    cardPeriods: datedCardPeriods,
+    status: 'ok',
+    slopesOpen: true,
+    newsPeriods: [
+      { days: '30.12', open: '11:00', close: '22:00' },
+      { days: '31.12', open: '10:00', close: '20:00' },
+      { days: '28.12', open: '15:00', close: '22:00' },
+      { days: '29.12', open: '11:00', close: '21:00' },
+    ],
+    newsSummary: '30.12: 11:00–22:00\n31.12: 10:00–20:00\n28.12: 15:00–22:00\n29.12: 11:00–21:00',
+    newsSourceUrl: 'https://t.me/igora_kurort/5179',
+  }
+
+  it('does not parse the mixed lift/tow text as a single news-hours schedule', () => {
+    assert.equal(parseHoursFromImportantItem(IGORA_5179, { nowMs: NOW }), null)
+  })
+
+  it('keeps dated slope cardPeriods and clears the bogus overlay through enrich', () => {
+    const important = [IGORA_5179]
+    const [h] = enrichHoursFromImportant([igoraSnapshot], important, { nowMs: NOW })
+    assert.deepEqual(important, [IGORA_5179])
+    assert.deepEqual(h.cardPeriods, datedCardPeriods)
+    assert.deepEqual(h.periods, igoraSnapshot.periods)
+    assert.equal(h.newsPeriods, undefined)
+    assert.equal(h.newsSummary, undefined)
+    assert.equal(h.newsSourceUrl, undefined)
+    assert.equal(cardNewsHoursOverlayText(h, NOW), null)
   })
 })
