@@ -1885,6 +1885,35 @@ function parseIgoraHoursLine(line) {
   return { days: localizeIgoraDayLabel(m[1].replace(/[,:]\s*$/g, '').trim()), open: m[2], close: m[3] }
 }
 
+/** «MM-DD» → card date label «DD.MM». */
+function igoraCardDate(mdy) {
+  const [month, day] = mdy.split('-')
+  return `${day}.${month}`
+}
+
+/**
+ * Card schedule rows from dated slope periods: explicit dates only
+ * («28.12», «01.01–09.01»), never extrapolated to unlisted days.
+ * @param {{ open: string, close: string, ranges: { start: string, end: string }[] }[]} dated
+ * @returns {{ days: string, open: string, close: string }[]}
+ */
+function igoraDatedCardRows(dated) {
+  const rows = []
+  const seen = new Set()
+  for (const p of dated) {
+    for (const { start, end } of p.ranges) {
+      const days = start === end
+        ? igoraCardDate(start)
+        : `${igoraCardDate(start)}–${igoraCardDate(end)}`
+      const key = `${days}|${p.open}|${p.close}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      rows.push({ days, open: p.open, close: p.close })
+    }
+  }
+  return rows
+}
+
 /**
  * @param {import('cheerio').CheerioAPI} $
  * @param {import('cheerio').Element} card
@@ -1893,18 +1922,23 @@ function parseIgoraSlopeCard($, card) {
   const name = cleanText($(card).find('.ui-worktime-card__title').first().text())
   /** @type {{ days: string, open: string, close: string }[]} */
   const periods = []
+  /** @type {{ open: string, close: string, ranges: { start: string, end: string }[] }[]} */
+  const dated = []
   const seenDay = new Set()
   $(card)
     .find('.ui-worktime-card__info li, li')
     .each((_, li) => {
       const raw = $(li).text()
-      const dated = parseIgoraDatedSlopeHoursLine(raw)
-      const p = dated ? { days: dated.days, open: dated.open, close: dated.close } : parseIgoraHoursLine(raw)
+      const datedLine = parseIgoraDatedSlopeHoursLine(raw)
+      const p = datedLine
+        ? { days: datedLine.days, open: datedLine.open, close: datedLine.close }
+        : parseIgoraHoursLine(raw)
       if (!p || seenDay.has(p.days)) return
       seenDay.add(p.days)
       periods.push(p)
+      if (datedLine) dated.push({ open: p.open, close: p.close, ranges: datedLine.ranges })
     })
-  return { name, periods }
+  return { name, periods, dated }
 }
 
 /**
@@ -1912,7 +1946,7 @@ function parseIgoraSlopeCard($, card) {
  */
 export function parseIgoraHours(html) {
   const $ = loadHtml(html)
-  /** @type {{ name: string, periods: { days: string, open: string, close: string }[] }[]} */
+  /** @type {{ name: string, periods: { days: string, open: string, close: string }[], dated: { open: string, close: string, ranges: { start: string, end: string }[] }[] }[]} */
   const slopes = []
   /** @type {{ days: string, open: string, close: string }[]} */
   let periods = []
@@ -1928,7 +1962,10 @@ export function parseIgoraHours(html) {
   }
 
   if (slopes.length) {
-    cardPeriods = mergeIgoraSlopeHoursForCard(slopes)
+    const datedCardRows = igoraDatedCardRows(slopes.flatMap((s) => s.dated))
+    cardPeriods = datedCardRows.length
+      ? datedCardRows
+      : mergeIgoraSlopeHoursForCard(slopes)
     for (const slope of slopes) {
       for (const p of slope.periods) {
         periods.push({

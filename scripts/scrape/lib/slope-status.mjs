@@ -490,49 +490,63 @@ const IGORA_MONTHS = {
   декабря: 12,
 }
 
+const IGORA_DAYS_IN_MONTH = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
 /** @param {string} name */
 function igoraMonthNum(name) {
-  return IGORA_MONTHS[String(name || '').trim()] ?? null
+  return IGORA_MONTHS[String(name || '').trim().toLowerCase()] ?? null
 }
 
+/** Validated «MM-DD» key (no year: Feb allows 29), or null for impossible days. */
 function igoraMdy(month, day) {
-  return `${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  const d = Number(day)
+  if (!month || !Number.isInteger(d) || d < 1 || d > IGORA_DAYS_IN_MONTH[month]) return null
+  return `${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
 
 /**
- * Mdy set («MM-DD») of a dated-hours date spec:
- * «28, 29, 30 декабря», «31 декабря», «1-9 января», «31 декабря – 01 января».
+ * Inclusive «MM-DD» ranges of a dated-hours spec:
+ * «28, 29, 30 декабря», «31 декабря», «1 – 9 января», «30 декабря – 2 января».
+ * Reversed same-month ranges and impossible calendar days return null.
+ * @param {string} spec
+ * @returns {{ start: string, end: string }[] | null}
  */
-function igoraDateSpecToMdySet(spec) {
-  const set = new Set()
-  for (const part of spec.split(/\s+[-–—]\s+/)) {
-    let m = part.match(/^(\d{1,2}(?:\s*,\s*\d{1,2})*)\s+([а-я]+)$/)
-    if (m) {
-      const month = igoraMonthNum(m[2])
-      if (month) for (const d of m[1].split(',')) set.add(igoraMdy(month, d.trim()))
-      continue
-    }
-    m = part.match(/^(\d{1,2})\s+([а-я]+)$/)
-    if (m) {
-      const month = igoraMonthNum(m[2])
-      if (month) set.add(igoraMdy(month, m[1]))
-      continue
-    }
-    m = part.match(/^(\d{1,2})\s*[-–—]\s*(\d{1,2})\s+([а-я]+)$/)
-    if (m) {
-      const month = igoraMonthNum(m[3])
-      if (month) for (let d = Number(m[1]); d <= Number(m[2]); d++) set.add(igoraMdy(month, d))
-      continue
-    }
+function igoraDateSpecRanges(spec) {
+  const norm = cleanText(spec).toLowerCase().replace(/\s*[-–—]\s*/g, '-')
+  // Comma list or single date with one trailing month: «28, 29, 30 декабря», «31 декабря».
+  let m = norm.match(/^(\d{1,2}(?:\s*,\s*\d{1,2})*)\s+([а-я]+)$/)
+  if (m) {
+    const month = igoraMonthNum(m[2])
+    const days = m[1].split(',').map((d) => igoraMdy(month, d.trim()))
+    return month && days.every(Boolean) ? days.map((md) => ({ start: md, end: md })) : null
   }
-  return set
+  // Range with month on either side: «1-9 января», «1 – 9 января», «30 декабря – 2 января».
+  m = norm.match(/^(\d{1,2})(?:\s+([а-я]+))?\s*-\s*(\d{1,2})(?:\s+([а-я]+))?$/)
+  if (m) {
+    const monthB = m[4] ? igoraMonthNum(m[4]) : igoraMonthNum(m[2])
+    const monthA = m[2] ? igoraMonthNum(m[2]) : monthB
+    const a = igoraMdy(monthA, m[1])
+    const b = igoraMdy(monthB, m[3])
+    if (!a || !b) return null
+    if (monthA === monthB && a > b) return null
+    return [{ start: a, end: b }]
+  }
+  return null
+}
+
+/** True when «MM-DD» falls inside an inclusive range (Dec–Jan wraps the year). */
+function igoraRangesCoverDate(ranges, mdy) {
+  return ranges.some(({ start, end }) =>
+    start <= end ? mdy >= start && mdy <= end : mdy >= start || mdy <= end,
+  )
 }
 
 /**
  * Parse a dated working-hours line («28, 29, 30 декабря – 11:00–22:00»,
- * «31 декабря – 01 января 10:00 – 20:00»). Closed/off lines return null.
+ * «1 – 9 января – 11:00–22:00», «31 декабря – 01 января 10:00 – 20:00»).
+ * Closed/off lines return null.
  * @param {string} text
- * @returns {{ days: string, open: string, close: string, mdy: Set<string> } | null}
+ * @returns {{ days: string, open: string, close: string, ranges: { start: string, end: string }[] } | null}
  */
 export function parseIgoraDatedSlopeHoursLine(text) {
   const raw = cleanText(text)
@@ -540,9 +554,9 @@ export function parseIgoraDatedSlopeHoursLine(text) {
   if (!m) return null
   if (/закрыт|не\s*работа|выходн/i.test(raw)) return null
   const days = cleanText(m[1])
-  const mdy = igoraDateSpecToMdySet(days)
-  if (!mdy.size) return null
-  return { days, open: m[2], close: m[3], mdy }
+  const ranges = igoraDateSpecRanges(days)
+  if (!ranges?.length) return null
+  return { days, open: m[2], close: m[3], ranges }
 }
 
 /** Current day in Europe/Moscow as YYYY-MM-DD. */
@@ -571,7 +585,7 @@ function igoraDatedAlpineSchedule(hoursHtml) {
       .find('.ui-worktime-card__info li, li')
       .each((__, li) => {
         const parsed = parseIgoraDatedSlopeHoursLine($(li).text())
-        if (parsed && parsed.mdy.has(todayMdy)) found = true
+        if (parsed && igoraRangesCoverDate(parsed.ranges, todayMdy)) found = true
       })
   })
   return found

@@ -20,10 +20,18 @@ import {
   resolveActiveCardStatus,
   resolveSlopesStatus,
 } from '../../../src/lib/card-tags.ts'
+import {
+  cardHoursText,
+  formatCardHoursFromPeriods,
+  formatFacilityHoursCards,
+} from '../../../src/lib/hours.ts'
 import { detectIgoraImportant } from '../lib/important.mjs'
 import { applyNewsHoursToSnapshot, finalizeNewsHoursOverlay } from '../lib/news-hours.mjs'
 import { hoursSnapshot } from '../lib/parse.mjs'
-import { detectIgoraSlopeStatus } from '../lib/slope-status.mjs'
+import {
+  detectIgoraSlopeStatus,
+  parseIgoraDatedSlopeHoursLine,
+} from '../lib/slope-status.mjs'
 import { parseIgoraHours } from '../resorts/igora.mjs'
 
 const SCRAPED_AT = '2026-12-29T05:30:00Z'
@@ -125,6 +133,28 @@ const WORK_JAN1_ONLY_HTML = `<html><body>
 const MSK_BEFORE_NEW_YEAR = Date.parse('2026-12-31T20:30:00Z')
 const MSK_AFTER_NEW_YEAR = Date.parse('2026-12-31T21:30:00Z')
 
+const mskNoon = (ymd) => Date.parse(`${ymd}T09:00:00Z`)
+
+const WORK_SPACED_RANGE_HTML = `<html><body>
+  ${slopeCard('Склон №2', ['1 – 9 января – 11:00–22:00'])}
+  ${officeCard}
+</body></html>`
+
+const WORK_SPACED_CROSS_HTML = `<html><body>
+  ${slopeCard('Склон №2', ['30 декабря – 2 января – 11:00–22:00'])}
+  ${officeCard}
+</body></html>`
+
+const WORK_IMPOSSIBLE_RANGE_HTML = `<html><body>
+  ${slopeCard('Склон №2', ['9 – 1 января – 11:00–22:00'])}
+  ${officeCard}
+</body></html>`
+
+const WORK_IMPOSSIBLE_DAY_HTML = `<html><body>
+  ${slopeCard('Склон №2', ['30 февраля – 11:00–22:00'])}
+  ${officeCard}
+</body></html>`
+
 const IMPORTANT_5179 = {
   id: 'igora-tg-5179',
   resortId: 'igora',
@@ -184,6 +214,7 @@ describe('Igora dated alpine slopes recognition', () => {
       sourceUrl: 'https://igora.ru/work/',
       summary: hours.summary,
       periods: hours.periods,
+      cardPeriods: hours.cardPeriods,
       status: hours.status,
       slopesOpen: slopeStatus.slopesOpen,
     })
@@ -218,6 +249,72 @@ describe('Igora dated alpine slopes recognition', () => {
     mockMskDate(t, MSK_NOW)
     assert.equal(
       detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_RANGE_NO_TODAY_HTML }).slopesOpen,
+      false,
+    )
+  })
+
+  it('spaced range «1 – 9 января» covers every internal day, not only the end', (t) => {
+    mockMskDate(t, MSK_NOW)
+    assert.deepEqual(parseIgoraDatedSlopeHoursLine('1 – 9 января – 11:00–22:00')?.ranges, [
+      { start: '01-01', end: '01-09' },
+    ])
+    for (const day of ['2026-12-31', '2027-01-10']) {
+      t.mock.timers.setTime(mskNoon(day))
+      assert.equal(
+        detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_SPACED_RANGE_HTML }).slopesOpen,
+        false,
+        day,
+      )
+    }
+    for (const day of ['2027-01-01', '2027-01-05', '2027-01-09']) {
+      t.mock.timers.setTime(mskNoon(day))
+      assert.equal(
+        detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_SPACED_RANGE_HTML }).slopesOpen,
+        true,
+        day,
+      )
+    }
+  })
+
+  it('spaced cross-month range «30 декабря – 2 января» covers internal days and wraps', (t) => {
+    mockMskDate(t, MSK_NOW)
+    assert.deepEqual(parseIgoraDatedSlopeHoursLine('30 декабря – 2 января – 11:00–22:00')?.ranges, [
+      { start: '12-30', end: '01-02' },
+    ])
+    for (const day of ['2026-12-29', '2027-01-03']) {
+      t.mock.timers.setTime(mskNoon(day))
+      assert.equal(
+        detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_SPACED_CROSS_HTML }).slopesOpen,
+        false,
+        day,
+      )
+    }
+    for (const day of ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']) {
+      t.mock.timers.setTime(mskNoon(day))
+      assert.equal(
+        detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_SPACED_CROSS_HTML }).slopesOpen,
+        true,
+        day,
+      )
+    }
+  })
+
+  it('impossible ranges / calendar days are rejected', (t) => {
+    mockMskDate(t, MSK_NOW)
+    assert.equal(parseIgoraDatedSlopeHoursLine('9 – 1 января – 11:00–22:00'), null)
+    assert.equal(parseIgoraDatedSlopeHoursLine('30 февраля – 11:00–22:00'), null)
+    assert.equal(parseIgoraDatedSlopeHoursLine('1-32 января – 11:00–22:00'), null)
+    assert.equal(parseIgoraDatedSlopeHoursLine('31 апреля – 2 мая – 11:00–22:00'), null)
+    for (const day of ['2027-01-01', '2027-01-05', '2027-01-09']) {
+      t.mock.timers.setTime(mskNoon(day))
+      assert.equal(
+        detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_IMPOSSIBLE_RANGE_HTML }).slopesOpen,
+        false,
+        day,
+      )
+    }
+    assert.equal(
+      detectIgoraSlopeStatus({ slopesHtml: SLOPES_HTML, hoursHtml: WORK_IMPOSSIBLE_DAY_HTML }).slopesOpen,
       false,
     )
   })
@@ -330,5 +427,57 @@ describe('Igora dated alpine slopes recognition', () => {
       slots.map((s) => s.key),
       ['status', 'partial'],
     )
+  })
+
+  it('hours.ts: facility cards keep dates and the card schedule keeps dated hours', () => {
+    const hours = parseIgoraHours(WORK_HTML)
+    const cards = formatFacilityHoursCards(hours.periods)
+    assert.ok(cards)
+    assert.deepEqual(
+      cards.map((c) => c.name),
+      ['Склон №2', 'Склон №4', 'Склон №5', 'Инструкторский склон'],
+    )
+    assert.deepEqual(
+      cards[0].slots,
+      [
+        { days: '28, 29, 30 декабря', open: '11:00', close: '22:00' },
+        { days: '31 декабря', open: '10:00', close: '20:00' },
+        { days: '1-9 января', open: '10:00', close: '23:00' },
+        { days: '10 января', open: '10:00', close: '21:00' },
+      ],
+    )
+    const snap = hoursSnapshot({
+      resortId: 'igora',
+      scrapedAt: SCRAPED_AT,
+      summary: hours.summary,
+      periods: hours.periods,
+      cardPeriods: hours.cardPeriods,
+      status: hours.status,
+      slopesOpen: true,
+    })
+    const line = cardHoursText(snap)
+    assert.notEqual(line, '10:00–23:00')
+    assert.equal(
+      line,
+      [
+        '28.12: 11:00–22:00',
+        '29.12: 11:00–22:00',
+        '30.12: 11:00–22:00',
+        '31.12: 10:00–20:00',
+        '01.01–09.01: 10:00–23:00',
+        '10.01: 10:00–21:00',
+      ].join('\n'),
+    )
+    assert.equal(formatCardHoursFromPeriods(hours.cardPeriods), line)
+  })
+
+  it('hours.ts: spaced range fixture keeps its dates in cards and card schedule', () => {
+    const hours = parseIgoraHours(WORK_SPACED_RANGE_HTML)
+    const cards = formatFacilityHoursCards(hours.periods)
+    assert.deepEqual(cards?.[0]?.slots, [
+      { days: '1 – 9 января', open: '11:00', close: '22:00' },
+    ])
+    const card = formatCardHoursFromPeriods(hours.cardPeriods)
+    assert.equal(card, '01.01–09.01: 11:00–22:00')
   })
 })
