@@ -507,7 +507,8 @@ function igoraMdy(month, day) {
 /**
  * Inclusive «MM-DD» ranges of a dated-hours spec:
  * «28, 29, 30 декабря», «31 декабря», «1 – 9 января», «30 декабря – 2 января».
- * Reversed same-month ranges and impossible calendar days return null.
+ * Only explicit December → January wrapping is allowed; other reversed ranges
+ * and impossible calendar days return null.
  * @param {string} spec
  * @returns {{ start: string, end: string }[] | null}
  */
@@ -528,7 +529,8 @@ function igoraDateSpecRanges(spec) {
     const a = igoraMdy(monthA, m[1])
     const b = igoraMdy(monthB, m[3])
     if (!a || !b) return null
-    if (monthA === monthB && a > b) return null
+    // Yearless wrap is only unambiguous for December → January.
+    if (a > b && !(monthA === 12 && monthB === 1)) return null
     return [{ start: a, end: b }]
   }
   return null
