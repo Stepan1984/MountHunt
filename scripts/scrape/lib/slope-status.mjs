@@ -458,8 +458,34 @@ export function detectSnezhnySlopeStatus(pages = {}) {
   }
 }
 
+/** Dated working-hours line on /work/: «28, 29, 30 декабря – 11:00–22:00». */
+const IGORA_DATED_SLOPE_HOURS_RE =
+  /^\s*(?:\d{1,2}(?:\s*,\s*\d{1,2})*|\d{1,2}\s*[-–—]\s*\d{1,2})\s+(?:январ[ья]|феврал[ья]|март[а]?|апрел[ья]|ма[йя]|июн[ья]|июл[ья]|август[а]?|сентябр[ья]|октябр[ья]|ноябр[ья]|декабр[ья])\s*[–\-—]\s*\d{1,2}:\d{2}\s*[–\-—]\s*\d{1,2}:\d{2}/i
+
+/**
+ * Concrete dated schedule for alpine slope cards on /work/ (after the
+ * /slopes/ hero opening banner is gone). Offices/lifts are excluded.
+ * @param {string} hoursHtml
+ */
+function igoraDatedAlpineSchedule(hoursHtml) {
+  const $ = loadHtml(hoursHtml || '<body></body>')
+  let found = false
+  $('.ui-worktime-card').each((_, card) => {
+    if (found) return
+    const title = cleanText($(card).find('.ui-worktime-card__title').first().text())
+    if (!/склон/i.test(title) || /отдел|подъ[её]мник|канат|дорог/i.test(title)) return
+    $(card)
+      .find('.ui-worktime-card__info li, li')
+      .each((__, li) => {
+        if (IGORA_DATED_SLOPE_HOURS_RE.test(cleanText($(li).text()))) found = true
+      })
+  })
+  return found
+}
+
 /**
  * Igora: prefer /slopes/ opening copy; hours page is a fallback.
+ * Dated alpine slope working hours on /work/ count as clear open too.
  * Fresh managed `igora-season-open` also counts as clear open.
  * @param {{ slopesHtml?: string, hoursHtml?: string }} pages
  * @param {object[]} [importantItems]
@@ -476,7 +502,13 @@ export function detectIgoraSlopeStatus(pages = {}, importantItems = []) {
   )
   const combined = [slopesText, hoursText].filter(Boolean).join('\n')
   if (!combined) return { slopesOpen: false }
-  return detectGenericSlopeStatus(combined, { asText: true })
+  return {
+    slopesOpen: resolveSlopeOpenCollision({
+      clearOpen: alpineSlopesOpenMatch(combined) || igoraDatedAlpineSchedule(pages.hoursHtml),
+      closed: alpineSlopesClosedMatch(combined),
+      presale: hasPresaleSignal(combined),
+    }),
+  }
 }
 
 /**
