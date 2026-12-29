@@ -59,6 +59,46 @@ function isAmenityAdjacent(text, index) {
 }
 
 /**
+ * True when a match sits in a clause about an ice rink / non-slope event
+ * («на Лесном катке с 23:00 до 01:30»). Clause-bounded so mixed posts with
+ * an explicit slope schedule keep those periods.
+ * @param {string} text
+ * @param {number} index
+ * @param {number} [length]
+ */
+function isIceRinkAdjacent(text, index, length = 0) {
+  const boundary = /[.!?…;\n,]/
+  const before = text.slice(0, index)
+  let start = 0
+  for (let i = before.length - 1; i >= 0; i--) {
+    if (boundary.test(before[i])) {
+      start = i + 1
+      break
+    }
+  }
+  const rest = text.slice(index + length)
+  const next = rest.match(boundary)
+  const end = next ? index + length + (next.index ?? 0) : text.length
+  return /каток|катк|коньк|хокке/i.test(text.slice(start, end))
+}
+
+/**
+ * True when clocks are explicitly weather-dependent («работаем по погоде с …»)
+ * and must not be presented as guaranteed hours.
+ * @param {string} text
+ * @param {number} index
+ * @param {number} [length]
+ */
+function isWeatherDependentAdjacent(text, index, length = 0) {
+  const before = text.slice(Math.max(0, index - 48), index)
+  if (/(?:по\s+погоде|при\s+наличии\s+снега)\s*(?:с|:)?\s*$/i.test(before)) {
+    return true
+  }
+  const after = text.slice(index + length, index + length + 32)
+  return /^\s*(?:по\s+погоде|при\s+наличии\s+снега)/i.test(after)
+}
+
+/**
  * Prefer clocks tied to schedule / slope cues; skip amenity-only ranges.
  * @param {string} text
  * @returns {{ open: string, close: string } | null}
@@ -72,13 +112,17 @@ export function extractOperatingClockFromNewsText(text) {
       /график\s+работы\s*:?\s*(\d{1,2})[.:](\d{2})\s*[-–—]\s*(\d{1,2})[.:](\d{2})/i,
     ) ||
     t.match(
-      /(?:на\s+склоне|ждём\s+вас.{0,48}склоне|работаем)\s+с\s+(\d{1,2})[.:](\d{2})\s+до\s+(\d{1,2})[.:](\d{2})/i,
+      /(?:на\s+склоне|ждём\s+вас.{0,48}склоне|работа(?:ем|ют|ет))\s+с\s+(\d{1,2})[.:](\d{2})\s+до\s+(\d{1,2})[.:](\d{2})/i,
     ) ||
     t.match(
       /с\s+(\d{1,2})[.:](\d{2})\s*[-–—]\s*(\d{1,2})[.:](\d{2})/,
     )
 
-  if (labeled) {
+  if (
+    labeled &&
+    !isIceRinkAdjacent(t, labeled.index ?? 0, labeled[0].length) &&
+    !isWeatherDependentAdjacent(t, labeled.index ?? 0, labeled[0].length)
+  ) {
     const clock = normClock(labeled[1], labeled[2], labeled[3], labeled[4])
     if (clock) return clock
   }
@@ -86,7 +130,13 @@ export function extractOperatingClockFromNewsText(text) {
   const re = new RegExp(CLOCK.source, 'gi')
   let m
   while ((m = re.exec(t))) {
-    if (isAmenityAdjacent(t, m.index)) continue
+    if (
+      isAmenityAdjacent(t, m.index) ||
+      isIceRinkAdjacent(t, m.index, m[0].length) ||
+      isWeatherDependentAdjacent(t, m.index, m[0].length)
+    ) {
+      continue
+    }
     const clock = normClock(m[1], m[2], m[3], m[4])
     if (clock) return clock
   }
@@ -150,20 +200,62 @@ export function extractDatedDayPeriodsFromNewsText(text) {
       `(\\d{1,2})[.:](\\d{2})\\s*(?:[-–—]|до)\\s*(\\d{1,2})[.:](\\d{2})`,
     'gi',
   )
+  const rangeScheduleRe = new RegExp(
+    `(\\d{1,2})(?:\\s*[-–—]\\s*(\\d{1,2}))?(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
+      `\\s+работа(?:ем|ют|ет)\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
+    'gi',
+  )
+  const dayOffRe = new RegExp(
+    `(\\d{1,2})(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
+      `\\s*(?:[—–\\-:]\\s*)?выходной(?:\\s+день)?`,
+    'gi',
+  )
 
-  /** @type {{ days: string, open: string, close: string }[]} */
-  const periods = []
-  const seen = new Set()
-  let m
-  while ((m = re.exec(t))) {
-    if (isAmenityAdjacent(t, m.index)) continue
+  const skip = (m) => {
+    const index = m.index ?? 0
+    return (
+      isAmenityAdjacent(t, index) ||
+      isIceRinkAdjacent(t, index, m[0].length) ||
+      isWeatherDependentAdjacent(t, index, m[0].length)
+    )
+  }
+
+  /** @type {{ index: number, period: { days: string, open: string, close: string } }[]} */
+  const found = []
+  for (const m of t.matchAll(re)) {
+    if (skip(m)) continue
     const days = ddmm(m[1], RU_MONTHS[m[2].toLowerCase()])
     const clock = normClock(m[3], m[4], m[5], m[6])
     if (!days || !clock) continue
-    const key = `${days}|${clock.open}|${clock.close}`
+    found.push({ index: m.index ?? 0, period: { days, open: clock.open, close: clock.close } })
+  }
+  for (const m of t.matchAll(rangeScheduleRe)) {
+    if (skip(m)) continue
+    const month = RU_MONTHS[m[3].toLowerCase()]
+    const from = ddmm(m[1], month)
+    const to = m[2] ? ddmm(m[2], month) : from
+    if (!from || !to || (m[2] && Number(m[2]) < Number(m[1]))) continue
+    const days = m[2] ? `${from}–${to}` : from
+    const clock = normClock(m[4], m[5], m[6], m[7])
+    if (!clock) continue
+    found.push({ index: m.index ?? 0, period: { days, open: clock.open, close: clock.close } })
+  }
+  for (const m of t.matchAll(dayOffRe)) {
+    if (skip(m)) continue
+    const days = ddmm(m[1], RU_MONTHS[m[2].toLowerCase()])
+    if (!days) continue
+    found.push({ index: m.index ?? 0, period: { days, open: '', close: '' } })
+  }
+
+  found.sort((a, b) => a.index - b.index)
+  /** @type {{ days: string, open: string, close: string }[]} */
+  const periods = []
+  const seen = new Set()
+  for (const { period } of found) {
+    const key = `${period.days}|${period.open}|${period.close}`
     if (seen.has(key)) continue
     seen.add(key)
-    periods.push({ days, open: clock.open, close: clock.close })
+    periods.push(period)
   }
   return periods
 }
@@ -252,6 +344,19 @@ function firstDateLabel(text) {
 }
 
 /**
+ * True when «ежедневно» is part of an hours schedule near a clock range,
+ * not occasional prose («кто ежедневно стоит на страже…»).
+ * @param {string} text
+ */
+function hasDailyHoursCue(text) {
+  const clock = '\\d{1,2}[.:]\\d{2}\\s*(?:[-–—]|до)\\s*\\d{1,2}[.:]\\d{2}'
+  return new RegExp(
+    `ежедневно[^.!?…\\n]{0,60}${clock}|${clock}[^.!?…\\n]{0,40}ежедневно`,
+    'i',
+  ).test(text)
+}
+
+/**
  * Day label for a one-shot news schedule: the date from the text («4 декабря»,
  * «с 30 ноября по 6 декабря», «28.11»), else the publication date. Cards show
  * the date, never an opaque «по новости». Null when no honest date exists.
@@ -310,17 +415,30 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
     return 'завтра'
   }
 
-  if (/ежедневн/i.test(t)) return 'ежедневно'
+  if (hasDailyHoursCue(t)) return 'ежедневно'
   if (/по\s+сеансам|сеанс/i.test(t)) return 'по сеансам'
 
   const weekdays = t.match(
-    /(?<![а-яё])(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн[а-яё]*)(?:\s*[–\-−—,]\s*(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн[а-яё]*))?(?![а-яё])/i,
+    /(?<![а-яё])(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн(?:ые|ых|ым))(?:\s*[–\-−—,]\s*(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн(?:ые|ых|ым)))?(?![а-яё])/i,
   )
   if (weekdays && /график|режим|работаем/i.test(t)) {
     const w = weekdays[0].toLowerCase()
     if (/будн/i.test(w)) return 'пн–пт'
     if (/выходн/i.test(w)) return 'сб–вс'
     return w.replace(/\s*[–\-−—]\s*/g, '–')
+  }
+
+  // Same-month numeric range: «28-30 декабря» → 28.12–30.12
+  const monthDayRange = t.match(
+    new RegExp(`(\\d{1,2})\\s*[–—\\-]\\s*(\\d{1,2})\\s+${RU_MONTH_RE}`, 'i'),
+  )
+  if (monthDayRange) {
+    const month = RU_MONTHS[monthDayRange[3].toLowerCase()]
+    const from = ddmm(monthDayRange[1], month)
+    const to = ddmm(monthDayRange[2], month)
+    if (from && to && Number(monthDayRange[2]) >= Number(monthDayRange[1])) {
+      return `${from}–${to}`
+    }
   }
 
   // «4 декабря» / «4-е декабря» / «4 ое декабря» → 04.12 (suffix synced with card-tags)
@@ -413,6 +531,45 @@ export function newsTextHasOperatingHours(text) {
 }
 
 /**
+ * @param {{ days: string, open: string, close: string }} p
+ */
+function formatNewsPeriodLine(p) {
+  return p.open && p.close ? `${p.days}: ${p.open}–${p.close}` : `${p.days}: выходной`
+}
+
+/**
+ * Mixed Igora weekly posts list dated slope hours and then separate dated
+ * chair/tow lift clock blocks. The generic news parser cannot attribute those
+ * lift clocks, so keep them out of the additive news-hours overlay. Only skip
+ * lift labels that actually carry a clock range before the next lift label;
+ * bare mentions like «работают по погоде» do not make slope hours ambiguous.
+ * @param {{ title?: string, body?: string, resortId?: string, id?: string }} item
+ */
+function isMixedIgoraLiftSchedulePost(item) {
+  const isIgora = item?.resortId === 'igora' || String(item?.id || '').startsWith('igora-')
+  if (!isIgora) return false
+  const t = cleanText(`${item?.title || ''}\n${item?.body || ''}`)
+  const hasDatedSlopeSchedule =
+    /склон/i.test(t) &&
+    /\d{1,2}(?:\s*[-–—]\s*\d{1,2})?\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s*:/.test(
+      t,
+    )
+  if (!hasDatedSlopeSchedule) return false
+  const liftRe = /кресельн[а-яё]*\s+подъ[её]мник|бугел[а-яё-]*|швабра/gi
+  const liftMatches = [...t.matchAll(liftRe)]
+  const scheduledLifts = new Set()
+  for (let i = 0; i < liftMatches.length; i++) {
+    const match = liftMatches[i]
+    const start = (match.index ?? 0) + match[0].length
+    const next = liftMatches[i + 1]
+    const end = next ? (next.index ?? t.length) : t.length
+    if (!CLOCK.test(t.slice(start, end))) continue
+    scheduledLifts.add(match[0].toLowerCase())
+  }
+  return scheduledLifts.size >= 2
+}
+
+/**
  * @param {{ title?: string, body?: string, publishedAt?: string | null, sourceUrl?: string, resortId?: string, id?: string }} item
  * @param {{ nowMs?: number, maxAgeDays?: number }} [opts]
  * @returns {{ summary: string, periods: { days: string, open: string, close: string }[], sourceUrl: string | null, publishedAt: string | null } | null}
@@ -421,6 +578,7 @@ export function parseHoursFromImportantItem(item, opts = {}) {
   const title = item?.title || ''
   const body = item?.body || ''
   const text = `${title}\n${body}`
+  if (isMixedIgoraLiftSchedulePost(item)) return null
   if (!newsTextHasOperatingHours(text)) return null
 
   const publishedAt = item.publishedAt || null
@@ -435,9 +593,7 @@ export function parseHoursFromImportantItem(item, opts = {}) {
     (p) => !newsHoursDayIsPast(p.days, publishedAt, nowMs),
   )
   if (datedPeriods.length) {
-    const summary = datedPeriods
-      .map((p) => `${p.days}: ${p.open}–${p.close}`)
-      .join('\n')
+    const summary = datedPeriods.map(formatNewsPeriodLine).join('\n')
     return {
       summary,
       periods: datedPeriods,
@@ -451,9 +607,7 @@ export function parseHoursFromImportantItem(item, opts = {}) {
     typeof daysLabel === 'string' && /\d{1,2}\.\d{1,2}\s*[–-]\s*\d{1,2}\.\d{1,2}/.test(daysLabel)
   const weekdayPeriods = extractWeekdayBulletPeriodsFromNewsText(text)
   if (weekdayPeriods.length && !hasCalendarRangeLabel) {
-    const summary = weekdayPeriods
-      .map((p) => `${p.days}: ${p.open}–${p.close}`)
-      .join('\n')
+    const summary = weekdayPeriods.map(formatNewsPeriodLine).join('\n')
     return {
       summary,
       periods: weekdayPeriods,
@@ -608,14 +762,14 @@ export function filterLiveNewsHours(hours, nowMs = Date.now()) {
       return {
         ...hours,
         newsPeriods: live,
-        newsSummary: live.map((p) => `${p.days}: ${p.open}–${p.close}`).join('\n'),
+        newsSummary: live.map(formatNewsPeriodLine).join('\n'),
       }
     }
     return hours
   }
   if (hours.newsSummary?.trim()) {
     const head = hours.newsSummary.trim().split(/\n+/)[0]
-    const m = head.match(/^(.+?):\s*\d{1,2}:\d{2}/)
+    const m = head.match(/^(.+?):\s*(?:\d{1,2}:\d{2}|выходной)/)
     const days = m?.[1]?.trim()
     if (days && newsHoursDayIsPast(days, publishedAt, nowMs)) {
       return stripNewsOverlayFields(hours)

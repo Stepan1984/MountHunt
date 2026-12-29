@@ -157,8 +157,8 @@ export function groupHoursPeriods(periods, options = undefined) {
   if (!periods?.length) return null
   const perDay = options?.perDay ?? false
 
-  /** @type {({ open: string, close: string, note: string, holidayExtra: string } | null)[]} */
-  const daySlots = Array.from({ length: 7 }, () => null)
+  /** @type {{ open: string, close: string, note: string, holidayExtra: string }[][]} */
+  const daySlots = Array.from({ length: 7 }, () => [])
   /** @type {{ label: string, open: string, close: string }[]} */
   const extras = []
 
@@ -167,16 +167,28 @@ export function groupHoursPeriods(periods, options = undefined) {
     if (!parsed.label && !parsed.indices) continue
     const open = normalizeCardTime(p.open)
     const close = normalizeCardTime(p.close)
+    if (open && close) {
+      const openMins = cardTimeToMinutes(open)
+      const closeMins = cardTimeToMinutes(close)
+      if (openMins != null && closeMins != null && openMins === closeMins) continue
+    }
 
     if (parsed.indices) {
+      const slot = {
+        open,
+        close,
+        note: parsed.note,
+        holidayExtra: parsed.holidayExtra,
+      }
       for (const i of parsed.indices) {
-        if (daySlots[i]) continue
-        daySlots[i] = {
-          open,
-          close,
-          note: parsed.note,
-          holidayExtra: parsed.holidayExtra,
-        }
+        const exists = daySlots[i].some(
+          (s) =>
+            s.open === slot.open &&
+            s.close === slot.close &&
+            s.note === slot.note &&
+            s.holidayExtra === slot.holidayExtra,
+        )
+        if (!exists) daySlots[i].push(slot)
       }
     } else {
       const label = parsed.note ? `${parsed.label} ${parsed.note}` : parsed.label
@@ -194,28 +206,29 @@ export function groupHoursPeriods(periods, options = undefined) {
           holidayExtra: '',
         }
         for (let d = 0; d < 7; d++) {
-          if (!daySlots[d]) daySlots[d] = slot
+          if (!daySlots[d].length) daySlots[d].push(slot)
         }
       }
     }
   }
 
-  const hasWeekdaySlots = daySlots.some((s) => s != null)
+  const hasWeekdaySlots = daySlots.some((s) => s.length > 0)
 
   /** @type {{ days: string, open: string, close: string }[]} */
   const rows = []
 
   if (perDay && hasWeekdaySlots) {
     for (let i = 0; i < 7; i++) {
-      const slot = daySlots[i]
-      let days = WEEKDAY_NAMES[i]
-      if (slot?.holidayExtra && (i === 5 || i === 6)) days += slot.holidayExtra
-      const note = slot?.note || ''
-      if (note) days = `${days} ${note}`
-      if (slot) {
+      const slots = daySlots[i]
+      if (!slots.length) {
+        rows.push({ days: WEEKDAY_NAMES[i], open: '', close: '' })
+        continue
+      }
+      for (const slot of slots) {
+        let days = WEEKDAY_NAMES[i]
+        if (slot.holidayExtra && (i === 5 || i === 6)) days += slot.holidayExtra
+        if (slot.note) days = `${days} ${slot.note}`
         rows.push({ days, open: slot.open, close: slot.close })
-      } else {
-        rows.push({ days, open: '', close: '' })
       }
     }
     for (const ex of extras) {
@@ -227,16 +240,17 @@ export function groupHoursPeriods(periods, options = undefined) {
 
   let i = 0
   while (i < 7) {
-    const slot = daySlots[i]
-    if (!slot) {
+    const slots = daySlots[i]
+    if (!slots.length) {
       i++
       continue
     }
+    const slotKey = slots.map(hoursValue).join('|')
     let j = i
     while (
       j + 1 < 7 &&
-      daySlots[j + 1] &&
-      hoursValue(daySlots[j + 1]) === hoursValue(slot)
+      daySlots[j + 1].length > 0 &&
+      daySlots[j + 1].map(hoursValue).join('|') === slotKey
     ) {
       j++
     }
@@ -245,14 +259,17 @@ export function groupHoursPeriods(periods, options = undefined) {
     const notes = new Set()
     let holidayExtra = ''
     for (let k = i; k <= j; k++) {
-      const s = daySlots[k]
-      if (s.note) notes.add(s.note)
-      if (s.holidayExtra) holidayExtra = s.holidayExtra
+      for (const s of daySlots[k]) {
+        if (s.note) notes.add(s.note)
+        if (s.holidayExtra) holidayExtra = s.holidayExtra
+      }
     }
     const note = notes.size === 1 ? [...notes][0] : ''
     let days = formatDayIndices(indices) + holidayExtra
     if (note) days = `${days} ${note}`
-    rows.push({ days, open: slot.open, close: slot.close })
+    for (const slot of slots) {
+      rows.push({ days, open: slot.open, close: slot.close })
+    }
     i = j + 1
   }
 
@@ -271,7 +288,18 @@ export function groupHoursPeriods(periods, options = undefined) {
 export function formatCardHoursFromPeriods(periods) {
   const rows = groupHoursPeriods(periods)
   if (!rows?.length) return null
-  return rows.map((r) => `${r.days}: ${hoursValue(r)}`).join('\n')
+  /** @type {{ days: string, values: string[] }[]} */
+  const lines = []
+  for (const r of rows) {
+    const value = hoursValue(r)
+    const last = lines[lines.length - 1]
+    if (last && last.days === r.days) {
+      last.values.push(value)
+    } else {
+      lines.push({ days: r.days, values: [value] })
+    }
+  }
+  return lines.map((l) => `${l.days}: ${l.values.join(', ')}`).join('\n')
 }
 
 /** Date or date-range label: «30.11–06.12», «25.11.2026». */
@@ -332,52 +360,60 @@ function minutesToCardTime(mins) {
 export function mergeIgoraSlopeHoursForCard(slopes) {
   if (!Array.isArray(slopes) || !slopes.length) return null
 
-  /** @type {({ open: string, close: string } | null)[]} */
-  const daySlots = Array.from({ length: 7 }, () => null)
+  /** @type {{ openMins: number, closeMins: number }[][]} */
+  const dayWindows = Array.from({ length: 7 }, () => [])
 
   for (const slope of slopes) {
-    /** @type {({ open: string, close: string } | null)[]} */
+    /** @type {({ openMins: number, closeMins: number } | null)[]} */
     const slopeDays = Array.from({ length: 7 }, () => null)
     for (const p of slope.periods || []) {
       const parsed = parseCardDaysLabel(p.days || '')
       if (!parsed.indices) continue
-      const open = normalizeCardTime(p.open)
-      const close = normalizeCardTime(p.close)
-      if (!open || !close) continue
+      const openMins = cardTimeToMinutes(normalizeCardTime(p.open))
+      const closeMins = cardTimeToMinutes(normalizeCardTime(p.close))
+      if (openMins == null || closeMins == null || openMins >= closeMins) continue
       for (const i of parsed.indices) {
-        if (!slopeDays[i]) slopeDays[i] = { open, close }
+        if (!slopeDays[i]) slopeDays[i] = { openMins, closeMins }
       }
     }
-
     for (let i = 0; i < 7; i++) {
       const slot = slopeDays[i]
-      if (!slot) continue
-      const o = cardTimeToMinutes(slot.open)
-      const c = cardTimeToMinutes(slot.close)
-      if (o == null || c == null || o > c) continue
-      const agg = daySlots[i]
-      if (!agg) {
-        daySlots[i] = { open: slot.open, close: slot.close }
-        continue
-      }
-      const ao = cardTimeToMinutes(agg.open)
-      const ac = cardTimeToMinutes(agg.close)
-      if (ao == null || ac == null) continue
-      const newOpen = Math.max(ao, o)
-      const newClose = Math.min(ac, c)
-      if (newOpen > newClose) {
-        daySlots[i] = null
-        continue
-      }
-      daySlots[i] = { open: minutesToCardTime(newOpen), close: minutesToCardTime(newClose) }
+      if (slot) dayWindows[i].push(slot)
     }
   }
 
   /** @type {{ days: string, open: string, close: string }[]} */
   const raw = []
   for (let i = 0; i < 7; i++) {
-    const slot = daySlots[i]
-    if (slot) raw.push({ days: WEEKDAY_NAMES[i], open: slot.open, close: slot.close })
+    /** @type {{ openMins: number, closeMins: number }[]} */
+    const windows = dayWindows[i]
+    if (!windows.length) continue
+    const maxOpen = Math.max(...windows.map((w) => w.openMins))
+    const minClose = Math.min(...windows.map((w) => w.closeMins))
+    /** @type {{ openMins: number, closeMins: number }[]} */
+    let slots = maxOpen < minClose ? [{ openMins: maxOpen, closeMins: minClose }] : []
+    if (!slots.length) {
+      // No positive intersection: merge touching/overlapping windows; real
+      // gaps stay as separate periods instead of one filled span.
+      const sorted = [...windows].sort(
+        (a, b) => a.openMins - b.openMins || a.closeMins - b.closeMins,
+      )
+      for (const w of sorted) {
+        const last = slots[slots.length - 1]
+        if (last && w.openMins <= last.closeMins) {
+          last.closeMins = Math.max(last.closeMins, w.closeMins)
+        } else {
+          slots.push({ openMins: w.openMins, closeMins: w.closeMins })
+        }
+      }
+    }
+    for (const slot of slots) {
+      raw.push({
+        days: WEEKDAY_NAMES[i],
+        open: minutesToCardTime(slot.openMins),
+        close: minutesToCardTime(slot.closeMins),
+      })
+    }
   }
   if (!raw.length) return null
   return groupHoursPeriods(raw)

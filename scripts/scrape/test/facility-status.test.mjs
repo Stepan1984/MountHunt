@@ -29,6 +29,8 @@ function loadFixture(name) {
   return readFileSync(join(fixtures, name), 'utf8')
 }
 
+const krasnoeTg1976 = JSON.parse(loadFixture('krasnoe-tg-1976.json'))
+
 function stripHtml(html) {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -244,6 +246,105 @@ describe('facility-status mapping (krasnoe-ozero)', () => {
     })
     assert.equal(status?.slopes?.['trail-10'], undefined)
     assert.notEqual(status?.slopes?.['trail-10'], 'open')
+  })
+
+  /** Live TG daily 28.12 (redlakeclub/1976): Кулуар №1 + lifts №1/№6 only. */
+  const KRASNOE_TG_1976_BODY = krasnoeTg1976.body
+
+  /** Live TG daily 26.12 (redlakeclub/1969): same trails, lifts №1/№2/№6. */
+  const KRASNOE_TG_1969_BODY =
+    'Время работы: с 10:00 до 21:45 Трассы: 🟢 Кулуар (№1) 🟢 Учебная (№10) 🔵 Основной склон (№4) ' +
+    'Подъёмники: 6\u20E3 Кресельный подъемник №1 9\u20E3 Бугельный подъемник №2 8\u20E3 Ленточный №6 (учебный склон) ' +
+    '✅ Основной прокат горнолыжного оборудования ✅ Служба инструкторов ✅ Кафе'
+
+  it('maps live 28.12 daily: «Кулуар (№1)» → trail-1; no lift №2/№10, no trail-11', () => {
+    const status = inferResortFacilityStatus('krasnoe-ozero', KRASNOE_TG_1976_BODY, {
+      updatedAt: '2026-12-28T06:03:25Z',
+    })
+    assert.ok(status)
+    assert.equal(status.slopes?.['trail-1'], 'open')
+    assert.equal(status.slopes?.['trail-10'], 'open')
+    assert.equal(status.slopes?.['trail-4'], 'open')
+    assert.equal(status.slopes?.['trail-11'], undefined)
+    assert.equal(status.lifts?.['chair-1'], 'open')
+    assert.equal(status.lifts?.['magic-carpet-6'], 'open')
+    assert.equal(status.lifts?.['tow-2'], undefined)
+    assert.equal(status.lifts?.['chair-10'], undefined)
+  })
+
+  it('newer daily listing replaces lifts/slopes from an older daily listing', () => {
+    const older = {
+      id: 'krasnoe-tg-1969',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро: График работы курорта на субботу, 26 декабря',
+      body: KRASNOE_TG_1969_BODY,
+      publishedAt: '2026-12-26T06:00:00Z',
+      sourceUrl: 'https://t.me/redlakeclub/1969',
+    }
+    const pack = mergeFacilityStatusFromImportantItems('krasnoe-ozero', [
+      older,
+      krasnoeTg1976,
+    ])
+    assert.ok(pack)
+    assert.equal(pack.replaceLifts, true)
+    assert.equal(pack.replaceSlopes, true)
+    assert.deepEqual(pack.status.lifts, { 'chair-1': 'open', 'magic-carpet-6': 'open' })
+    assert.deepEqual(pack.status.slopes, {
+      'trail-1': 'open',
+      'trail-4': 'open',
+      'trail-10': 'open',
+    })
+  })
+
+  it('short «Трассы: открыт основной склон» after full daily keeps the rest of the inventory', () => {
+    const short = {
+      id: 'krasnoe-tg-1977',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро: открыт основной склон',
+      body: 'Трассы: открыт основной склон',
+      publishedAt: '2026-12-28T09:30:00Z',
+      sourceUrl: 'https://t.me/redlakeclub/1977',
+    }
+    const pack = mergeFacilityStatusFromImportantItems('krasnoe-ozero', [
+      krasnoeTg1976,
+      short,
+    ])
+    assert.ok(pack)
+    assert.equal(pack.replaceSlopes, true)
+    assert.equal(pack.replaceLifts, true)
+    assert.equal(pack.status.slopes?.['trail-1'], 'open')
+    assert.equal(pack.status.slopes?.['trail-4'], 'open')
+    assert.equal(pack.status.slopes?.['trail-10'], 'open')
+    assert.deepEqual(pack.status.lifts, { 'chair-1': 'open', 'magic-carpet-6': 'open' })
+  })
+
+  it('stale previousFacilities (lift №2/№10, trail №11) do not leak into the fresh daily tag', () => {
+    const fresh = {
+      id: 'krasnoe-tg-1976',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро: График работы курорта «Красное Озеро» на 28 декабря',
+      body: KRASNOE_TG_1976_BODY,
+      severity: 'warn',
+      publishedAt: '2026-12-28T06:03:25Z',
+      sourceUrl: 'https://t.me/redlakeclub/1976',
+    }
+    const tags = buildResortTags('krasnoe-ozero', [fresh], new Date('2026-12-29T12:00:00+03:00'), {
+      previousFacilities: {
+        'krasnoe-ozero': {
+          slopes: { 'trail-11': 'open' },
+          lifts: { 'tow-2': 'open', 'chair-10': 'open' },
+        },
+      },
+    })
+    const tag = tags.find((t) => t.id === 'restriction.partial')
+    assert.ok(tag)
+    assert.deepEqual(tag.facilities?.lifts, { 'chair-1': 'open', 'magic-carpet-6': 'open' })
+    assert.deepEqual(tag.facilities?.slopes, {
+      'trail-1': 'open',
+      'trail-4': 'open',
+      'trail-10': 'open',
+    })
+    assert.doesNotMatch(tag.detail || '', /трасса\s*№\s*11|подъ[её]мник\s*№\s*2\b|подъ[её]мник\s*№\s*10\b/)
   })
 })
 

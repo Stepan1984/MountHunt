@@ -21,6 +21,12 @@ import {
 
 const root = dirname(fileURLToPath(import.meta.url))
 const news = JSON.parse(readFileSync(join(root, 'fixtures/card-tags-news.json'), 'utf8'))
+const igoraTg5179 = JSON.parse(
+  readFileSync(join(root, 'fixtures/igora-tg-5179.json'), 'utf8'),
+)
+const krasnoeTg1976 = JSON.parse(
+  readFileSync(join(root, 'fixtures/krasnoe-tg-1976.json'), 'utf8'),
+)
 
 const resorts = [
   { id: 'krasnoe-ozero', status: 'active' },
@@ -1441,6 +1447,65 @@ it('Igora weekly inventory supersedes old slopes and a craft workshop is not a r
   assert.equal(tag.eventDate, undefined)
   const update = { ...old, id: 'extra', publishedAt: '2026-12-23T10:00:00Z' }
   assert.equal(buildResortTags(resortId, [update, weekly], now)[0].facilities.slopes['slope-3'], 'open')
+})
+
+it('Igora weekly 5179 replaces stale previous slopes/lifts in card tag', () => {
+  const resortId = 'igora'
+  const now = new Date('2026-12-28T18:45:10Z')
+  const tags = buildResortTags(resortId, [igoraTg5179], now, {
+    previousFacilities: {
+      [resortId]: {
+        slopes: { 'slope-3': 'open' },
+        lifts: { 'tow-platter': 'open' },
+      },
+    },
+  })
+  const tag = tags.find((t) => t.id === 'restriction.partial')
+  assert.ok(tag)
+  assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
+  assert.equal(tag.detail, 'работают только склон №2, склон №4, склон №5 и инструкторский')
+  assert.deepEqual(tag.facilities?.slopes, {
+    'slope-1': 'open',
+    'slope-2': 'open',
+    'slope-4': 'open',
+    'slope-5': 'open',
+  })
+  assert.deepEqual(tag.facilities?.lifts, { 'chair-4': 'open', 'tow-mop': 'open' })
+})
+
+it('Krasnoe: short «Трассы: открыт основной склон» after full daily keeps the rest and full daily still replaces stale', () => {
+  const resortId = 'krasnoe-ozero'
+  const short = {
+    id: 'krasnoe-tg-1977',
+    resortId,
+    title: 'Красное озеро: открыт основной склон',
+    body: 'Трассы: открыт основной склон',
+    severity: 'warn',
+    publishedAt: '2026-12-28T09:30:00Z',
+    sourceUrl: 'https://t.me/redlakeclub/1977',
+  }
+  const now = new Date('2026-12-28T18:00:00+03:00')
+  const tags = buildResortTags(resortId, [krasnoeTg1976, short], now, {
+    previousFacilities: {
+      [resortId]: {
+        slopes: { 'trail-11': 'open' },
+        lifts: { 'tow-2': 'open', 'chair-10': 'open' },
+      },
+    },
+  })
+  const tag = tags.find((t) => t.id === 'restriction.partial')
+  assert.ok(tag)
+  assert.equal(tag.expiresAt, endOfMskDay('9999-12-31'))
+  assert.deepEqual(tag.facilities?.slopes, {
+    'trail-1': 'open',
+    'trail-4': 'open',
+    'trail-10': 'open',
+  })
+  assert.deepEqual(tag.facilities?.lifts, { 'chair-1': 'open', 'magic-carpet-6': 'open' })
+  assert.doesNotMatch(
+    tag.detail || '',
+    /трасса\s*№\s*11|подъ[её]мник\s*№\s*2\b|подъ[её]мник\s*№\s*10\b/,
+  )
 })
 
 it('Okhta guest notice replaces stale trails and wins over unrelated lodging posts, without using FAQ', async () => {

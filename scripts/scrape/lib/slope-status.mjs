@@ -459,7 +459,143 @@ export function detectSnezhnySlopeStatus(pages = {}) {
 }
 
 /**
+ * Alpine slope cards on /work/ (not lifts, rental, or admin offices).
+ * Moved from igora.mjs to avoid a circular import; igora.mjs re-exports it.
+ * @param {string} title
+ */
+export function isIgoraAlpineSlopeCardTitle(title) {
+  const t = cleanText(title)
+  if (!/склон/i.test(t)) return false
+  if (/отдел/i.test(t)) return false
+  if (/подъ[её]мник|канат|дорог/i.test(t)) return false
+  return true
+}
+
+/** Dated working-hours line on /work/: «28, 29, 30 декабря – 11:00–22:00». */
+const IGORA_DATED_HOURS_LINE_RE =
+  /^(.+?)\s*[-–—]?\s*(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})/
+
+const IGORA_MONTHS = {
+  января: 1,
+  февраля: 2,
+  марта: 3,
+  апреля: 4,
+  мая: 5,
+  июня: 6,
+  июля: 7,
+  августа: 8,
+  сентября: 9,
+  октября: 10,
+  ноября: 11,
+  декабря: 12,
+}
+
+const IGORA_DAYS_IN_MONTH = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+/** @param {string} name */
+function igoraMonthNum(name) {
+  return IGORA_MONTHS[String(name || '').trim().toLowerCase()] ?? null
+}
+
+/** Validated «MM-DD» key (no year: Feb allows 29), or null for impossible days. */
+function igoraMdy(month, day) {
+  const d = Number(day)
+  if (!month || !Number.isInteger(d) || d < 1 || d > IGORA_DAYS_IN_MONTH[month]) return null
+  return `${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+}
+
+/**
+ * Inclusive «MM-DD» ranges of a dated-hours spec:
+ * «28, 29, 30 декабря», «31 декабря», «1 – 9 января», «30 декабря – 2 января».
+ * Only explicit December → January wrapping is allowed; other reversed ranges
+ * and impossible calendar days return null.
+ * @param {string} spec
+ * @returns {{ start: string, end: string }[] | null}
+ */
+function igoraDateSpecRanges(spec) {
+  const norm = cleanText(spec).toLowerCase().replace(/\s*[-–—]\s*/g, '-')
+  // Comma list or single date with one trailing month: «28, 29, 30 декабря», «31 декабря».
+  let m = norm.match(/^(\d{1,2}(?:\s*,\s*\d{1,2})*)\s+([а-я]+)$/)
+  if (m) {
+    const month = igoraMonthNum(m[2])
+    const days = m[1].split(',').map((d) => igoraMdy(month, d.trim()))
+    return month && days.every(Boolean) ? days.map((md) => ({ start: md, end: md })) : null
+  }
+  // Range with month on either side: «1-9 января», «1 – 9 января», «30 декабря – 2 января».
+  m = norm.match(/^(\d{1,2})(?:\s+([а-я]+))?\s*-\s*(\d{1,2})(?:\s+([а-я]+))?$/)
+  if (m) {
+    const monthB = m[4] ? igoraMonthNum(m[4]) : igoraMonthNum(m[2])
+    const monthA = m[2] ? igoraMonthNum(m[2]) : monthB
+    const a = igoraMdy(monthA, m[1])
+    const b = igoraMdy(monthB, m[3])
+    if (!a || !b) return null
+    // Yearless wrap is only unambiguous for December → January.
+    if (a > b && !(monthA === 12 && monthB === 1)) return null
+    return [{ start: a, end: b }]
+  }
+  return null
+}
+
+/** True when «MM-DD» falls inside an inclusive range (Dec–Jan wraps the year). */
+function igoraRangesCoverDate(ranges, mdy) {
+  return ranges.some(({ start, end }) =>
+    start <= end ? mdy >= start && mdy <= end : mdy >= start || mdy <= end,
+  )
+}
+
+/**
+ * Parse a dated working-hours line («28, 29, 30 декабря – 11:00–22:00»,
+ * «1 – 9 января – 11:00–22:00», «31 декабря – 01 января 10:00 – 20:00»).
+ * Closed/off lines return null.
+ * @param {string} text
+ * @returns {{ days: string, open: string, close: string, ranges: { start: string, end: string }[] } | null}
+ */
+export function parseIgoraDatedSlopeHoursLine(text) {
+  const raw = cleanText(text)
+  const m = raw.match(IGORA_DATED_HOURS_LINE_RE)
+  if (!m) return null
+  if (/закрыт|не\s*работа|выходн/i.test(raw)) return null
+  const days = cleanText(m[1])
+  const ranges = igoraDateSpecRanges(days)
+  if (!ranges?.length) return null
+  return { days, open: m[2], close: m[3], ranges }
+}
+
+/** Current day in Europe/Moscow as YYYY-MM-DD. */
+function igoraTodayYmd() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Moscow',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+}
+
+/**
+ * True when an alpine slope card on /work/ has a dated working-hours line
+ * covering the current day (explicit date only — no weekday extrapolation).
+ */
+function igoraDatedAlpineSchedule(hoursHtml) {
+  const $ = loadHtml(hoursHtml || '<body></body>')
+  const todayMdy = igoraTodayYmd().slice(5)
+  let found = false
+  $('.ui-worktime-card').each((_, card) => {
+    if (found) return
+    const title = cleanText($(card).find('.ui-worktime-card__title').first().text())
+    if (!isIgoraAlpineSlopeCardTitle(title)) return
+    $(card)
+      .find('.ui-worktime-card__info li, li')
+      .each((__, li) => {
+        const parsed = parseIgoraDatedSlopeHoursLine($(li).text())
+        if (parsed && igoraRangesCoverDate(parsed.ranges, todayMdy)) found = true
+      })
+  })
+  return found
+}
+
+/**
  * Igora: prefer /slopes/ opening copy; hours page is a fallback.
+ * Dated alpine slope working hours on /work/ count as clear open too.
  * Fresh managed `igora-season-open` also counts as clear open.
  * @param {{ slopesHtml?: string, hoursHtml?: string }} pages
  * @param {object[]} [importantItems]
@@ -476,7 +612,13 @@ export function detectIgoraSlopeStatus(pages = {}, importantItems = []) {
   )
   const combined = [slopesText, hoursText].filter(Boolean).join('\n')
   if (!combined) return { slopesOpen: false }
-  return detectGenericSlopeStatus(combined, { asText: true })
+  return {
+    slopesOpen: resolveSlopeOpenCollision({
+      clearOpen: alpineSlopesOpenMatch(combined) || igoraDatedAlpineSchedule(pages.hoursHtml),
+      closed: alpineSlopesClosedMatch(combined),
+      presale: hasPresaleSignal(combined),
+    }),
+  }
 }
 
 /**
