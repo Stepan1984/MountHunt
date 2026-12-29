@@ -1,0 +1,29 @@
+{
+  "krestovsky": {
+    "resortId": "krestovsky",
+    "scrapedAt": "2026-12-29T07:21:39Z",
+    "sourceUrl": "https://jib.style/",
+    "summary": "Сезон: 9 февраля — 25 марта · сейчас закрыто",
+    "periods": [
+      { "days": "ежедневно", "open": "10:00", "close": "13:00" },
+      { "days": "ежедневно", "open": "14:00", "close": "17:00" },
+      { "days": "ежедневно", "open": "18:00", "close": "21:00" }
+    ],
+    "scheduleContext": "Сезон: 9 февраля — 25 марта 2026",
+    "status": "ok",
+    "slopesOpen": false,
+    "lastAttemptAt": "2026-12-29T07:21:39Z"
+  },
+  "progression": {
+    "resortId": "progression-spot",
+    "scrapedAt": "2020-01-01T00:00:00Z",
+    "sourceUrl": "https://taplink.cc/progression_spot",
+    "summary": "пн–вт: выходной\nср–вс: 10:45–20:45",
+    "periods": [
+      { "days": "пн–вт", "open": "", "close": "" },
+      { "days": "ср–вс", "open": "10:45", "close": "20:45" }
+    ],
+    "scheduleContext": "Актуальность графика не подтверждена",
+    "status": "ok"
+  }
+}

@@ -120,7 +120,7 @@ export function ResortCard({
           {contextText ? (
             <small className="muted resort-card__hours-context">{contextText}</small>
           ) : null}
-          {hasPrimaryHours && age !== 'актуально' && (
+          {hasPrimaryHours && !contextText && age !== 'актуально' && (
             <small className="muted">Актуальность расписания: {age}</small>
           )}
         </div>

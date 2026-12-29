@@ -18,6 +18,7 @@ import {
   hoursPeriodDisplayValue,
   hoursTableLabelColumn,
   isOpeningDayNoteRedundant,
+  mergeSeasonSummaryWithContext,
   scheduleContextText,
 } from '../lib/hours'
 import { formatUpdatedAt, resortAddressQuery, yandexMapsUrl } from '../lib/formatting'
@@ -131,7 +132,7 @@ export function ResortPage({ data }: { data: SiteData }) {
       (hours?.periods?.length || newsHoursExtra || openingDayNote ? null : 'Нет данных'))
   const hoursTableRows = inactive ? null : formatHoursTablePeriods(hours?.periods)
   const facilityHoursCards = inactive ? null : formatFacilityHoursCards(hours?.periods)
-  const scheduleContext = inactive
+  const scheduleContextRaw = inactive
     ? null
     : scheduleContextText(hours, [
         openingDayNote,
@@ -142,6 +143,9 @@ export function ResortPage({ data }: { data: SiteData }) {
           ?.map((p) => `${p.days}: ${hoursPeriodDisplayValue(p.open, p.close)}`)
           .join('\n'),
       ])
+  const mergedSeason = mergeSeasonSummaryWithContext(hoursSummary, scheduleContextRaw)
+  const detailHoursSummary = mergedSeason?.summary ?? hoursSummary
+  const scheduleContext = mergedSeason ? mergedSeason.context : scheduleContextRaw
   const liveTags = !inactive ? liveCardTags(data.cardTags, resort.id, tagClock) : []
   const untilSeasonTag = liveTags.find((tag) => tag.id === 'closure.until_season')
   const restrictionNotes = restrictionNoteRows(liveTags, data.important, resort.id)
@@ -285,9 +289,9 @@ export function ResortPage({ data }: { data: SiteData }) {
             {holidayHours ? (
               <p className="detail-hours-extra">{holidayHours}</p>
             ) : null}
-            {hoursSummary && (hours || !data.unavailable.has('hours')) && (
+            {detailHoursSummary && (hours || !data.unavailable.has('hours')) && (
               <p className="detail-lead resort-card__hours">
-                <LinkedText text={hoursSummary} />
+                <LinkedText text={detailHoursSummary} />
               </p>
             )}
             {facilityHoursCards && facilityHoursCards.length > 0 ? (

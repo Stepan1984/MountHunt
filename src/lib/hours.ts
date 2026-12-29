@@ -518,17 +518,17 @@ export function groupHoursPeriods(
   }
 
   if (perDay) {
-    for (const ex of extras) {
-      if (/^ежедневно$/i.test(ex.label)) {
-        const slot = {
-          open: ex.open,
-          close: ex.close,
-          note: '',
-          holidayExtra: '',
-        }
-        for (let d = 0; d < 7; d++) {
-          if (!daySlots[d].length) daySlots[d].push(slot)
-        }
+    const dailySlots = extras
+      .filter((ex) => /^ежедневно$/i.test(ex.label))
+      .map((ex) => ({
+        open: ex.open,
+        close: ex.close,
+        note: '',
+        holidayExtra: '',
+      }))
+    if (dailySlots.length) {
+      for (let d = 0; d < 7; d++) {
+        if (!daySlots[d].length) daySlots[d].push(...dailySlots)
       }
     }
   }
@@ -1184,4 +1184,28 @@ export function scheduleContextText(
     if (hay === needle || hay.includes(needle) || needle.includes(hay)) return null
   }
   return text
+}
+
+/**
+ * Krestovsky-like detail copy: merge season window from summary with the year
+ * from scheduleContext into one line, so the season/closure is not repeated.
+ */
+export function mergeSeasonSummaryWithContext(
+  summary: string | null | undefined,
+  context: string | null | undefined,
+): { summary: string; context: null } | null {
+  const lead = (summary || '').replace(/\s+/g, ' ').trim()
+  const ctx = (context || '').replace(/\s+/g, ' ').trim()
+  if (!lead || !ctx) return null
+  const match = ctx.match(/^(Сезон:\s*.+?)\s+(\d{4})$/)
+  if (!match) return null
+  const base = match[1].trim()
+  const year = match[2]
+  if (!lead.startsWith(base)) return null
+  const tail = lead.slice(base.length).trim()
+  if (tail && !/^[·—-]/.test(tail)) return null
+  return {
+    summary: tail ? `${base} ${year} ${tail}` : `${base} ${year}`,
+    context: null,
+  }
 }
