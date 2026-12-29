@@ -36,6 +36,31 @@ describe('mergeIgoraSlopeHoursForCard', () => {
     assert.match(card, /сб.*10:00–23:00/)
     assert.match(card, /вс.*10:00–21:00/)
   })
+
+  it('touching windows span the per-day union (вт 11–13 + 13–19:45; ср 10–13 + 13–18:00)', () => {
+    // Intersection of touching windows collapses to the 13:00 point on both
+    // days; each day must fall back to its own union, not one mixed span.
+    const merged = mergeIgoraSlopeHoursForCard([
+      {
+        name: 'Утренний подъёмник',
+        periods: [
+          { days: 'вт', open: '11:00', close: '13:00' },
+          { days: 'ср', open: '10:00', close: '13:00' },
+        ],
+      },
+      {
+        name: 'Дневной подъёмник',
+        periods: [
+          { days: 'вт', open: '13:00', close: '19:45' },
+          { days: 'ср', open: '13:00', close: '18:00' },
+        ],
+      },
+    ])
+    assert.deepEqual(merged, [
+      { days: 'вт', open: '11:00', close: '19:45' },
+      { days: 'ср', open: '10:00', close: '18:00' },
+    ])
+  })
 })
 
 describe('parseIgoraHours slope merge', () => {

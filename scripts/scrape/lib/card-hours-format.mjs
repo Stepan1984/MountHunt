@@ -334,6 +334,9 @@ export function mergeIgoraSlopeHoursForCard(slopes) {
 
   /** @type {({ open: string, close: string } | null)[]} */
   const daySlots = Array.from({ length: 7 }, () => null)
+  // Min open / max close per day in the current pass (touching fallback below).
+  /** @type {({ openMins: number, closeMins: number } | null)[]} */
+  const daySpans = Array.from({ length: 7 }, () => null)
 
   for (const slope of slopes) {
     /** @type {({ open: string, close: string } | null)[]} */
@@ -358,15 +361,30 @@ export function mergeIgoraSlopeHoursForCard(slopes) {
       const agg = daySlots[i]
       if (!agg) {
         daySlots[i] = { open: slot.open, close: slot.close }
+        daySpans[i] = { openMins: o, closeMins: c }
         continue
       }
       const ao = cardTimeToMinutes(agg.open)
       const ac = cardTimeToMinutes(agg.close)
       if (ao == null || ac == null) continue
+      const span = daySpans[i] || { openMins: ao, closeMins: ac }
+      span.openMins = Math.min(span.openMins, o)
+      span.closeMins = Math.max(span.closeMins, c)
+      daySpans[i] = span
       const newOpen = Math.max(ao, o)
       const newClose = Math.min(ac, c)
       if (newOpen > newClose) {
         daySlots[i] = null
+        daySpans[i] = null
+        continue
+      }
+      // Touching windows (до 13:00 + с 13:00) intersect to a point: span this
+      // day's union instead of the zero-length intersection.
+      if (newOpen === newClose) {
+        daySlots[i] = {
+          open: minutesToCardTime(span.openMins),
+          close: minutesToCardTime(span.closeMins),
+        }
         continue
       }
       daySlots[i] = { open: minutesToCardTime(newOpen), close: minutesToCardTime(newClose) }
