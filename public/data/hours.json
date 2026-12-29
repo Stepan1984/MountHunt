@@ -177,6 +177,7 @@
   {
     "resortId": "krasnoe-ozero",
     "scrapedAt": "2026-12-29T12:46:22Z",
+    "lastAttemptAt": "2026-12-29T12:46:22Z",
     "sourceUrl": "https://krasnoeozero.ru/grafik/",
     "summary": "пн–ср: 11:00–19:45\nчт: 10:00–19:45\nпт: 13:00–21:45\nсб–вс: 10:00–21:45",
     "periods": [
@@ -319,8 +320,7 @@
         "close": "21:45"
       }
     ],
-    "slopesOpen": true,
-    "lastAttemptAt": "2026-12-29T12:46:22Z"
+    "slopesOpen": true
   },
   {
     "resortId": "progression-spot",
@@ -432,6 +432,7 @@
   {
     "resortId": "puhtolova-gora",
     "scrapedAt": "2026-12-29T12:46:01Z",
+    "lastAttemptAt": "2026-12-29T12:46:01Z",
     "sourceUrl": "https://puhgora.ru/o-kurorte/chasy-raboty",
     "summary": "пн–вт: выходной\nср–чт: 15:00–21:00\nпт: 15:00–22:00\nсб: 10:00–22:00\nвс: 10:00–21:00",
     "periods": [
@@ -462,7 +463,6 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true,
     "holidayPeriods": [
       {
         "days": "31.12",
@@ -489,7 +489,16 @@
         "endDate": "2027-01-10"
       }
     ],
-    "lastAttemptAt": "2026-12-29T12:46:01Z"
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "31.12",
+        "open": "10:00",
+        "close": "17:00"
+      }
+    ],
+    "newsSummary": "31.12: 10:00–17:00",
+    "newsSourceUrl": "https://vk.com/wall-313388_4839"
   },
   {
     "resortId": "yukki",
