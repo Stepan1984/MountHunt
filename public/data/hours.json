@@ -165,14 +165,19 @@
   },
   {
     "resortId": "tuutari-park",
-    "scrapedAt": "2026-12-29T07:18:59Z",
-    "lastAttemptAt": "2026-12-29T12:45:34Z",
-    "sourceUrl": "https://www.2-park.ru/",
-    "summary": "Нет данных о режиме парка",
-    "periods": [],
-    "status": "failed",
+    "scrapedAt": "2026-12-29T12:53:10Z",
+    "sourceUrl": "https://tyytari.ru/",
+    "summary": "ближайшие дни: 17:00–21:00",
+    "periods": [
+      {
+        "days": "ближайшие дни",
+        "open": "17:00",
+        "close": "21:00"
+      }
+    ],
+    "status": "ok",
     "slopesOpen": true,
-    "note": "Сбор данных не удался"
+    "lastAttemptAt": "2026-12-29T12:53:10Z"
   },
   {
     "resortId": "krasnoe-ozero",

@@ -1,15 +1,15 @@
 {
-  "updatedAt": "2026-12-29T12:48:21Z",
+  "updatedAt": "2026-12-29T12:53:10Z",
   "source": "scrape-wave1+wave2+wave3",
-  "note": "Волны 1–3: zolotaya-dolina, lazurnye-ozera, puhtolova-gora, yukki, krasnoe-ozero, snezhny, drop-park, okhta-park, igora, severny-sklon, putilovo-park, krestovsky; failed: tuutari-park · Важное 2026-12-29T12:50:50Z",
+  "note": "Волны 1–3: tuutari-park, zolotaya-dolina, lazurnye-ozera, puhtolova-gora, yukki, krasnoe-ozero, snezhny, drop-park, okhta-park, igora, severny-sklon, putilovo-park, krestovsky; failed: нет",
   "resortsScraped": [
     {
       "id": "tuutari-park",
-      "error": "fetch failed",
-      "prices": "failed",
-      "hours": "failed",
-      "itemCount": 0,
-      "summary": "Не удалось обновить часы",
+      "error": null,
+      "prices": "ok",
+      "hours": "ok",
+      "itemCount": 40,
+      "summary": "ближайшие дни: 17:00–21:00",
       "importantInconclusive": false,
       "clearImportantPrefixes": false
     },
@@ -136,7 +136,7 @@
   ],
   "importantScrapedAt": "2026-12-29T12:50:50Z",
   "importantNote": "Важное: ok 15, fail 0",
-  "cardTagsUpdatedAt": "2026-12-29T12:50:50.257Z",
+  "cardTagsUpdatedAt": "2026-12-29T12:53:13.093Z",
   "importantLastAttemptAt": "2026-12-29T12:50:50Z",
   "importantResults": [
     {
@@ -280,77 +280,77 @@
     },
     "daily": {
       "tuutari-park": {
-        "consecutiveFailures": 1,
-        "lastSuccessAt": "2026-12-29T07:21:43Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "consecutiveFailures": 0,
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "zolotaya-dolina": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "lazurnye-ozera": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "puhtolova-gora": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "yukki": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "krasnoe-ozero": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "snezhny": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "drop-park": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "okhta-park": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "igora": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "severny-sklon": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "putilovo-park": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       },
       "krestovsky": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-29T12:48:21Z",
-        "lastAttemptAt": "2026-12-29T12:48:21Z"
+        "lastSuccessAt": "2026-12-29T12:53:10Z",
+        "lastAttemptAt": "2026-12-29T12:53:10Z"
       }
     }
   },
   "versions": {
-    "resorts": "e85719954efdcc1eddaad35b0452f52529357c9f645222edd34dad506097d630",
-    "prices": "b0f307760e915217981927a22ef61ec8d6b18f3a1e57cf9db9a90389ebdaef4a",
-    "hours": "f8c1d95bc9e0badf5fc9ad1f640e50ccf1f7a6791002a7b46d937eb0172c2118",
-    "important": "80aedbe44839582feaa30d3b24b534ad3cdb440a6649aad5f2f8e0b527682f26",
-    "cardTags": "808e159b57b7171c39e2338bab7cafe6a78814a1209258c1103660682fe059aa"
+    "resorts": "1e9e7d3d2247b3a2d6f500e9a6c7fc44ec5f344ddb0ffa94ea554cfa379a35cc",
+    "prices": "abacf503fcf96d5bbf7708107c4a3133f32a7110bf2d217aa999cf07be4f84b5",
+    "hours": "40c25a51078ac501dc7555c83e8e22c45e353eea57bc6e97749ad85779870115",
+    "important": "e64c72cafebb6745886a670d00c9e259be0354445b0d7a36714eb66914584ecc",
+    "cardTags": "a2261817e3a377f31971c1ae1a3e77c5cfba740d6e5efa1e3e9701c125b2ae24"
   }
 }
