@@ -26,6 +26,126 @@ const WINTER_URL = OKHTA_WINTER_URL
 const WEBCAM_URL = 'https://www.ohtapark.ru/webcam/'
 const SKI_SERVICE_URL = OKHTA_SKI_SERVICE_URL
 
+/** @param {number} n */
+function pad2(n) {
+  return String(n).padStart(2, '0')
+}
+
+/**
+ * Visible page text without scripts, styles or HTML comments.
+ * @param {import('cheerio').CheerioAPI} $
+ */
+function visiblePageText($) {
+  const $body = $('body').clone()
+  $body.find('script, style, noscript, template').remove()
+  return cleanText($body.text())
+}
+
+/**
+ * Text of an element with <br> converted to line breaks.
+ * @param {import('cheerio').CheerioAPI} $
+ * @param {import('cheerio').Cheerio} $el
+ */
+function elementLines($, $el) {
+  const html = ($el.html() || '').replace(/<br\s*\/?>/gi, '\n')
+  return loadHtml(`<div>${html}</div>`)
+    .root()
+    .find('div')
+    .first()
+    .text()
+    .split(/\r?\n+/)
+    .map(cleanText)
+    .filter(Boolean)
+}
+
+/**
+ * @param {string} raw
+ * @param {{ startYear: number, endYear: number }} anchor
+ */
+function parseHolidayDateLabel(raw, anchor) {
+  const text = cleanText(raw).replace(/\.$/, '')
+  const m = text.match(
+    /^(\d{1,2})(?:\s*[–—−-]\s*(\d{1,2}))?\s+(январ[яь]|декабр[яь])(?:\s+(\d{4}))?$/i,
+  )
+  if (!m) return null
+  const dd1 = Number(m[1])
+  const dd2 = m[2] ? Number(m[2]) : dd1
+  const mm = /^январ/i.test(m[3]) ? 1 : 12
+  const explicitYear = m[4] ? Number(m[4]) : null
+  const year = explicitYear ?? (mm === 12 ? anchor.startYear : anchor.endYear)
+  const isoFor = (d) => {
+    const dt = new Date(Date.UTC(year, mm - 1, d))
+    if (
+      dt.getUTCFullYear() !== year ||
+      dt.getUTCMonth() !== mm - 1 ||
+      dt.getUTCDate() !== d
+    ) {
+      return null
+    }
+    return `${year}-${pad2(mm)}-${pad2(d)}`
+  }
+  const startDate = isoFor(dd1)
+  const endDate = isoFor(dd2)
+  if (!startDate || !endDate || endDate < startDate) return null
+  const seasonStart = `${anchor.startYear}-12-01`
+  const seasonEnd = `${anchor.endYear}-01-31`
+  if (startDate < seasonStart || endDate > seasonEnd) return null
+  const days = dd1 === dd2 ? `${pad2(dd1)}.${pad2(mm)}` : `${pad2(dd1)}.${pad2(mm)}–${pad2(dd2)}.${pad2(mm)}`
+  return { days, startDate, endDate }
+}
+
+/**
+ * @param {{ label: string, open: string, close: string }[]} rows
+ * @param {{ startYear: number, endYear: number }} anchor
+ * @param {number} nowMs
+ */
+function buildHolidayPeriods(rows, anchor, nowMs) {
+  const periods = []
+  for (const row of rows) {
+    const date = parseHolidayDateLabel(row.label, anchor)
+    if (!date) continue
+    const open = cleanText(row.open)
+    const close = cleanText(row.close)
+    if (!open || !close) continue
+    periods.push({ days: date.days, open, close, endDate: date.endDate })
+  }
+  if (!periods.length) return []
+  const todayMsk = new Date(nowMs + 3 * 3600_000).toISOString().slice(0, 10)
+  const lastEndDate = periods.reduce((max, p) => (p.endDate > max ? p.endDate : max), '')
+  return todayMsk <= lastEndDate ? periods : []
+}
+
+/**
+ * Holiday hours from the visible «График работы в новогодние праздники»
+ * block, anchored to the explicit «Новый год YYYY» publication year.
+ * @param {string} html
+ * @param {number} [nowMs]
+ * @returns {{ days: string, open: string, close: string, endDate: string }[]}
+ */
+export function parseOkhtaHolidayPeriods(html, nowMs = Date.now()) {
+  const cleanHtml = String(html || '').replace(/<!--[\s\S]*?-->/g, '')
+  const $ = loadHtml(cleanHtml)
+  const anchorMatch = visiblePageText($).match(/Новый\s+год\s+(\d{4})/i)
+  if (!anchorMatch) return []
+  const newYear = Number(anchorMatch[1])
+  const anchor = { startYear: newYear - 1, endYear: newYear }
+  /** @type {{ label: string, open: string, close: string }[]} */
+  const rows = []
+  $('.service_widget_opening_row').each((_, el) => {
+    const lines = elementLines($, $(el))
+    const headingIdx = lines.findIndex((line) => /новогодн/i.test(line))
+    if (headingIdx < 0) return
+    for (const line of lines.slice(headingIdx + 1)) {
+      const m = line.match(
+        /^(.+?)\s*[—–-]\s*(\d{1,2}:\d{2})\s*[–—−-]\s*(\d{1,2}:\d{2})$/,
+      )
+      if (!m) continue
+      rows.push({ label: m[1], open: m[2], close: m[3] })
+    }
+  })
+  return buildHolidayPeriods(rows, anchor, nowMs)
+}
+
 function which(bin) {
   const r = spawnSync('which', [bin], { encoding: 'utf8' })
   return r.status === 0 ? r.stdout.trim() : null
@@ -592,6 +712,7 @@ export async function scrapeOkhtaPark() {
     const seasonalGroups = winterHtml ? parseOkhtaSeasonalGroups(winterHtml) : []
     const groups = [...dayGroups, ...seasonalGroups, ...skiServiceGroups]
     const trailHours = parseTrailHours(trailsHtml)
+    const holidayPeriods = parseOkhtaHolidayPeriods(trailsHtml)
     const hls = camHtml ? extractHlsRefs(camHtml) : []
     const guestNote = dayGroups.find((g) => g.note)?.note
 
@@ -628,14 +749,17 @@ export async function scrapeOkhtaPark() {
         status: groups.length ? 'ok' : 'partial',
         note: notes.join('. ') || undefined,
       }),
-      hours: hoursSnapshot({
-        resortId,
-        sourceUrl: TRAILS_URL,
-        summary: trailHours.summary,
-        periods: trailHours.periods,
-        status: trailHours.status,
-        slopesOpen: slopeStatus.slopesOpen,
-      }),
+      hours: {
+        ...hoursSnapshot({
+          resortId,
+          sourceUrl: TRAILS_URL,
+          summary: trailHours.summary,
+          periods: trailHours.periods,
+          status: trailHours.status,
+          slopesOpen: slopeStatus.slopesOpen,
+        }),
+        ...(holidayPeriods.length ? { holidayPeriods } : {}),
+      },
       webcamUrl: WEBCAM_URL,
       cameraEmbeds: hls.slice(0, 12).map((c) => c.hlsUrl),
       important,
