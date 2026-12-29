@@ -1,0 +1,46 @@
+[
+  {
+    "resortId": "okhta-park",
+    "scrapedAt": "2026-12-29T07:20:33Z",
+    "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
+    "summary": "пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30",
+    "periods": [
+      { "days": "пн–пт", "open": "11:00", "close": "22:30" },
+      { "days": "сб–вс", "open": "9:00", "close": "22:30" }
+    ],
+    "holidayPeriods": [
+      { "days": "31.12", "open": "10:00", "close": "18:00", "endDate": "2026-12-31" },
+      { "days": "01.01", "open": "", "close": "", "endDate": "2027-01-01" },
+      { "days": "02.01–09.01", "open": "10:00", "close": "22:30", "endDate": "2027-01-09" }
+    ],
+    "status": "ok",
+    "slopesOpen": true
+  },
+  {
+    "resortId": "puhtolova-gora",
+    "scrapedAt": "2026-12-29T07:19:25Z",
+    "sourceUrl": "https://puhgora.ru/o-kurorte/chasy-raboty",
+    "summary": "пн–вт: выходной\nср–чт: 15:00–21:00",
+    "periods": [
+      { "days": "Среда, Четверг", "open": "15:00", "close": "21:00" },
+      { "days": "Понедельник, вторник", "open": "", "close": "" }
+    ],
+    "holidayPeriods": [
+      { "days": "31.12–08.01", "open": "10:00", "close": "22:00", "endDate": "2027-01-08" }
+    ],
+    "status": "ok",
+    "slopesOpen": true
+  },
+  {
+    "resortId": "progression-spot",
+    "scrapedAt": "2026-12-05T23:59:38Z",
+    "sourceUrl": "https://taplink.cc/progression_spot",
+    "summary": "пн–вт: выходной\nср–вс: 10:45–20:45",
+    "periods": [
+      { "days": "пн–вт", "open": "", "close": "" },
+      { "days": "ср–вс", "open": "10:45", "close": "20:45" }
+    ],
+    "scheduleContext": "График из Taplink на 5 декабря",
+    "status": "ok"
+  }
+]

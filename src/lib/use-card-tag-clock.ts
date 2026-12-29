@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { nextFreshnessDelayMs } from './freshness'
-import type { CardTagsDocument } from '../types'
+import type { CardTagsDocument, HoursSnapshot } from '../types'
 import { nextCardTagExpiryDelayMs } from './card-tags'
+import { nextHolidayExpiryDelayMs } from './hours'
 
 /** Re-check at least this often: catches clock drift and browser timer clamping. */
 const MAX_TIMER_MS = 6 * 60 * 60 * 1000
@@ -19,6 +20,7 @@ export function useCardTagClock(
   resortId: string,
   hoursAt?: string | null,
   pricesAt?: string | null,
+  hours?: Pick<HoursSnapshot, 'holidayPeriods'> | null,
 ): Date {
   const [now, setNow] = useState(() => new Date())
 
@@ -35,17 +37,20 @@ export function useCardTagClock(
     }
   }, [])
 
+  const holidayPeriods = hours?.holidayPeriods
+
   // Refreshes and navigation can replace the snapshot between timer ticks.
   useEffect(() => {
     const timer = window.setTimeout(() => setNow(new Date()), 0)
     return () => window.clearTimeout(timer)
-  }, [doc, resortId, hoursAt, pricesAt])
+  }, [doc, resortId, hoursAt, pricesAt, holidayPeriods])
 
   useEffect(() => {
     if (!resortId) return
     const delay = Math.min(
       nextCardTagExpiryDelayMs(doc, resortId, now) ?? Infinity,
       nextFreshnessDelayMs(now, hoursAt, pricesAt) ?? Infinity,
+      nextHolidayExpiryDelayMs(hours, now) ?? Infinity,
     )
     if (!Number.isFinite(delay)) return
     const timer = window.setTimeout(
@@ -53,7 +58,7 @@ export function useCardTagClock(
       Math.min(delay + EXPIRY_GRACE_MS, MAX_TIMER_MS),
     )
     return () => window.clearTimeout(timer)
-  }, [doc, resortId, now, hoursAt, pricesAt])
+  }, [doc, resortId, now, hoursAt, pricesAt, hours, holidayPeriods])
 
   return now
 }

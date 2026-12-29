@@ -68,6 +68,13 @@ export type HoursSnapshot = {
    * Detail page uses per-slope `periods`.
    */
   cardPeriods?: { days: string; open: string; close: string }[]
+  /**
+   * Dated holiday exceptions (Охта, Пухтолова), shown before the regular
+   * schedule on cards/details. `endDate` is YYYY-MM-DD inclusive MSK.
+   */
+  holidayPeriods?: { days: string; open: string; close: string; endDate: string }[]
+  /** Short note clarifying schedule actuality/source, shown next to the schedule. */
+  scheduleContext?: string
   status: 'ok' | 'partial' | 'failed' | 'pending'
   /**
    * Alpine slopes open/closed from scrape detectors.

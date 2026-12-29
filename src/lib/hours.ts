@@ -1070,3 +1070,118 @@ export function cardNewsHoursOverlayText(
   if (isNewsHoursRedundantWithPrimary(live)) return null
   return text
 }
+
+const MSK_OFFSET_MS = 3 * 3600_000
+const DAY_MS = 24 * 3600_000
+export const HOLIDAY_HOURS_LABEL = 'Праздничный график'
+
+export type HolidayHoursPeriod = NonNullable<HoursSnapshot['holidayPeriods']>[number]
+
+function isValidIsoYmd(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [y, m, d] = value.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  )
+}
+
+function mskYmdFromMs(nowMs: number): string | null {
+  if (!Number.isFinite(nowMs)) return null
+  const d = new Date(nowMs + MSK_OFFSET_MS)
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
+}
+
+/** Live holiday rows: endDate is inclusive in MSK, hidden at midnight after it. */
+export function liveHolidayPeriods(
+  hours: Pick<HoursSnapshot, 'holidayPeriods'> | null | undefined,
+  nowMs: number = Date.now(),
+): HolidayHoursPeriod[] {
+  const list = hours?.holidayPeriods
+  if (!Array.isArray(list) || !list.length) return []
+  const today = mskYmdFromMs(nowMs)
+  if (!today) return []
+  const live: HolidayHoursPeriod[] = []
+  for (const p of list) {
+    if (!p || typeof p !== 'object') continue
+    const days = typeof p.days === 'string' ? p.days.trim() : ''
+    if (!days || !isValidIsoYmd(p.endDate) || p.endDate < today) continue
+    live.push({
+      days,
+      open: normalizeCardTime(p.open),
+      close: normalizeCardTime(p.close),
+      endDate: p.endDate,
+    })
+  }
+  return live
+}
+
+/** Formatted holiday exceptions block with clear label, or null when none are live. */
+export function holidayHoursText(
+  hours: Pick<HoursSnapshot, 'holidayPeriods'> | null | undefined,
+  nowMs: number = Date.now(),
+): string | null {
+  const live = liveHolidayPeriods(hours, nowMs)
+  if (!live.length) return null
+  return [
+    HOLIDAY_HOURS_LABEL,
+    ...live.map((p) => `${p.days}: ${cardHoursSlotValue(p.open, p.close)}`),
+  ].join('\n')
+}
+
+/**
+ * Delay until the nearest holiday row expires at midnight MSK after endDate.
+ * Drives the open-tab clock so past rows disappear without navigation.
+ */
+export function nextHolidayExpiryDelayMs(
+  hours: Pick<HoursSnapshot, 'holidayPeriods'> | null | undefined,
+  now: Date | number = Date.now(),
+): number | null {
+  const nowMs = typeof now === 'number' ? now : now.getTime()
+  if (!Number.isFinite(nowMs)) return null
+  const list = hours?.holidayPeriods
+  if (!Array.isArray(list) || !list.length) return null
+  let next = Number.POSITIVE_INFINITY
+  for (const p of list) {
+    if (!p || typeof p !== 'object') continue
+    if (typeof p.days !== 'string' || !p.days.trim()) continue
+    if (!isValidIsoYmd(p.endDate)) continue
+    const endMs = Date.parse(`${p.endDate}T00:00:00+03:00`)
+    if (!Number.isFinite(endMs)) continue
+    const expiresAt = endMs + DAY_MS
+    if (expiresAt > nowMs && expiresAt < next) next = expiresAt
+  }
+  return Number.isFinite(next) ? next - nowMs : null
+}
+
+function normScheduleContext(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[^a-zа-я0-9]+/g, '')
+}
+
+/**
+ * Visitor-facing schedule context (source/actuality clarification).
+ * Returns null for blank text or when it would repeat already shown schedule text.
+ */
+export function scheduleContextText(
+  hours: Pick<HoursSnapshot, 'scheduleContext'> | null | undefined,
+  shownTexts: (string | null | undefined)[] = [],
+): string | null {
+  const raw = typeof hours?.scheduleContext === 'string' ? hours.scheduleContext : ''
+  if (!raw.trim()) return null
+  const text = stripUrlsFromText(localizePublicText(raw)).replace(/\s+/g, ' ').trim()
+  if (!text) return null
+  const needle = normScheduleContext(text)
+  if (!needle) return null
+  for (const shown of shownTexts) {
+    if (typeof shown !== 'string') continue
+    const hay = normScheduleContext(shown)
+    if (!hay) continue
+    if (hay === needle || hay.includes(needle) || needle.includes(hay)) return null
+  }
+  return text
+}
