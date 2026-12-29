@@ -10,7 +10,10 @@ import {
   mergeIgoraSlopeHoursForCard,
 } from '../lib/card-hours-format.mjs'
 import { parseIgoraHours } from '../resorts/igora.mjs'
-import { cardHoursText } from '../../../src/lib/hours.ts'
+import {
+  cardHoursText,
+  formatCardHoursFromPeriods as formatClientCardHoursFromPeriods,
+} from '../../../src/lib/hours.ts'
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
 const fx = (name) => readFileSync(join(fixtures, name), 'utf8')
@@ -196,6 +199,12 @@ describe('mergeIgoraSlopeHoursForCard', () => {
 })
 
 describe('groupHoursPeriods gaps', () => {
+  it('formats overnight windows (open > close) in both formatters', () => {
+    const periods = [{ days: 'пт', open: '22:00', close: '1:00' }]
+    assert.equal(formatCardHoursFromPeriods(periods), 'пт: 22:00–1:00')
+    assert.equal(formatClientCardHoursFromPeriods(periods), 'пт: 22:00–1:00')
+  })
+
   it('keeps a gap between weekdays with the same hours', () => {
     assert.deepEqual(
       groupHoursPeriods([

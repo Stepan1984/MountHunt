@@ -170,7 +170,7 @@ export function groupHoursPeriods(periods, options = undefined) {
     if (open && close) {
       const openMins = cardTimeToMinutes(open)
       const closeMins = cardTimeToMinutes(close)
-      if (openMins != null && closeMins != null && openMins >= closeMins) continue
+      if (openMins != null && closeMins != null && openMins === closeMins) continue
     }
 
     if (parsed.indices) {
