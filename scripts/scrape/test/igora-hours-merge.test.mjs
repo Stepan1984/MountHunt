@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import {
   formatCardHoursFromPeriods,
   formatHoursTablePeriods,
+  groupHoursPeriods,
   mergeIgoraSlopeHoursForCard,
 } from '../lib/card-hours-format.mjs'
 import { parseIgoraHours } from '../resorts/igora.mjs'
@@ -78,6 +79,74 @@ describe('mergeIgoraSlopeHoursForCard', () => {
     const expected = [{ days: 'вт', open: '11:00', close: '19:45' }]
     assert.deepEqual(mergeIgoraSlopeHoursForCard([morning, afternoon, midday]), expected)
     assert.deepEqual(mergeIgoraSlopeHoursForCard([midday, morning, afternoon]), expected)
+  })
+
+  it('merges bridged windows in any order (10–12, 14–16, 11–15 → 10–16)', () => {
+    const windows = [
+      ['10:00', '12:00'],
+      ['14:00', '16:00'],
+      ['11:00', '15:00'],
+    ]
+    const orders = [
+      [0, 1, 2],
+      [0, 2, 1],
+      [1, 0, 2],
+      [1, 2, 0],
+      [2, 0, 1],
+      [2, 1, 0],
+    ]
+    for (const order of orders) {
+      const slopes = order.map((idx) => ({
+        name: `Склон ${idx + 1}`,
+        periods: [{ days: 'вт', open: windows[idx][0], close: windows[idx][1] }],
+      }))
+      assert.deepEqual(
+        mergeIgoraSlopeHoursForCard(slopes),
+        [{ days: 'вт', open: '10:00', close: '16:00' }],
+        `order ${order.join(',')}`,
+      )
+    }
+  })
+
+  it('does not fill a real gap between windows', () => {
+    const slopes = [
+      {
+        name: 'Склон №1',
+        periods: [
+          { days: 'вт', open: '10:00', close: '12:00' },
+          { days: 'ср', open: '10:00', close: '16:00' },
+        ],
+      },
+      {
+        name: 'Склон №2',
+        periods: [{ days: 'вт', open: '14:00', close: '16:00' }],
+      },
+    ]
+    assert.deepEqual(mergeIgoraSlopeHoursForCard(slopes), [
+      { days: 'ср', open: '10:00', close: '16:00' },
+    ])
+    assert.equal(
+      mergeIgoraSlopeHoursForCard([
+        { name: 'Склон №1', periods: [{ days: 'вт', open: '10:00', close: '12:00' }] },
+        { name: 'Склон №2', periods: [{ days: 'вт', open: '14:00', close: '16:00' }] },
+      ]),
+      null,
+    )
+  })
+})
+
+describe('groupHoursPeriods gaps', () => {
+  it('keeps a gap between weekdays with the same hours', () => {
+    assert.deepEqual(
+      groupHoursPeriods([
+        { days: 'пн', open: '10:00', close: '16:00' },
+        { days: 'ср', open: '10:00', close: '16:00' },
+      ]),
+      [
+        { days: 'пн', open: '10:00', close: '16:00' },
+        { days: 'ср', open: '10:00', close: '16:00' },
+      ],
+    )
   })
 })
 

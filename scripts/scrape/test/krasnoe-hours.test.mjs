@@ -189,6 +189,25 @@ describe('Krasnoe weekly schedule from grafik CSV', () => {
     assert.ok(rows?.some((c) => /Кресельный подъемник №1/i.test(c.name)))
   })
 
+  it('weekly CSV keeps positive intersection, bridges windows, merges touching and drops real gaps', () => {
+    const csv = readFileSync(
+      join(fixturesDir, 'krasnoe-hours-window-merge.csv'),
+      'utf8',
+    )
+    const { hours } = parseHoursFromCsv(csv, {
+      now: new Date('2026-12-29T12:00:00+03:00'),
+    })
+    assert.equal(hours.slopesOpen, true)
+    assert.deepEqual(hours.cardPeriods, [
+      { days: 'пн', open: '11:00', close: '18:00' },
+      { days: 'вт', open: '10:00', close: '16:00' },
+      { days: 'чт', open: '11:00', close: '19:45' },
+      { days: 'сб', open: '11:00', close: '20:00' },
+      { days: 'вс', open: '11:00', close: '19:00' },
+    ])
+    assert.doesNotMatch(hours.summary, /ср/)
+  })
+
   it('touching lift windows on Tue (№2 до 13:00, №1 с 13:00) → no zero-length card period', () => {
     // Fresh staff CSV week 28.12.2026–03.01.2027: intersection of all facilities
     // on Tue collapses to 13:00–13:00; card span falls back to the day union.

@@ -332,71 +332,60 @@ function minutesToCardTime(mins) {
 export function mergeIgoraSlopeHoursForCard(slopes) {
   if (!Array.isArray(slopes) || !slopes.length) return null
 
-  /** @type {({ open: string, close: string } | null)[]} */
-  const daySlots = Array.from({ length: 7 }, () => null)
-  // Min open / max close per day in the current pass (touching fallback below).
-  /** @type {({ openMins: number, closeMins: number } | null)[]} */
-  const daySpans = Array.from({ length: 7 }, () => null)
+  /** @type {{ openMins: number, closeMins: number }[][]} */
+  const dayWindows = Array.from({ length: 7 }, () => [])
 
   for (const slope of slopes) {
-    /** @type {({ open: string, close: string } | null)[]} */
+    /** @type {({ openMins: number, closeMins: number } | null)[]} */
     const slopeDays = Array.from({ length: 7 }, () => null)
     for (const p of slope.periods || []) {
       const parsed = parseCardDaysLabel(p.days || '')
       if (!parsed.indices) continue
-      const open = normalizeCardTime(p.open)
-      const close = normalizeCardTime(p.close)
-      if (!open || !close) continue
+      const openMins = cardTimeToMinutes(normalizeCardTime(p.open))
+      const closeMins = cardTimeToMinutes(normalizeCardTime(p.close))
+      if (openMins == null || closeMins == null || openMins > closeMins) continue
       for (const i of parsed.indices) {
-        if (!slopeDays[i]) slopeDays[i] = { open, close }
+        if (!slopeDays[i]) slopeDays[i] = { openMins, closeMins }
       }
     }
-
     for (let i = 0; i < 7; i++) {
       const slot = slopeDays[i]
-      if (!slot) continue
-      const o = cardTimeToMinutes(slot.open)
-      const c = cardTimeToMinutes(slot.close)
-      if (o == null || c == null || o > c) continue
-      const agg = daySlots[i]
-      if (!agg) {
-        daySlots[i] = { open: slot.open, close: slot.close }
-        daySpans[i] = { openMins: o, closeMins: c }
-        continue
-      }
-      const ao = cardTimeToMinutes(agg.open)
-      const ac = cardTimeToMinutes(agg.close)
-      if (ao == null || ac == null) continue
-      const span = daySpans[i] || { openMins: ao, closeMins: ac }
-      span.openMins = Math.min(span.openMins, o)
-      span.closeMins = Math.max(span.closeMins, c)
-      daySpans[i] = span
-      const newOpen = Math.max(ao, o)
-      const newClose = Math.min(ac, c)
-      if (newOpen > newClose) {
-        daySlots[i] = null
-        daySpans[i] = null
-        continue
-      }
-      daySlots[i] = { open: minutesToCardTime(newOpen), close: minutesToCardTime(newClose) }
+      if (slot) dayWindows[i].push(slot)
     }
   }
 
   /** @type {{ days: string, open: string, close: string }[]} */
   const raw = []
   for (let i = 0; i < 7; i++) {
-    const slot = daySlots[i]
+    /** @type {{ openMins: number, closeMins: number }[]} */
+    const windows = dayWindows[i]
+    if (!windows.length) continue
+    const maxOpen = Math.max(...windows.map((w) => w.openMins))
+    const minClose = Math.min(...windows.map((w) => w.closeMins))
+    let slot = maxOpen < minClose ? { openMins: maxOpen, closeMins: minClose } : null
+    if (!slot) {
+      // No positive intersection: merge touching/overlapping windows; a real
+      // gap leaves multiple components, so do not fill it with one span.
+      const sorted = [...windows].sort(
+        (a, b) => a.openMins - b.openMins || a.closeMins - b.closeMins,
+      )
+      /** @type {{ openMins: number, closeMins: number }[]} */
+      const merged = []
+      for (const w of sorted) {
+        const last = merged[merged.length - 1]
+        if (last && w.openMins <= last.closeMins) {
+          last.closeMins = Math.max(last.closeMins, w.closeMins)
+        } else {
+          merged.push({ openMins: w.openMins, closeMins: w.closeMins })
+        }
+      }
+      if (merged.length === 1) slot = merged[0]
+    }
     if (!slot) continue
-    const span = daySpans[i]
-    const openMins = cardTimeToMinutes(slot.open)
-    const closeMins = cardTimeToMinutes(slot.close)
-    // Touching windows intersect to a point; emit the finished day span
-    // (all facilities seen) instead of the order-dependent in-loop union.
-    const collapsed = span && openMins != null && openMins === closeMins
     raw.push({
       days: WEEKDAY_NAMES[i],
-      open: collapsed ? minutesToCardTime(span.openMins) : slot.open,
-      close: collapsed ? minutesToCardTime(span.closeMins) : slot.close,
+      open: minutesToCardTime(slot.openMins),
+      close: minutesToCardTime(slot.closeMins),
     })
   }
   if (!raw.length) return null
