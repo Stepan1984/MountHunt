@@ -1007,7 +1007,10 @@ export function hasRecentPutilovoSession(posts, nowMs = Date.now()) {
       closure = Math.max(closure, timestamp)
     } else if (
       isFreshPublishedAt(publishedAt, IMPORTANT_NEWS_MAX_AGE_DAYS, nowMs) &&
-      /(?:сессия|кататься)\s+с\s+\d{1,2}:\d{2}\s*[-–—]\s*\d{1,2}:\d{2}/i.test(text) &&
+      (
+        /сессия\s+с\s+\d{1,2}:\d{2}\s*[-–—]\s*\d{1,2}:\d{2}/i.test(text) ||
+        /можно\s+приехать\s+кататься\s+с\s+\d{1,2}:\d{2}\s*[-–—]\s*\d{1,2}:\d{2}/i.test(text)
+      ) &&
       /на\s+катку|кататься|райдер/i.test(text) &&
       !/отмен|не\s+состоится/i.test(text)
     ) {
