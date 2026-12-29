@@ -321,10 +321,12 @@ function statusFromCue(cue, text, entityRe) {
 }
 
 /**
- * Igora numbered-slope list segments: «склоны № 2, 4, 5» (bare comma
- * continuations after the first №), «склоны №2, №4», separate
- * «склон № 2 и склон № 4». A trailing «и 4-кресельный подъёмник» is a lift,
- * not slope №4. Segments right after a closed cue are skipped.
+ * Igora numbered-slope list segments, parsed token by token (no mega-regex):
+ * «склоны № 2, 4, 5» (bare comma continuations after the first №),
+ * «склоны№2, №4» (glued №), «склон № 2 и склон № 4» (separate segments).
+ * A continuation stops at a hyphenated lift («4-кресельный»), a date range
+ * («1-3 января») or a day-of-month («31 декабря») — those numbers are not
+ * slopes. Segments right after a closed cue are skipped.
  * @param {string} text
  * @returns {string[]} catalog slope ids, in listed order
  */
@@ -338,16 +340,40 @@ export function igoraListedSlopeIds(text) {
   const valid = new Set(getResortFacilities('igora').slopes.map((s) => s.id))
   /** @type {string[]} */
   const ids = []
-  const re = /склон[а-я]*\s+№\s*(\d+(?:\s*,\s*(?:№\s*)?\d+)*(?:\s+и\s+(?:№\s*)?\d+(?![-][а-я])?)?)/g
+  const push = (/** @type {string} */ n) => {
+    const id = `slope-${n}`
+    if (valid.has(id) && !ids.includes(id)) ids.push(id)
+  }
+  const startRe = /склон[а-я]*\s*№\s*/g
   let m
-  while ((m = re.exec(t)) !== null) {
+  while ((m = startRe.exec(t)) !== null) {
     const prefix = t.slice(Math.max(0, m.index - 64), m.index)
     const closedAt = Math.max(prefix.lastIndexOf('закрыт'), prefix.lastIndexOf('не работ'))
     if (closedAt >= 0 && !/открыв|открыт/.test(prefix.slice(closedAt))) continue
-    for (const n of m[1].match(/\d+/g) || []) {
-      const id = `slope-${n}`
-      if (valid.has(id) && !ids.includes(id)) ids.push(id)
+
+    let cursor = m.index + m[0].length
+    const first = /^\d+/.exec(t.slice(cursor))
+    if (!first || !valid.has(`slope-${first[0]}`)) continue
+    push(first[0])
+    cursor += first[0].length
+
+    // Continuations: «, 4» / «, №4» / «и 4» / «и №4» — each candidate number
+    // must not itself be a lift («4-кресельный») or a date («1-3», «31 декабря»).
+    for (;;) {
+      const sep = /^\s*,\s*(?:№\s*)?/.exec(t.slice(cursor)) ||
+        /^\s+и\s+(?:№\s*)?/.exec(t.slice(cursor))
+      if (!sep) break
+      const at = cursor + sep[0].length
+      const num = /^\d+/.exec(t.slice(at))
+      if (!num) break
+      const after = t.slice(at + num[0].length)
+      if (/^-[а-я]/.test(after) || /^-\d/.test(after)) break
+      if (/^\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?![а-я])/.test(after)) break
+      if (!valid.has(`slope-${num[0]}`)) break
+      push(num[0])
+      cursor = at + num[0].length
     }
+    startRe.lastIndex = Math.max(startRe.lastIndex, cursor)
   }
   return ids
 }
@@ -432,17 +458,9 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
     resortId === 'igora' &&
     /открываем|открыт[аы]?|инструкторск[а-я]*\s+склон|склоны\s+и\s+подъемники/.test(t)
   ) {
-    const openList = t.match(
-      /(?:открываем|открыт[аы]?)\s+склон[а-я]*\s*((?:№\s*\d+\s*(?:[,и]\s*)*)+)/,
-    )
-    if (openList) {
-      for (const m of openList[1].matchAll(/№\s*(\d+)/g)) {
-        const id = `slope-${m[1]}`
-        if (slopes[id] !== 'closed') slopes[id] = 'open'
-      }
-    }
-    // Weekly listing bare continuations: «склоны № 2, 4, 5» (per-entity
-    // aliases need a local №/склон token before every number).
+    // Numbered list segments incl. bare continuations («склоны № 2, 4, 5»,
+    // «склоны№2, №4») — per-entity aliases need a local склон/№ per number.
+    // (The former verb-anchored openList regex added nothing beyond this.)
     for (const id of igoraListedSlopeIds(t)) {
       if (slopes[id] !== 'closed') slopes[id] = 'open'
     }
@@ -642,6 +660,9 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
     // ranges («28-30 декабря», «1-3 января») — a dated week is still the
     // full inventory, so stale slopes/lifts must not survive it (unlike a
     // single-slope news mention, which never reaches this branch).
+    // Replacement is tied to the parsed weekly slope list itself: an
+    // arbitrary date/number elsewhere in the body must not clear the
+    // inventory when no «склон №…» segment was actually listed.
     const igoraWeeklySchedule =
       /пн\s*[-–—]\s*пт/i.test(item.body || '') ||
       /\d{1,2}(?:\s*[-–—]\s*\d{1,2})?\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/i.test(
@@ -649,6 +670,7 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
       )
     if (resortId === 'igora' && /режим работы курорта/i.test(item.title) &&
         /склоны и подъ[её]мники/i.test(item.body) &&
+        igoraListedSlopeIds(item.body || '').length > 0 &&
         igoraWeeklySchedule && Object.values(snap.slopes ?? {}).includes('open')) {
       slopeState = {}
       replaceSlopes = true

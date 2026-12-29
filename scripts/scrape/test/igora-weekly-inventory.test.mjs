@@ -13,6 +13,7 @@ import {
 import { getResortFacilities } from '../lib/facility-catalog.mjs'
 import {
   facilityStatusDetail,
+  igoraListedSlopeIds,
   inferResortFacilityStatus,
   mergeFacilityStatusFromImportantItems,
 } from '../lib/facility-status.mjs'
@@ -82,6 +83,71 @@ describe('igora weekly tg5179 recognition', () => {
   })
 })
 
+describe('igoraListedSlopeIds segment parsing (concrete strings)', () => {
+  it('«и 4-кресельный подъёмник» is a lift, not slope №4', () => {
+    assert.deepEqual(igoraListedSlopeIds('склоны №2 и 4-кресельный подъёмник'), ['slope-2'])
+    assert.deepEqual(igoraListedSlopeIds('склоны №2, 4-кресельный подъёмник'), ['slope-2'])
+    assert.deepEqual(
+      igoraListedSlopeIds('Инструкторский склон, склон № 4 и 4-кресельный подъёмник Пн–Пт'),
+      ['slope-4'],
+    )
+  })
+
+  it('date range after the list is not a slope continuation', () => {
+    assert.deepEqual(igoraListedSlopeIds('склоны №2, 4, 5, 1-3 января'), [
+      'slope-2',
+      'slope-4',
+      'slope-5',
+    ])
+    assert.deepEqual(igoraListedSlopeIds('склоны №2, 4, 5, 31 декабря: 10:00'), [
+      'slope-2',
+      'slope-4',
+      'slope-5',
+    ])
+  })
+
+  it('glued «склоны№2» still parses', () => {
+    assert.deepEqual(igoraListedSlopeIds('склоны№2, №4'), ['slope-2', 'slope-4'])
+  })
+
+  it('attested shapes still parse', () => {
+    assert.deepEqual(igoraListedSlopeIds('склоны № 2, 4, 5 28-30 декабря: 11:00'), [
+      'slope-2',
+      'slope-4',
+      'slope-5',
+    ])
+    assert.deepEqual(igoraListedSlopeIds('Открыты склоны №2, №4 и инструкторский.'), [
+      'slope-2',
+      'slope-4',
+    ])
+    assert.deepEqual(igoraListedSlopeIds('открываем склоны №4 и инструкторский'), ['slope-4'])
+    assert.deepEqual(igoraListedSlopeIds('склоны №2 и 4'), ['slope-2', 'slope-4'])
+    assert.deepEqual(igoraListedSlopeIds('склоны № 2, 4 и 5'), ['slope-2', 'slope-4', 'slope-5'])
+    assert.deepEqual(igoraListedSlopeIds('склон № 2 и склон № 4'), ['slope-2', 'slope-4'])
+    assert.deepEqual(igoraListedSlopeIds('склоны №2 и №4'), ['slope-2', 'slope-4'])
+  })
+
+  it('infer/detail do not mint slope №4 from the chair lift', () => {
+    const status = inferResortFacilityStatus(
+      'igora',
+      'Открыты склоны №2 и 4-кресельный подъёмник.',
+      { updatedAt: '2026-12-28T00:00:00Z' },
+    )
+    assert.equal(status?.slopes?.['slope-2'], 'open')
+    assert.equal(status?.slopes?.['slope-4'], undefined)
+    assert.equal(status?.lifts?.['chair-4'], 'open')
+    assert.equal(
+      partialRestrictionDetail(
+        'Игора',
+        'Открыты склоны №2 и 4-кресельный подъёмник.',
+        new Date('2026-12-28T12:00:00+03:00'),
+        '2026-12-28T00:00:00Z',
+      ),
+      'работают только склон №2',
+    )
+  })
+})
+
 describe('igora weekly inventory replacement (dated schedule, no Пн–Пт)', () => {
   it('pack replaces slopes and lifts (Okhta slopes + Zoldol lifts combined)', () => {
     const pack = mergeFacilityStatusFromImportantItems('igora', [TG5179])
@@ -117,6 +183,29 @@ describe('igora weekly inventory replacement (dated schedule, no Пн–Пт)', 
       'slope-4': 'open',
       'slope-5': 'open',
     })
+  })
+
+  it('an arbitrary date without a listed slope segment does not replace the inventory', () => {
+    const old = {
+      id: 'igora-old-slope3',
+      resortId: 'igora',
+      title: 'Открыты склоны №3',
+      body: 'Открыты склоны №3.',
+      publishedAt: '2026-12-20T08:00:00Z',
+      sourceUrl: 'https://t.me/igora_kurort/5100',
+    }
+    const promo = {
+      id: 'igora-tg-promo',
+      resortId: 'igora',
+      title: 'Режим работы курорта «Игора»',
+      body: 'СКЛОНЫ И ПОДЪЁМНИКИ Акция действует до 31 декабря. Открыт инструкторский склон.',
+      publishedAt: '2026-12-28T08:00:00Z',
+      sourceUrl: 'https://t.me/igora_kurort/5170',
+    }
+    const pack = mergeFacilityStatusFromImportantItems('igora', [old, promo])
+    assert.ok(pack)
+    assert.equal(pack.replaceSlopes, undefined)
+    assert.equal(pack.status.slopes?.['slope-3'], 'open')
   })
 
   it('a newer single-slope update after the weekly list still applies', () => {
