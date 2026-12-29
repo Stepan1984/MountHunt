@@ -116,14 +116,14 @@ function applySeedFixes(resorts) {
   const patches = {
     'tuutari-park': {
       prices_format: 'html',
-      prices_url: 'https://www.2-park.ru/prices/lift/',
-      webcam_url: 'https://www.2-park.ru/about/webcam/',
+      prices_url: 'https://tyytari.ru/prices/lift/',
+      webcam_url: 'https://tyytari.ru/about/webcam/',
       sourcesAdd: [
-        'https://www.2-park.ru/prices/lift/',
-        'https://www.2-park.ru/about/news/',
-        'https://www.2-park.ru/about/webcam/',
+        'https://tyytari.ru/prices/lift/',
+        'https://tyytari.ru/about/news/',
+        'https://tyytari.ru/about/webcam/',
       ],
-      sourcesDrop: [/^http:\/\/www\.2-park\.ru\/prices\/lift\/$/],
+      sourcesDrop: [/^http:\/\/tyytari\.ru\/prices\/lift\/$/],
       community_links: ['https://t.me/tuutaripark', 'https://vk.com/tyytari_activity'],
     },
     'krasnoe-ozero': {
