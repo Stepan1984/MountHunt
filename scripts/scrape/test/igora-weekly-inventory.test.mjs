@@ -5,7 +5,10 @@
  * — same replacement pattern as Okhta slopes / Zoldol lifts widgets.
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import {
   buildResortTags,
   partialRestrictionDetail,
@@ -18,21 +21,10 @@ import {
   mergeFacilityStatusFromImportantItems,
 } from '../lib/facility-status.mjs'
 
-const TG5179 = {
-  id: 'igora-tg-5179',
-  resortId: 'igora',
-  title: 'Режим работы курорта «Игора» с 28 декабря по 3 января',
-  body:
-    '🔴 СКЛОНЫ И ПОДЪЁМНИКИ Инструкторский склон, склоны № 2, 4, 5 ' +
-    '28-30 декабря: 11:00-22:00 31 декабря: 10:00-20:00 1-3 января: 10:00-23:00 ' +
-    '4-кресельный подъемник 28 декабря: 15:00-22:00 29-30 декабря: 11:00-22:00 ' +
-    '31 декабря: 10:00-20:00 1-3 января: 10:00-23:00 ' +
-    'Бугель-швабра 28-29 декабря: 11:00-21:00 30 декабря: 11:00-22:00 ' +
-    '31 декабря: 10:00-20:00 1-3 января: 10:00-23:00 ' +
-    'Посадка на подъемники заканчивается за 15 мин…',
-  publishedAt: '2026-12-28T13:04:50Z',
-  sourceUrl: 'https://t.me/igora_kurort/5179',
-}
+const root = dirname(fileURLToPath(import.meta.url))
+const TG5179 = JSON.parse(
+  readFileSync(join(root, 'fixtures/igora-tg-5179.json'), 'utf8'),
+)
 
 describe('igora weekly tg5179 recognition', () => {
   it('bare «№ 2, 4, 5» → slopes 2,4,5 + instructor; lifts chair-4 + швабра only', () => {

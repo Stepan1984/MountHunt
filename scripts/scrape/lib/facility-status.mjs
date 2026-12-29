@@ -685,15 +685,18 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
       liftState = {}
       replaceLifts = true
     }
-    // Krasnoe TG daily is a complete same-day inventory (Трассы: / Подъёмники:):
-    // a newer daily list supersedes entities from earlier days / previousFacilities.
+    // Krasnoe TG daily is a complete same-day inventory only when both
+    // «Трассы:» and «Подъёмники:» sections are present. A short news item
+    // («Трассы: открыт основной склон») updates one entity without wiping the
+    // rest; a full inventory still supersedes earlier days / previousFacilities.
     if (resortId === 'krasnoe-ozero') {
       const raw = `${item.title || ''} ${item.body || ''}`.toLowerCase().replace(/ё/g, 'е')
-      if (/трассы\s*:/.test(raw) && Object.values(snap.slopes ?? {}).includes('open')) {
+      const fullDaily = /трассы\s*:/.test(raw) && /подъемники\s*:/.test(raw)
+      if (fullDaily && Object.values(snap.slopes ?? {}).includes('open')) {
         slopeState = {}
         replaceSlopes = true
       }
-      if (/подъемники\s*:/.test(raw) && Object.values(snap.lifts ?? {}).includes('open')) {
+      if (fullDaily && Object.values(snap.lifts ?? {}).includes('open')) {
         liftState = {}
         replaceLifts = true
       }

@@ -29,6 +29,8 @@ function loadFixture(name) {
   return readFileSync(join(fixtures, name), 'utf8')
 }
 
+const krasnoeTg1976 = JSON.parse(loadFixture('krasnoe-tg-1976.json'))
+
 function stripHtml(html) {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -247,12 +249,7 @@ describe('facility-status mapping (krasnoe-ozero)', () => {
   })
 
   /** Live TG daily 28.12 (redlakeclub/1976): Кулуар №1 + lifts №1/№6 only. */
-  const KRASNOE_TG_1976_BODY =
-    'Время работы: с 11:00 до 19:45 Трассы: 🟢 Кулуар (№1) 🟢 Учебная (№10) 🔵 Основной склон (№4) ' +
-    'Подъёмники: 6\u20E3 Кресельный подъемник №1 8\u20E3 Ленточный №6 (учебный склон) ' +
-    '✅ Основной прокат горнолыжного оборудования ✅ Служба инструкторов ✅ Кафе ✅ Спортивный магазин КАНТ ' +
-    '✅ SPA-центр (по предварительной записи +7 (921) 868-87-67) ⛸️ Лесной каток и прокат коньков ' +
-    'Полезные ссылки: 👉 Карта трасс и подъемников ⏰ Режим работы…'
+  const KRASNOE_TG_1976_BODY = krasnoeTg1976.body
 
   /** Live TG daily 26.12 (redlakeclub/1969): same trails, lifts №1/№2/№6. */
   const KRASNOE_TG_1969_BODY =
@@ -284,15 +281,10 @@ describe('facility-status mapping (krasnoe-ozero)', () => {
       publishedAt: '2026-12-26T06:00:00Z',
       sourceUrl: 'https://t.me/redlakeclub/1969',
     }
-    const fresh = {
-      id: 'krasnoe-tg-1976',
-      resortId: 'krasnoe-ozero',
-      title: 'Красное озеро: График работы курорта «Красное Озеро» на 28 декабря',
-      body: KRASNOE_TG_1976_BODY,
-      publishedAt: '2026-12-28T06:03:25Z',
-      sourceUrl: 'https://t.me/redlakeclub/1976',
-    }
-    const pack = mergeFacilityStatusFromImportantItems('krasnoe-ozero', [older, fresh])
+    const pack = mergeFacilityStatusFromImportantItems('krasnoe-ozero', [
+      older,
+      krasnoeTg1976,
+    ])
     assert.ok(pack)
     assert.equal(pack.replaceLifts, true)
     assert.equal(pack.replaceSlopes, true)
@@ -302,6 +294,28 @@ describe('facility-status mapping (krasnoe-ozero)', () => {
       'trail-4': 'open',
       'trail-10': 'open',
     })
+  })
+
+  it('short «Трассы: открыт основной склон» after full daily keeps the rest of the inventory', () => {
+    const short = {
+      id: 'krasnoe-tg-1977',
+      resortId: 'krasnoe-ozero',
+      title: 'Красное озеро: открыт основной склон',
+      body: 'Трассы: открыт основной склон',
+      publishedAt: '2026-12-28T09:30:00Z',
+      sourceUrl: 'https://t.me/redlakeclub/1977',
+    }
+    const pack = mergeFacilityStatusFromImportantItems('krasnoe-ozero', [
+      krasnoeTg1976,
+      short,
+    ])
+    assert.ok(pack)
+    assert.equal(pack.replaceSlopes, true)
+    assert.equal(pack.replaceLifts, true)
+    assert.equal(pack.status.slopes?.['trail-1'], 'open')
+    assert.equal(pack.status.slopes?.['trail-4'], 'open')
+    assert.equal(pack.status.slopes?.['trail-10'], 'open')
+    assert.deepEqual(pack.status.lifts, { 'chair-1': 'open', 'magic-carpet-6': 'open' })
   })
 
   it('stale previousFacilities (lift №2/№10, trail №11) do not leak into the fresh daily tag', () => {
