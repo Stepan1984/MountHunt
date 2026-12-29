@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fetchUrl, sleep } from '../lib/http.mjs'
-import { formatCardHoursFromPeriods } from '../lib/card-hours-format.mjs'
+import { formatCardHoursFromPeriods, parseCardDaysLabel } from '../lib/card-hours-format.mjs'
 import {
   cleanText,
   hoursSnapshot,
@@ -409,16 +409,86 @@ async function ocrGroupsFromUrl(imgUrl, parse) {
   }
 }
 
+const SEVERNY_UNKNOWN_HOURS = 'Часы горнолыжного склона на сайте не опубликованы'
+
+const SLOPE_BLOCK_RE =
+  /^(?:(?:режим\s+работы|часы\s+работы|график\s+работы)\s+(?:горнолыжного\s+)?склон[а-яё]*|(?:часы|график)\s+катания)\s*:?/i
+// No \b after Cyrillic: JS word boundaries are ASCII-only and miss «Ресторан».
+const OTHER_BLOCK_RE =
+  /^(?:(?:режим|часы|график)\s+(?:работы|катания)(?=\s|:|$)|(?:ресторан|бар|кафе|бан[яи]|гостиниц[аы]|прокат)(?=\s|:|$))/i
+
+function pushSevernyPeriod(periods, line) {
+  const pair =
+    line.match(/^(.+?):\s*(.+)$/) ||
+    line.match(/^(.+?)\s+((?:с\s+)?\d{1,2}:\d{2}\s*[–\-—]\s*\d{1,2}:\d{2})$/i)
+  if (!pair) return
+  const parsed = parseCardDaysLabel(pair[1].replace(/\s+и\s+/gi, ', '))
+  if (!parsed.indices && !/^ежедневно$/i.test(parsed.label)) return
+  const span = pair[2].match(/(\d{1,2}:\d{2})\s*[–\-—]\s*(\d{1,2}:\d{2})/)
+  if (!span) return
+  const period = { days: parsed.label, open: span[1], close: span[2] }
+  if (
+    periods.some(
+      (p) => p.days === period.days && p.open === period.open && p.close === period.close,
+    )
+  ) {
+    return
+  }
+  periods.push(period)
+}
+
+/**
+ * Slope hours explicitly labeled on the official homepage.
+ * Restaurant/bar hours are separate blocks and never count as slope hours.
+ * @param {string} html
+ * @returns {{ summary: string, periods: { days: string, open: string, close: string }[] }}
+ */
+export function parseSevernyHours(html) {
+  const marked = String(html || '').replace(
+    /<br\s*\/?>|<\/(?:div|p|li|h\d|tr|section)>/gi,
+    '\n',
+  )
+  const $ = loadHtml(marked)
+  const body = $('body').clone()
+  body.find('script, style, noscript').remove()
+  const lines = body.text().split(/\r?\n/).map(cleanText).filter(Boolean)
+
+  const periods = []
+  let inSlope = false
+  for (const line of lines) {
+    const heading = line.match(SLOPE_BLOCK_RE)
+    if (heading) {
+      inSlope = true
+      const rest = cleanText(line.slice(heading[0].length))
+      if (rest) pushSevernyPeriod(periods, rest)
+      continue
+    }
+    if (!inSlope) continue
+    if (OTHER_BLOCK_RE.test(line)) {
+      inSlope = false
+      continue
+    }
+    pushSevernyPeriod(periods, line)
+  }
+
+  if (!periods.length) return { summary: SEVERNY_UNKNOWN_HOURS, periods: [] }
+  return {
+    summary: formatCardHoursFromPeriods(periods) || SEVERNY_UNKNOWN_HOURS,
+    periods,
+  }
+}
+
 /**
  * Contacts (phone/email) go on the resort record — never into the prices note.
  * Address stays in resort.area (Location section); do not duplicate it here.
  * Ski-pass / rental tariffs come from official Tilda popup price posters via OCR.
+ * @param {{ html?: string }} [options]
  * @returns {Promise<object>}
  */
-export async function scrapeSevernySklon() {
+export async function scrapeSevernySklon(options = {}) {
   const resortId = 'severny-sklon'
   try {
-    const html = await fetchUrl(SITE_URL)
+    const html = options.html ?? (await fetchUrl(SITE_URL))
     const $ = loadHtml(html)
     const text = cleanText($('body').text())
 
@@ -428,26 +498,8 @@ export async function scrapeSevernySklon() {
     const emailMatch = text.match(/sevsklon_toxovo@mail\.ru/i)
     const email = emailMatch ? emailMatch[0] : null
 
-    // Restaurant hours (only published schedule on the marketing site) — not slope hours.
-    const periods = []
-    let summary = 'Часы горнолыжного склона на сайте не опубликованы'
-    const restIdx = text.search(/Режим работы ресторана/i)
-    const restChunk = restIdx >= 0 ? text.slice(restIdx, restIdx + 320) : ''
-    const bar = restChunk.match(
-      /Понедельник\s*[—–-]\s*Четверг:\s*Режим бара с\s*([\d:]+)\s*[–\-—]\s*([\d:]+)/i,
-    )
-    const fri = restChunk.match(/Пятница:\s*Ресторан с\s*([\d:]+)\s*[–\-—]\s*([\d:]+)/i)
-    const weekend = restChunk.match(
-      /Суббота и Воскресенье:\s*Полный:\s*с\s*([\d:]+)\s*[–\-—]\s*([\d:]+)/i,
-    )
-    if (bar) periods.push({ days: 'пн–чт (бар)', open: bar[1], close: bar[2] })
-    if (fri) periods.push({ days: 'пт', open: fri[1], close: fri[2] })
-    if (weekend) periods.push({ days: 'сб–вс', open: weekend[1], close: weekend[2] })
-    if (periods.length) {
-      summary = formatCardHoursFromPeriods(periods) || summary
-    } else if (restChunk) {
-      summary = `Склон: часы не найдены. ${cleanText(restChunk).slice(0, 180)}`
-    }
+    // Only real slope schedule counts; restaurant/bar hours on the site are ignored.
+    const { summary, periods } = parseSevernyHours(html)
 
     const urls = extractSevernyPriceImageUrls(html, SITE_URL)
     const skipassGroups = await ocrGroupsFromUrl(urls.skipass, parseSevernySkipassGroups)
