@@ -758,6 +758,7 @@ export function applyNewsHoursToSnapshot(prev, newsPack, resortId) {
     slopesOpen,
     brushesOpen,
     cardPeriods,
+    scheduleContext: prev?.scheduleContext,
     newsSummary: newsPack.summary,
     newsPeriods: newsPack.periods,
     newsSourceUrl: newsPack.sourceUrl || null,

@@ -193,6 +193,9 @@ export function hoursSnapshot(partial) {
   if (partial.brushesOpen === true || partial.brushesOpen === false) {
     snap.brushesOpen = partial.brushesOpen
   }
+  const scheduleContext =
+    typeof partial.scheduleContext === 'string' ? partial.scheduleContext.trim() : ''
+  if (scheduleContext) snap.scheduleContext = scheduleContext
   // Additive news overlay (never replaces periods/summary).
   if (Array.isArray(partial.newsPeriods) && partial.newsPeriods.length) {
     snap.newsPeriods = partial.newsPeriods

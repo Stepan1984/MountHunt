@@ -17,6 +17,7 @@ import { DELAY_MS, sleep } from './scrape/lib/http.mjs'
 import { mergeImportantFromDailyScrape } from './scrape/lib/important.mjs'
 import { enrichHoursFromImportant } from './scrape/lib/news-hours.mjs'
 import { mergeSnapshot, nowIso } from './scrape/lib/parse.mjs'
+import { withScheduleContext } from './scrape/lib/schedule-context.mjs'
 import { scrapeTuutari } from './scrape/resorts/tuutari-park.mjs'
 import { scrapeZolotayaDolina } from './scrape/resorts/zolotaya-dolina.mjs'
 import { scrapeLazurnyeOzera } from './scrape/resorts/lazurnye-ozera.mjs'
@@ -445,7 +446,10 @@ async function main() {
     ? reconcilePuhtolova(merged, hoursFromScrape)
     : { important: merged, hours: hoursFromScrape }
   // News clocks are additive (newsPeriods) — never replace site-scrape periods.
-  const hours = enrichHoursFromImportant(primary, important)
+  const hours = withScheduleContext(
+    enrichHoursFromImportant(primary, important),
+    prevHours,
+  )
 
   const success = results.filter(
     (r) => (r.prices && r.prices !== 'failed') || (r.hours && r.hours !== 'failed'),

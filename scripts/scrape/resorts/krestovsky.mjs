@@ -70,16 +70,31 @@ export function parseKrestovskySeasonFromHtml(html) {
 }
 
 /**
+ * Пометка к графику: сезон и источник с jib.style (например, «… 2026 по jib.style»).
+ * Не подставляет прошлый сезон, если на странице уже другой период.
+ * @param {string} html
+ */
+export function krestovskyScheduleContextFromHtml(html) {
+  const season = parseKrestovskySeasonFromHtml(html)
+  if (!season) return null
+  const text = cleanText(loadHtml(html)('body').text())
+  const endIcon = season.endLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const year = text.match(new RegExp(`${endIcon}\\s+(\\d{4})`, 'i'))?.[1]
+  return `График сезона ${season.summary}${year ? ` ${year}` : ''} по jib.style`
+}
+
+/**
  * Hours for the spot: always prefer the published riding streams from jib.style.
  * Off-season keeps those periods and adds season window + «сейчас закрыто» in summary
  * (until_season badge is separate via important/card-tags).
  * @param {string} siteHtml
  * @param {string} tgHtml
- * @returns {{ summary: string, periods: object[], status: string, slopesOpen: boolean } | null}
+ * @returns {{ summary: string, periods: object[], status: string, slopesOpen: boolean, scheduleContext?: string } | null}
  */
 export function resolveKrestovskyHours(siteHtml, tgHtml) {
   const slope = detectKrestovskySlopeStatus(siteHtml, tgHtml)
   const season = parseKrestovskySeasonFromHtml(siteHtml)
+  const scheduleContext = krestovskyScheduleContextFromHtml(siteHtml)
 
   const siteText = cleanText(loadHtml(siteHtml || '<body></body>')('body').text())
   const posts = parseTelegramChannelHtml(tgHtml || '')
@@ -98,6 +113,7 @@ export function resolveKrestovskyHours(siteHtml, tgHtml) {
         periods: hoursPack.periods.map((p) => ({ ...p })),
         status: 'ok',
         slopesOpen: false,
+        ...(scheduleContext ? { scheduleContext } : {}),
       }
     }
     return {
@@ -105,6 +121,7 @@ export function resolveKrestovskyHours(siteHtml, tgHtml) {
       periods: [],
       status: 'ok',
       slopesOpen: false,
+      ...(scheduleContext ? { scheduleContext } : {}),
     }
   }
 
@@ -115,11 +132,16 @@ export function resolveKrestovskyHours(siteHtml, tgHtml) {
         periods: [],
         status: 'partial',
         slopesOpen: slope.slopesOpen,
+        ...(scheduleContext ? { scheduleContext } : {}),
       }
     }
     return null
   }
-  return { ...hoursPack, slopesOpen: slope.slopesOpen }
+  return {
+    ...hoursPack,
+    slopesOpen: slope.slopesOpen,
+    ...(scheduleContext ? { scheduleContext } : {}),
+  }
 }
 /**
  * Three daily riding windows from site schedule; ignore «решейп» / technical breaks.
@@ -311,6 +333,7 @@ export async function scrapeKrestovsky() {
         periods: hoursPack?.periods || [],
         status: hoursPack ? hoursPack.status || 'ok' : siteFetched || tgFetched ? 'partial' : 'failed',
         slopesOpen: hoursPack?.slopesOpen ?? slopeStatus.slopesOpen,
+        scheduleContext: hoursPack?.scheduleContext,
         scrapedAt,
       }),
       important,
