@@ -1059,15 +1059,64 @@ export function isOpeningDayNoteRedundant(hours: HoursSnapshot | undefined): boo
   return Boolean(rows?.some((row) => row.open && row.close))
 }
 
+function normalizeNewsHoursDay(days: string | null | undefined): string {
+  return String(days || '')
+    .trim()
+    .replace(/\s*[–—−-]\s*/g, '–')
+    .replace(/\s+/g, ' ')
+}
+
+function holidayNewsRowKey(row: { days: string; open: string; close: string }): string {
+  return `${normalizeNewsHoursDay(row.days)}\t${normalizeCardTime(row.open)}\t${normalizeCardTime(row.close)}`
+}
+
+/** Drop only news rows identical by date label and hours to live holiday rows. */
+function filterHolidayDuplicateNewsHours(
+  live: HoursSnapshot | undefined,
+  nowMs: number,
+): HoursSnapshot | undefined {
+  if (!live) return undefined
+  const holidays = liveHolidayPeriods(live, nowMs)
+  if (!holidays.length) return live
+  const holidayKeys = new Set(holidays.map(holidayNewsRowKey))
+  if (live.newsPeriods?.length) {
+    const remaining = live.newsPeriods.filter(
+      (p) => !holidayKeys.has(holidayNewsRowKey(p)),
+    )
+    if (remaining.length === live.newsPeriods.length) return live
+    if (!remaining.length) return undefined
+    return {
+      ...live,
+      newsPeriods: remaining,
+      newsSummary: remaining.map((p) => `${p.days}: ${p.open}–${p.close}`).join('\n'),
+    }
+  }
+  const raw = (live.newsSummary || '').trim()
+  if (!raw) return live
+  const lines = raw.split(/\r?\n+/)
+  const kept = lines.filter((line) => {
+    const m = line
+      .trim()
+      .match(/^(.+?):\s*(\d{1,2}:\d{2})\s*[–\-−—]\s*(\d{1,2}:\d{2})\s*$/)
+    if (!m) return true
+    return !holidayKeys.has(holidayNewsRowKey({ days: m[1], open: m[2], close: m[3] }))
+  })
+  if (kept.length === lines.length) return live
+  if (!kept.length) return undefined
+  return { ...live, newsSummary: kept.join('\n') }
+}
+
 /** Highlighted news-hours line when it adds information beyond the main schedule. */
 export function cardNewsHoursOverlayText(
   hours: HoursSnapshot | undefined,
   nowMs: number = Date.now(),
 ): string | null {
   const live = filterLiveNewsHours(hours, nowMs)
-  const text = cardNewsHoursText(live, nowMs)
+  const nonDuplicate = filterHolidayDuplicateNewsHours(live, nowMs)
+  if (!nonDuplicate) return null
+  const text = cardNewsHoursText(nonDuplicate, nowMs)
   if (!text) return null
-  if (isNewsHoursRedundantWithPrimary(live)) return null
+  if (isNewsHoursRedundantWithPrimary(nonDuplicate)) return null
   return text
 }
 

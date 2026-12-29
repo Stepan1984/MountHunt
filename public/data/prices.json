@@ -2558,8 +2558,8 @@
   },
   {
     "resortId": "tuutari-park",
-    "scrapedAt": "2026-12-29T07:18:59Z",
-    "sourceUrl": "https://www.2-park.ru/prices/lift/",
+    "scrapedAt": "2026-12-29T12:53:10Z",
+    "sourceUrl": "https://tyytari.ru/prices/lift/",
     "currency": "RUB",
     "items": [
       {
@@ -3112,9 +3112,8 @@
         "note": "Действует только в день покупки. Билет действителен на все подъёмники."
       }
     ],
-    "status": "failed",
-    "lastAttemptAt": "2026-12-29T12:45:34Z",
-    "note": "fetch failed"
+    "status": "ok",
+    "lastAttemptAt": "2026-12-29T12:53:10Z"
   },
   {
     "resortId": "krasnoe-ozero",
