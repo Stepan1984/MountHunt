@@ -201,8 +201,8 @@ export function extractDatedDayPeriodsFromNewsText(text) {
     'gi',
   )
   const rangeScheduleRe = new RegExp(
-    `(\\d{1,2})(?:\\s*[-–—]\\s*(\\d{1,2}))?(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
-      `\\s+работа(?:ем|ют|ет)\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
+    `(\\d{1,2})(?:\\s*(?:[-–—]|и)\\s*(\\d{1,2}))?(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
+      `(?:\\s+мы)?\\s+работа(?:ем|ют|ет)\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
     'gi',
   )
   const dayOffRe = new RegExp(
@@ -417,6 +417,19 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
 
   if (hasDailyHoursCue(t)) return 'ежедневно'
   if (/по\s+сеансам|сеанс/i.test(t)) return 'по сеансам'
+
+  // Concrete dates joined by «и»: «26 и 27 декабря» → 26.12–27.12
+  const monthDayAndRange = t.match(
+    new RegExp(`(\\d{1,2})\\s*(?:,|и)\\s*(\\d{1,2})\\s+${RU_MONTH_RE}`, 'i'),
+  )
+  if (monthDayAndRange) {
+    const month = RU_MONTHS[monthDayAndRange[3].toLowerCase()]
+    const from = ddmm(monthDayAndRange[1], month)
+    const to = ddmm(monthDayAndRange[2], month)
+    if (from && to && Number(monthDayAndRange[2]) > Number(monthDayAndRange[1])) {
+      return `${from}–${to}`
+    }
+  }
 
   const weekdays = t.match(
     /(?<![а-яё])(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн(?:ые|ых|ым))(?:\s*[–\-−—,]\s*(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн(?:ые|ых|ым)))?(?![а-яё])/i,
