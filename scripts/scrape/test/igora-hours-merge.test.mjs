@@ -61,6 +61,24 @@ describe('mergeIgoraSlopeHoursForCard', () => {
       { days: 'ср', open: '10:00', close: '18:00' },
     ])
   })
+
+  it('touching fallback does not depend on facility order (вт: 11–13, 13–19:45, 12–17)', () => {
+    const morning = {
+      name: 'Утренний подъёмник',
+      periods: [{ days: 'вт', open: '11:00', close: '13:00' }],
+    }
+    const afternoon = {
+      name: 'Дневной подъёмник',
+      periods: [{ days: 'вт', open: '13:00', close: '19:45' }],
+    }
+    const midday = {
+      name: 'Полуденный подъёмник',
+      periods: [{ days: 'вт', open: '12:00', close: '17:00' }],
+    }
+    const expected = [{ days: 'вт', open: '11:00', close: '19:45' }]
+    assert.deepEqual(mergeIgoraSlopeHoursForCard([morning, afternoon, midday]), expected)
+    assert.deepEqual(mergeIgoraSlopeHoursForCard([midday, morning, afternoon]), expected)
+  })
 })
 
 describe('parseIgoraHours slope merge', () => {

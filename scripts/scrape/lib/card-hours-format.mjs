@@ -378,15 +378,6 @@ export function mergeIgoraSlopeHoursForCard(slopes) {
         daySpans[i] = null
         continue
       }
-      // Touching windows (до 13:00 + с 13:00) intersect to a point: span this
-      // day's union instead of the zero-length intersection.
-      if (newOpen === newClose) {
-        daySlots[i] = {
-          open: minutesToCardTime(span.openMins),
-          close: minutesToCardTime(span.closeMins),
-        }
-        continue
-      }
       daySlots[i] = { open: minutesToCardTime(newOpen), close: minutesToCardTime(newClose) }
     }
   }
@@ -395,7 +386,18 @@ export function mergeIgoraSlopeHoursForCard(slopes) {
   const raw = []
   for (let i = 0; i < 7; i++) {
     const slot = daySlots[i]
-    if (slot) raw.push({ days: WEEKDAY_NAMES[i], open: slot.open, close: slot.close })
+    if (!slot) continue
+    const span = daySpans[i]
+    const openMins = cardTimeToMinutes(slot.open)
+    const closeMins = cardTimeToMinutes(slot.close)
+    // Touching windows intersect to a point; emit the finished day span
+    // (all facilities seen) instead of the order-dependent in-loop union.
+    const collapsed = span && openMins != null && openMins === closeMins
+    raw.push({
+      days: WEEKDAY_NAMES[i],
+      open: collapsed ? minutesToCardTime(span.openMins) : slot.open,
+      close: collapsed ? minutesToCardTime(span.closeMins) : slot.close,
+    })
   }
   if (!raw.length) return null
   return groupHoursPeriods(raw)
