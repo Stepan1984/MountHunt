@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "build",
+  "model": "openai/gpt-6.3-astra",
+  "agents": {
+    "build": {
+      "model": "openai/gpt-6.3-astra#medium"
+    },
+    "general": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "explore": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    }
+  }
+}
