@@ -201,7 +201,12 @@ export function extractDatedDayPeriodsFromNewsText(text) {
     'gi',
   )
   const rangeScheduleRe = new RegExp(
-    `(\\d{1,2})(?:\\s*(?:[-–—]|и)\\s*(\\d{1,2}))?(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
+    `(\\d{1,2})(?:\\s*[-–—]\\s*(\\d{1,2}))?(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
+      `\\s+работа(?:ем|ют|ет)\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
+    'gi',
+  )
+  const listScheduleRe = new RegExp(
+    `(?<!\\d)(\\d{1,2})\\s+и\\s+(\\d{1,2})(?!\\d)\\s+${RU_MONTH_RE}` +
       `(?:\\s+мы)?\\s+работа(?:ем|ют|ет)\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
     'gi',
   )
@@ -239,6 +244,22 @@ export function extractDatedDayPeriodsFromNewsText(text) {
     const clock = normClock(m[4], m[5], m[6], m[7])
     if (!clock) continue
     found.push({ index: m.index ?? 0, period: { days, open: clock.open, close: clock.close } })
+  }
+  for (const m of t.matchAll(listScheduleRe)) {
+    if (skip(m)) continue
+    const month = RU_MONTHS[m[3].toLowerCase()]
+    const first = ddmm(m[1], month)
+    const second = ddmm(m[2], month)
+    if (!first || !second) continue
+    const clock = normClock(m[4], m[5], m[6], m[7])
+    if (!clock) continue
+    const index = m.index ?? 0
+    if (Number(m[2]) === Number(m[1]) + 1) {
+      found.push({ index, period: { days: `${first}–${second}`, ...clock } })
+    } else {
+      found.push({ index, period: { days: first, ...clock } })
+      found.push({ index, period: { days: second, ...clock } })
+    }
   }
   for (const m of t.matchAll(dayOffRe)) {
     if (skip(m)) continue
@@ -418,16 +439,18 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
   if (hasDailyHoursCue(t)) return 'ежедневно'
   if (/по\s+сеансам|сеанс/i.test(t)) return 'по сеансам'
 
-  // Concrete dates joined by «и»: «26 и 27 декабря» → 26.12–27.12
-  const monthDayAndRange = t.match(
-    new RegExp(`(\\d{1,2})\\s*(?:,|и)\\s*(\\d{1,2})\\s+${RU_MONTH_RE}`, 'i'),
+  // Concrete dates joined by «и»: adjacent → 26.12–27.12, else 26.12, 29.12.
+  const monthDayAnd = t.match(
+    new RegExp(`(?<!\\d)(\\d{1,2})\\s+и\\s+(\\d{1,2})(?!\\d)\\s+${RU_MONTH_RE}`, 'i'),
   )
-  if (monthDayAndRange) {
-    const month = RU_MONTHS[monthDayAndRange[3].toLowerCase()]
-    const from = ddmm(monthDayAndRange[1], month)
-    const to = ddmm(monthDayAndRange[2], month)
-    if (from && to && Number(monthDayAndRange[2]) > Number(monthDayAndRange[1])) {
-      return `${from}–${to}`
+  if (monthDayAnd) {
+    const month = RU_MONTHS[monthDayAnd[3].toLowerCase()]
+    const from = ddmm(monthDayAnd[1], month)
+    const to = ddmm(monthDayAnd[2], month)
+    if (from && to) {
+      return Number(monthDayAnd[2]) === Number(monthDayAnd[1]) + 1
+        ? `${from}–${to}`
+        : `${from}, ${to}`
     }
   }
 

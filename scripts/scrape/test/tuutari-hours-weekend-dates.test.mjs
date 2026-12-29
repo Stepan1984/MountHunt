@@ -108,3 +108,59 @@ describe('real post tuutari-tg-900: weekend dates 26 and 27 December are one-off
     assert.deepEqual(h.periods, regularPeriods)
   })
 })
+
+describe('tuutari weekend dates: «и» joins only adjacent dates into a range', () => {
+  const listText = '26 и 29 декабря мы работаем с 10:00 до 19:00'
+  const listItem = {
+    ...item,
+    id: 'tuutari-tg-900-list',
+    body: 'В эти выходные 26 и 29 декабря мы работаем с 10:00 до 19:00⏰ Для вас открыт учебный склон',
+  }
+
+  it('keeps non-consecutive dates as two days instead of inventing 27 and 28', () => {
+    assert.equal(extractNewsHoursDaysLabel(listText, item.publishedAt), '26.12, 29.12')
+    assert.deepEqual(extractDatedDayPeriodsFromNewsText(listText), [
+      { days: '26.12', open: '10:00', close: '19:00' },
+      { days: '29.12', open: '10:00', close: '19:00' },
+    ])
+  })
+
+  it('filters each listed day independently by Moscow date', () => {
+    const onFirstDay = parseHoursFromImportantItem(listItem, { nowMs: DEC_26_MSK })
+    assert.ok(onFirstDay)
+    assert.deepEqual(onFirstDay.periods, [
+      { days: '26.12', open: '10:00', close: '19:00' },
+      { days: '29.12', open: '10:00', close: '19:00' },
+    ])
+
+    const betweenDays = parseHoursFromImportantItem(listItem, {
+      nowMs: Date.parse('2026-12-27T12:00:00+03:00'),
+    })
+    assert.ok(betweenDays)
+    assert.deepEqual(betweenDays.periods, [
+      { days: '29.12', open: '10:00', close: '19:00' },
+    ])
+
+    const afterLast = parseHoursFromImportantItem(listItem, {
+      nowMs: Date.parse('2026-12-30T00:00:00+03:00'),
+    })
+    assert.equal(afterLast, null)
+  })
+
+  it('keeps hyphen ranges as one continuous range', () => {
+    const dashText = '28-30 декабря работаем с 11:00 до 20:30'
+    assert.equal(extractNewsHoursDaysLabel(dashText, item.publishedAt), '28.12–30.12')
+    assert.deepEqual(extractDatedDayPeriodsFromNewsText(dashText), [
+      { days: '28.12–30.12', open: '11:00', close: '20:30' },
+    ])
+  })
+
+  it('does not join digits from separate sentences or clauses', () => {
+    const text = '26 декабря: 10:00–19:00. 29 декабря — выходной'
+    assert.equal(extractNewsHoursDaysLabel(text, item.publishedAt), '26.12')
+    assert.deepEqual(extractDatedDayPeriodsFromNewsText(text), [
+      { days: '26.12', open: '10:00', close: '19:00' },
+      { days: '29.12', open: '', close: '' },
+    ])
+  })
+})
