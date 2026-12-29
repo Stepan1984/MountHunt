@@ -114,7 +114,7 @@ const FACILITY_ALIASES = Object.freeze({
       'chair-10': [/парнокресельн/, /кресельн[а-я]*.{0,20}№\s*10\b/, /канатн[а-я]*\s+дорог[а-я]*\s*№?\s*10\b/],
     }),
     slopes: Object.freeze({
-      'trail-1': [/трасс[а-я]*\s*№\s*1\b/, /кулуар.{0,20}начинающ|для\s+начинающ[а-я]*.{0,20}кулуар/],
+      'trail-1': [/трасс[а-я]*\s*№\s*1\b/, /кулуар\s*\(?№\s*1\b/, /кулуар.{0,20}начинающ|для\s+начинающ[а-я]*.{0,20}кулуар/],
       'trail-2': [/трасс[а-я]*\s*№\s*2\b/, /ски-?кросс|сноуборд-?кросс/],
       'trail-3': [/трасс[а-я]*\s*№\s*3\b/, /слоуп-?стайл\s+для\s+начинающ/],
       'trail-4': [/трасс[а-я]*\s*№\s*4\b/, /основн[а-я]*\s+склон/],
@@ -613,6 +613,19 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
     if (item.id === 'zoldol-slopes-partial' && Object.values(snap.lifts ?? {}).includes('open')) {
       liftState = {}
       replaceLifts = true
+    }
+    // Krasnoe TG daily is a complete same-day inventory (Трассы: / Подъёмники:):
+    // a newer daily list supersedes entities from earlier days / previousFacilities.
+    if (resortId === 'krasnoe-ozero') {
+      const raw = `${item.title || ''} ${item.body || ''}`.toLowerCase().replace(/ё/g, 'е')
+      if (/трассы\s*:/.test(raw) && Object.values(snap.slopes ?? {}).includes('open')) {
+        slopeState = {}
+        replaceSlopes = true
+      }
+      if (/подъемники\s*:/.test(raw) && Object.values(snap.lifts ?? {}).includes('open')) {
+        liftState = {}
+        replaceLifts = true
+      }
     }
     const ts = Date.parse(item.publishedAt || item.updatedAt || '') || 0
     for (const [id, st] of Object.entries(snap.lifts || {})) {

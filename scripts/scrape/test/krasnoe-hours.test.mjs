@@ -188,4 +188,36 @@ describe('Krasnoe weekly schedule from grafik CSV', () => {
     assert.ok(rows?.some((c) => /Ленточный подъемник №6/i.test(c.name)))
     assert.ok(rows?.some((c) => /Кресельный подъемник №1/i.test(c.name)))
   })
+
+  it('touching lift windows on Tue (№2 до 13:00, №1 с 13:00) → no zero-length card period', () => {
+    // Fresh staff CSV week 28.12.2026–03.01.2027: intersection of all facilities
+    // on Tue collapses to 13:00–13:00; card span falls back to the day union.
+    const csv = [
+      'отображение,Категория,ID,Наименование,Комментарий,28.12.2026,29.12.2026,30.12.2026,31.12.2026,01.01.2027,02.01.2027,03.01.2027',
+      'да,Активности и развлечения,2,Ленточный подъемник №6,,11:00–19:45,11:00–19:45,11:00–19:45,10:00–19:45,13:00–21:45,10:00–21:45,10:00–21:45',
+      'да,Активности и развлечения,55,Кресельный подъемник №1,,11:00–19:45,13:00–19:45,11:00–19:45,10:00–19:45,13:00–21:45,10:00–21:45,10:00–21:45',
+      'да,Активности и развлечения,58,Бугельный подъемник №2,,Закрыто,11:00–13:00,Закрыто,Закрыто,Закрыто,Закрыто,Закрыто',
+      'да,Инфраструктура,35,Трасса №4 (Основной склон),,11:00–19:45,11:00–19:45,11:00–19:45,10:00–19:45,13:00–21:45,10:00–21:45,10:00–21:45',
+      'да,Инфраструктура,41,Трасса №10 (учебная),,11:00–19:45,11:00–19:45,11:00–19:45,10:00–19:45,13:00–21:45,10:00–21:45,10:00–21:45',
+    ].join('\n')
+    const { hours } = parseHoursFromCsv(csv, { now: new Date('2026-12-29T12:00:00+03:00') })
+    assert.equal(hours.slopesOpen, true)
+    assert.ok(
+      hours.cardPeriods?.every((p) => p.open !== p.close),
+      `zero-length card period: ${JSON.stringify(hours.cardPeriods)}`,
+    )
+    assert.doesNotMatch(hours.summary, /13:00–13:00/)
+    assert.ok(hours.cardPeriods.some((p) => p.open === '11:00' && p.close === '19:45'))
+    // Detail table keeps the per-facility Tue windows untouched.
+    assert.ok(
+      hours.periods.some(
+        (p) => /Бугельный подъемник №2 · вт/.test(p.days) && p.open === '11:00' && p.close === '13:00',
+      ),
+    )
+    assert.ok(
+      hours.periods.some(
+        (p) => /Кресельный подъемник №1 · вт/.test(p.days) && p.open === '13:00' && p.close === '19:45',
+      ),
+    )
+  })
 })

@@ -18,6 +18,8 @@ import {
   formatCardHoursFromPeriods,
   groupHoursPeriods,
   mergeIgoraSlopeHoursForCard,
+  normalizeCardTime,
+  parseCardDaysLabel,
   WEEKDAY_NAMES,
 } from '../lib/card-hours-format.mjs'
 
@@ -196,6 +198,68 @@ function krasnoeFacilityWeekPeriods(name, row, weekCols) {
   return groupHoursPeriods(raw) || []
 }
 
+/** @param {string} t @returns {number | null} */
+function krasnoeTimeMins(t) {
+  const m = String(t || '').match(/^(\d{1,2}):(\d{2})$/)
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null
+}
+
+/**
+ * Touching facility windows (№2 до 13:00, №1 с 13:00) intersect to a
+ * zero-length point; fall back to that weekday's facility union instead of
+ * showing «13:00–13:00» on the card.
+ * @param {{ name: string, periods: { days: string, open: string, close: string }[] }[]} facilities
+ * @param {{ days: string, open: string, close: string }[] | null} cardPeriods
+ */
+function repairKrasnoeZeroLengthCardPeriods(facilities, cardPeriods) {
+  if (!cardPeriods?.length) return cardPeriods
+  /** @type {({ open: number, close: number } | null)[]} */
+  const union = Array.from({ length: 7 }, () => null)
+  for (const f of facilities) {
+    for (const p of f.periods || []) {
+      const parsed = parseCardDaysLabel(p.days || '')
+      if (!parsed.indices) continue
+      const open = krasnoeTimeMins(normalizeCardTime(p.open))
+      const close = krasnoeTimeMins(normalizeCardTime(p.close))
+      if (open == null || close == null || open >= close) continue
+      for (const i of parsed.indices) {
+        const cur = union[i]
+        union[i] = cur
+          ? { open: Math.min(cur.open, open), close: Math.max(cur.close, close) }
+          : { open, close }
+      }
+    }
+  }
+
+  let changed = false
+  /** @type {{ days: string, open: string, close: string }[]} */
+  const mapped = []
+  const fmt = (mins) => `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`
+  for (const row of cardPeriods) {
+    const open = krasnoeTimeMins(row.open)
+    const close = krasnoeTimeMins(row.close)
+    if (open == null || close == null || open < close) {
+      mapped.push(row)
+      continue
+    }
+    changed = true
+    const parsed = parseCardDaysLabel(row.days || '')
+    if (!parsed.indices) continue
+    let minOpen = Infinity
+    let maxClose = -Infinity
+    for (const i of parsed.indices) {
+      const u = union[i]
+      if (!u) continue
+      minOpen = Math.min(minOpen, u.open)
+      maxClose = Math.max(maxClose, u.close)
+    }
+    if (minOpen === Infinity || minOpen >= maxClose) continue
+    mapped.push({ days: row.days, open: fmt(minOpen), close: fmt(maxClose) })
+  }
+  if (!changed) return cardPeriods
+  return groupHoursPeriods(mapped) || (mapped.length ? mapped : null)
+}
+
 /**
  * @param {string} csv
  * @param {{ now?: Date }} [opts]
@@ -278,7 +342,10 @@ export function parseHoursFromCsv(csv, opts = {}) {
     }
   }
 
-  const cardPeriods = mergeIgoraSlopeHoursForCard(facilities)
+  const cardPeriods = repairKrasnoeZeroLengthCardPeriods(
+    facilities,
+    mergeIgoraSlopeHoursForCard(facilities),
+  )
 
   let summary = cardPeriods?.length
     ? formatCardHoursFromPeriods(cardPeriods) ||
