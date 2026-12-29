@@ -1,0 +1,41 @@
+{
+  "resort": {
+    "id": "puhtolova-gora",
+    "name": "Пухтолова Гора",
+    "area": "Ленинградская область",
+    "city_or_district": "Ленинградская область",
+    "lat": null,
+    "lon": null,
+    "coords_precision": "x",
+    "website": null,
+    "webcam_url": null,
+    "status": "active",
+    "notes": "",
+    "sources": [],
+    "prices_format": "x"
+  },
+  "hours": {
+    "resortId": "puhtolova-gora",
+    "scrapedAt": "2026-12-29T12:46:01Z",
+    "lastAttemptAt": "2026-12-29T12:46:01Z",
+    "sourceUrl": "https://puhgora.ru/o-kurorte/chasy-raboty",
+    "summary": "пн–вт: выходной\nср–чт: 15:00–21:00\nпт: 15:00–22:00\nсб: 10:00–22:00\nвс: 10:00–21:00",
+    "periods": [
+      { "days": "Среда, Четверг", "open": "15:00", "close": "21:00" },
+      { "days": "Пятница", "open": "15:00", "close": "22:00" },
+      { "days": "Суббота", "open": "10:00", "close": "22:00" },
+      { "days": "Воскресенье", "open": "10:00", "close": "21:00" },
+      { "days": "Понедельник, вторник", "open": "", "close": "" }
+    ],
+    "holidayPeriods": [
+      { "days": "31.12", "open": "10:00", "close": "17:00", "endDate": "2026-12-31" }
+    ],
+    "newsPeriods": [
+      { "days": "31.12", "open": "10:00", "close": "17:00" }
+    ],
+    "newsSummary": "31.12: 10:00–17:00",
+    "newsSourceUrl": "https://vk.com/wall-313388_4839",
+    "status": "ok",
+    "slopesOpen": true
+  }
+}

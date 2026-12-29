@@ -1,6 +1,7 @@
 /**
  * Holiday rows and news overlay must not duplicate the same dated hours row.
- * Reads the current public snapshot read-only; renders real card/detail via offline Vite SSR.
+ * Minimal fixture from 053994d; independent of current public/data.
+ * Renders real card/detail via offline Vite SSR with frozen clock.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -14,21 +15,21 @@ import { createServer } from 'vite'
 import { cardNewsHoursOverlayText, holidayHoursText } from '../../../src/lib/hours.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
-const publicData = (name) =>
-  JSON.parse(readFileSync(join(root, 'public/data', `${name}.json`), 'utf8'))
-const allHours = publicData('hours')
-const allResorts = publicData('resorts')
-const puhtolova = allHours.find((h) => h.resortId === 'puhtolova-gora')
-const puhtolovaResort = allResorts.find((r) => r.id === 'puhtolova-gora')
+const fixture = JSON.parse(
+  readFileSync(
+    new URL('./fixtures/hours-puhtolova-holiday-news-duplicate.json', import.meta.url),
+    'utf8',
+  ),
+)
+const puhtolova = fixture.hours
+const puhtolovaResort = fixture.resort
 const NOW_MS = Date.parse('2026-12-30T10:00:00+03:00')
 
-assert.ok(puhtolova, 'puhtolova-gora snapshot required')
-assert.ok(puhtolovaResort, 'puhtolova-gora resort required')
 assert.ok(
   puhtolova.holidayPeriods?.some(
     (p) => p.days === '31.12' && p.open === '10:00' && p.close === '17:00',
   ),
-  'holiday row required in current snapshot',
+  'holiday row required in fixture',
 )
 
 let server
@@ -108,7 +109,7 @@ function renderDetail(hours) {
 }
 
 describe('holiday/news overlay duplicate filter', () => {
-  it('hides only the identical date+hours row from the current snapshot', () => {
+  it('hides only the identical date+hours row from the 053994d fixture', () => {
     assert.match(holidayHoursText(puhtolova, NOW_MS) ?? '', /31\.12: 10:00–17:00/)
     assert.equal(cardNewsHoursOverlayText(puhtolova, NOW_MS), null)
   })
@@ -166,8 +167,9 @@ describe('holiday/news overlay duplicate filter', () => {
 })
 
 describe('holiday/news duplicate filter in rendered card and detail', () => {
-  it('card and detail show the holiday 31.12 row once for the current snapshot', (t) => {
+  it('card and detail show the holiday 31.12 row once for the 053994d fixture', (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: NOW_MS })
+    assert.equal(Date.now(), NOW_MS)
     for (const [kind, html] of [
       ['card', renderCard(puhtolova)],
       ['detail', renderDetail(puhtolova)],
@@ -183,6 +185,7 @@ describe('holiday/news duplicate filter in rendered card and detail', () => {
 
   it('card and detail keep differing hours and other news rows', (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: NOW_MS })
+    assert.equal(Date.now(), NOW_MS)
     const mixed = {
       ...puhtolova,
       newsPeriods: [
