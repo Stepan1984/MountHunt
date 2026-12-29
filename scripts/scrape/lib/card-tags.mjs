@@ -29,6 +29,7 @@ import { getResortFacilities } from './facility-catalog.mjs'
 import {
   facilityStatusDetail,
   hasFacilityCatalog,
+  igoraListedSlopeIds,
   inferResortFacilityStatus,
   isPartialFacilityStatus,
   mergeFacilityStatusFromImportantItems,
@@ -211,24 +212,20 @@ function joinRuLabels(labels) {
 }
 
 function igoraOnlySlopesDetail(text) {
-  // «Открыты склоны №2, №4 и инструкторский» / «открываем склоны №4 и инструкторский».
-  const openList = text.match(
-    /(?:открываем|открыт[аы]?)\s+склон[а-я]*\s*((?:№\s*\d+\s*(?:[,и]\s*)*)+)(\s*и\s+инструкторск[а-я]*)?\.?/i,
-  )
-  if (openList) {
-    const nums = [...openList[1].matchAll(/№\s*(\d+)/gi)].map((m) => `склон №${m[1]}`)
-    if (nums.length) {
-      const parts =
-        openList[2] || /инструкторск/i.test(text) ? [...nums, 'инструкторский'] : nums
-      return `работают только ${joinRuLabels(parts)}`
-    }
-  }
-  // Weekly TG: «инструкторский склон, склон № 2, склон № 4».
-  if (/инструкторск/i.test(text) && /склон\s*№\s*\d+/i.test(text)) {
-    const nums = [...text.matchAll(/склон\s*№\s*(\d+)/gi)].map((m) => `склон №${m[1]}`)
-    if (nums.length) {
-      return `работают только ${joinRuLabels([...nums, 'инструкторский'])}`
-    }
+  // Shared bare-list parsing («склоны № 2, 4, 5», «склоны №2, №4»,
+  // separate «склон № N» mentions; «и 4-кресельный» is a lift, not a slope).
+  const listed = igoraListedSlopeIds(text)
+  const numbered = listed
+    .filter((id) => id !== 'slope-1')
+    .map((id) => `склон №${id.slice('slope-'.length)}`)
+  const hasInstructor = /инструкторск/i.test(text) || listed.includes('slope-1')
+  const hasOpenVerb = /(?:открываем|открыт[аы]?)/i.test(text)
+  // A closed list («…закрыты») without any open verb is not a live regime.
+  if (/закрыт|не\s*работа/.test(text) && !hasOpenVerb) return null
+  // «Открыты/открываем склоны №…» or weekly listing with the instructor slope.
+  if (numbered.length && (hasOpenVerb || hasInstructor)) {
+    const parts = hasInstructor ? [...numbered, 'инструкторский'] : numbered
+    return `работают только ${joinRuLabels(parts)}`
   }
   return null
 }

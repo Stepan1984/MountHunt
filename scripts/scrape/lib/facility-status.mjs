@@ -320,6 +320,38 @@ function statusFromCue(cue, text, entityRe) {
   return 'unknown'
 }
 
+/**
+ * Igora numbered-slope list segments: «склоны № 2, 4, 5» (bare comma
+ * continuations after the first №), «склоны №2, №4», separate
+ * «склон № 2 и склон № 4». A trailing «и 4-кресельный подъёмник» is a lift,
+ * not slope №4. Segments right after a closed cue are skipped.
+ * @param {string} text
+ * @returns {string[]} catalog slope ids, in listed order
+ */
+export function igoraListedSlopeIds(text) {
+  const t = String(text || '')
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!t) return []
+  const valid = new Set(getResortFacilities('igora').slopes.map((s) => s.id))
+  /** @type {string[]} */
+  const ids = []
+  const re = /склон[а-я]*\s+№\s*(\d+(?:\s*,\s*(?:№\s*)?\d+)*(?:\s+и\s+(?:№\s*)?\d+(?![-][а-я])?)?)/g
+  let m
+  while ((m = re.exec(t)) !== null) {
+    const prefix = t.slice(Math.max(0, m.index - 64), m.index)
+    const closedAt = Math.max(prefix.lastIndexOf('закрыт'), prefix.lastIndexOf('не работ'))
+    if (closedAt >= 0 && !/открыв|открыт/.test(prefix.slice(closedAt))) continue
+    for (const n of m[1].match(/\d+/g) || []) {
+      const id = `slope-${n}`
+      if (valid.has(id) && !ids.includes(id)) ids.push(id)
+    }
+  }
+  return ids
+}
+
 // «Сегодня открыты 1, 2, 3 и 5 склоны» in the trails service widget.
 export function okhtaOpenTrailIds(text) {
   const match = String(text || '').match(/(?:^|[.!?]\s*|частичная работа склонов\s+)сегодня\s+открыт[ыа]?\s+((?:№\s*)?\d+(?:\s*(?:,|и)\s*(?:№\s*)?\d+)*)\s+склон(?:ы|а)?(?:[.!]|$)/i)
@@ -396,7 +428,10 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
   // «открыты склоны №2, №4 и инструкторский» (comma list — №N after the first
   // has no local «склон» token for per-entity aliases).
   // Do not overwrite a local closed cue (e.g. инструкторский open + №4 закрыт).
-  if (resortId === 'igora' && /открываем|открыт[аы]?|инструкторск[а-я]*\s+склон/.test(t)) {
+  if (
+    resortId === 'igora' &&
+    /открываем|открыт[аы]?|инструкторск[а-я]*\s+склон|склоны\s+и\s+подъемники/.test(t)
+  ) {
     const openList = t.match(
       /(?:открываем|открыт[аы]?)\s+склон[а-я]*\s*((?:№\s*\d+\s*(?:[,и]\s*)*)+)/,
     )
@@ -405,6 +440,11 @@ export function inferResortFacilityStatus(resortId, text, opts = {}) {
         const id = `slope-${m[1]}`
         if (slopes[id] !== 'closed') slopes[id] = 'open'
       }
+    }
+    // Weekly listing bare continuations: «склоны № 2, 4, 5» (per-entity
+    // aliases need a local №/склон token before every number).
+    for (const id of igoraListedSlopeIds(t)) {
+      if (slopes[id] !== 'closed') slopes[id] = 'open'
     }
     if (mentionsEntity('slopes', 'slope-4', t, aliases.slopes) && slopes['slope-4'] !== 'closed') {
       slopes['slope-4'] = 'open'
@@ -598,9 +638,18 @@ export function mergeFacilityStatusFromImportantItems(resortId, items) {
     }
     // Igora publishes the full weekly slope inventory under this heading.
     // Replace previously reported facilities, then apply any newer updates.
+    // Schedule evidence is weekday shorthand («Пн–Пт») OR explicit dated
+    // ranges («28-30 декабря», «1-3 января») — a dated week is still the
+    // full inventory, so stale slopes/lifts must not survive it (unlike a
+    // single-slope news mention, which never reaches this branch).
+    const igoraWeeklySchedule =
+      /пн\s*[-–—]\s*пт/i.test(item.body || '') ||
+      /\d{1,2}(?:\s*[-–—]\s*\d{1,2})?\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/i.test(
+        item.body || '',
+      )
     if (resortId === 'igora' && /режим работы курорта/i.test(item.title) &&
         /склоны и подъ[её]мники/i.test(item.body) &&
-        /пн\s*[-–—]\s*пт/i.test(item.body) && Object.values(snap.slopes ?? {}).includes('open')) {
+        igoraWeeklySchedule && Object.values(snap.slopes ?? {}).includes('open')) {
       slopeState = {}
       replaceSlopes = true
       if (Object.values(snap.lifts ?? {}).includes('open')) {
