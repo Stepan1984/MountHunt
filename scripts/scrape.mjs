@@ -17,6 +17,7 @@ import { DELAY_MS, sleep } from './scrape/lib/http.mjs'
 import { mergeImportantFromDailyScrape } from './scrape/lib/important.mjs'
 import { enrichHoursFromImportant } from './scrape/lib/news-hours.mjs'
 import { mergeSnapshot, nowIso } from './scrape/lib/parse.mjs'
+import { withScheduleContext } from './scrape/lib/schedule-context.mjs'
 import { scrapeTuutari } from './scrape/resorts/tuutari-park.mjs'
 import { scrapeZolotayaDolina } from './scrape/resorts/zolotaya-dolina.mjs'
 import { scrapeLazurnyeOzera } from './scrape/resorts/lazurnye-ozera.mjs'
@@ -115,14 +116,14 @@ function applySeedFixes(resorts) {
   const patches = {
     'tuutari-park': {
       prices_format: 'html',
-      prices_url: 'https://www.2-park.ru/prices/lift/',
-      webcam_url: 'https://www.2-park.ru/about/webcam/',
+      prices_url: 'https://tyytari.ru/prices/lift/',
+      webcam_url: 'https://tyytari.ru/about/webcam/',
       sourcesAdd: [
-        'https://www.2-park.ru/prices/lift/',
-        'https://www.2-park.ru/about/news/',
-        'https://www.2-park.ru/about/webcam/',
+        'https://tyytari.ru/prices/lift/',
+        'https://tyytari.ru/about/news/',
+        'https://tyytari.ru/about/webcam/',
       ],
-      sourcesDrop: [/^http:\/\/www\.2-park\.ru\/prices\/lift\/$/],
+      sourcesDrop: [/^http:\/\/tyytari\.ru\/prices\/lift\/$/],
       community_links: ['https://t.me/tuutaripark', 'https://vk.com/tyytari_activity'],
     },
     'krasnoe-ozero': {
@@ -445,7 +446,9 @@ async function main() {
     ? reconcilePuhtolova(merged, hoursFromScrape)
     : { important: merged, hours: hoursFromScrape }
   // News clocks are additive (newsPeriods) — never replace site-scrape periods.
-  const hours = enrichHoursFromImportant(primary, important)
+  const hours = withScheduleContext(
+    enrichHoursFromImportant(primary, important),
+  )
 
   const success = results.filter(
     (r) => (r.prices && r.prices !== 'failed') || (r.hours && r.hours !== 'failed'),

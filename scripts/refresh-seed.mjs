@@ -8,6 +8,10 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  SCHEDULE_CONTEXT_BY_RESORT,
+  withScheduleContext,
+} from './scrape/lib/schedule-context.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = join(root, 'public', 'data')
@@ -64,6 +68,7 @@ const PROGRESSION_SPOT_HOURS = Object.freeze({
   scrapedAt: null,
   sourceUrl: 'https://taplink.cc/progression_spot',
   summary: 'пн–вт: выходной\nср–вс: 10:45–20:45',
+  scheduleContext: SCHEDULE_CONTEXT_BY_RESORT['progression-spot'],
   periods: Object.freeze([
     Object.freeze({ days: 'пн–вт', open: '', close: '' }),
     Object.freeze({ days: 'ср–вс', open: '10:45', close: '20:45' }),
@@ -92,6 +97,7 @@ const JIB_PALACE_HOURS = Object.freeze({
   scrapedAt: null,
   sourceUrl: 'https://t.me/jibpalas',
   summary: 'пн: техдень\nвт–вс: 11:00–19:00',
+  scheduleContext: SCHEDULE_CONTEXT_BY_RESORT['jib-palace'],
   periods: Object.freeze([
     Object.freeze({ days: 'пн', open: '', close: 'техдень' }),
     Object.freeze({ days: 'вт–вс', open: '11:00', close: '19:00' }),
@@ -187,7 +193,10 @@ function ensureHours() {
       status: 'pending',
     }
   })
-  writeFileSync(path, `${JSON.stringify(next, null, 2)}\n`)
+  writeFileSync(
+    path,
+    `${JSON.stringify(withScheduleContext(next), null, 2)}\n`,
+  )
 }
 
 function ensurePrices() {

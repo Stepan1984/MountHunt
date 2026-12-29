@@ -185,6 +185,9 @@ export function hoursSnapshot(partial) {
   if (Array.isArray(partial.cardPeriods) && partial.cardPeriods.length) {
     snap.cardPeriods = partial.cardPeriods
   }
+  if (Array.isArray(partial.holidayPeriods) && partial.holidayPeriods.length) {
+    snap.holidayPeriods = partial.holidayPeriods
+  }
   // Structured alpine open/closed for card badges. Omit when unknown (UI fail-soft ≠ open).
   if (partial.slopesOpen === true || partial.slopesOpen === false) {
     snap.slopesOpen = partial.slopesOpen
@@ -193,6 +196,9 @@ export function hoursSnapshot(partial) {
   if (partial.brushesOpen === true || partial.brushesOpen === false) {
     snap.brushesOpen = partial.brushesOpen
   }
+  const scheduleContext =
+    typeof partial.scheduleContext === 'string' ? partial.scheduleContext.trim() : ''
+  if (scheduleContext) snap.scheduleContext = scheduleContext
   // Additive news overlay (never replaces periods/summary).
   if (Array.isArray(partial.newsPeriods) && partial.newsPeriods.length) {
     snap.newsPeriods = partial.newsPeriods

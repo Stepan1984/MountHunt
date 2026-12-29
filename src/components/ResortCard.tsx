@@ -3,7 +3,13 @@ import { resolveActiveCardStatus } from '../lib/slopes'
 import { freshness } from '../lib/freshness'
 import { cardBadgeSlots, liveCardTags } from '../lib/card-tags'
 import { useCardTagClock } from '../lib/use-card-tag-clock'
-import { cardHoursText, cardNewsHoursOverlayText, hoursFor } from '../lib/hours'
+import {
+  cardHoursText,
+  cardNewsHoursOverlayText,
+  holidayHoursText,
+  hoursFor,
+  scheduleContextText,
+} from '../lib/hours'
 import type { CardTagsDocument, HoursSnapshot, ImportantItem, Resort } from '../types'
 
 type Props = {
@@ -23,7 +29,7 @@ export function ResortCard({
   const h = hoursFor(resort.id, hours)
   // News-derived badges (rules, MSK end-of-day expiry). The clock re-renders
   // at the nearest expiry, so a badge cannot outlive midnight in an open tab.
-  const tagClock = useCardTagClock(cardTags, resort.id, h?.scrapedAt)
+  const tagClock = useCardTagClock(cardTags, resort.id, h?.scrapedAt, undefined, h)
   const age = freshness('hours', h, tagClock)
   const rawNewsTags = !inactive ? liveCardTags(cardTags, resort.id, tagClock) : []
   const untilSeasonTag = rawNewsTags.find((tag) => tag.id === 'closure.until_season')
@@ -53,6 +59,7 @@ export function ResortCard({
   // Primary + news share one <dd> so the news line is the same text flow /
   // left edge as «пн–пт» (separate <dd> + highlight chrome was shifting ink).
   const hoursText = !inactive ? cardHoursText(h) : null
+  const holidayText = !inactive ? holidayHoursText(h, tagClock.getTime()) : null
   const newsHoursRaw = !inactive ? cardNewsHoursOverlayText(h, tagClock.getTime()) : null
   const isExactNoData = hoursText === 'нет данных'
   const isNoDataStub = Boolean(hoursText && /^нет\s+данных(?:\s|$)/i.test(hoursText))
@@ -62,7 +69,15 @@ export function ResortCard({
   // Do not repeat an identical news line under the main schedule.
   const newsHoursText =
     newsHoursRaw && newsHoursRaw !== hoursText ? newsHoursRaw : null
-  const showHours = !inactive && (hasPrimaryHours || newsHoursText)
+  const contextText = !inactive
+    ? scheduleContextText(h, [
+        holidayText,
+        hasPrimaryHours ? hoursText : null,
+        newsHoursText,
+      ])
+    : null
+  const showHours =
+    !inactive && (hasPrimaryHours || newsHoursText || holidayText || contextText)
 
   return (
     <article className={`resort-card resort-card--${resort.status}${closed ? ' resort-card--slopes-closed' : ''}`}>
@@ -88,6 +103,12 @@ export function ResortCard({
       {showHours ? (
         <div className="resort-card__facts">
           <div className="resort-card__hours">
+            {holidayText ? (
+              <>
+                <span className="resort-card__hours-extra">{holidayText}</span>
+                {hasPrimaryHours || newsHoursText ? '\n' : null}
+              </>
+            ) : null}
             {hasPrimaryHours ? hoursText : null}
             {newsHoursText ? (
               <>
@@ -96,7 +117,10 @@ export function ResortCard({
               </>
             ) : null}
           </div>
-          {hasPrimaryHours && age !== 'актуально' && (
+          {contextText ? (
+            <small className="muted resort-card__hours-context">{contextText}</small>
+          ) : null}
+          {hasPrimaryHours && !contextText && age !== 'актуально' && (
             <small className="muted">Актуальность расписания: {age}</small>
           )}
         </div>

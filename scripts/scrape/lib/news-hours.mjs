@@ -200,9 +200,10 @@ export function extractDatedDayPeriodsFromNewsText(text) {
       `(\\d{1,2})[.:](\\d{2})\\s*(?:[-–—]|до)\\s*(\\d{1,2})[.:](\\d{2})`,
     'gi',
   )
-  const rangeScheduleRe = new RegExp(
-    `(\\d{1,2})(?:\\s*[-–—]\\s*(\\d{1,2}))?(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
-      `\\s+работа(?:ем|ют|ет)\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
+  const dateScheduleRe = new RegExp(
+    `(?<!\\d)(\\d{1,2})(?:(\\s*[-–—]\\s*|\\s+и\\s+)(\\d{1,2})(?!\\d))?` +
+      `(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
+      `(?:\\s+мы)?\\s+работа(?:ем|ют|ет)\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
     'gi',
   )
   const dayOffRe = new RegExp(
@@ -229,16 +230,30 @@ export function extractDatedDayPeriodsFromNewsText(text) {
     if (!days || !clock) continue
     found.push({ index: m.index ?? 0, period: { days, open: clock.open, close: clock.close } })
   }
-  for (const m of t.matchAll(rangeScheduleRe)) {
+  for (const m of t.matchAll(dateScheduleRe)) {
     if (skip(m)) continue
-    const month = RU_MONTHS[m[3].toLowerCase()]
-    const from = ddmm(m[1], month)
-    const to = m[2] ? ddmm(m[2], month) : from
-    if (!from || !to || (m[2] && Number(m[2]) < Number(m[1]))) continue
-    const days = m[2] ? `${from}–${to}` : from
-    const clock = normClock(m[4], m[5], m[6], m[7])
+    const month = RU_MONTHS[m[4].toLowerCase()]
+    const first = ddmm(m[1], month)
+    const second = m[3] ? ddmm(m[3], month) : null
+    if (!first || (m[3] && !second)) continue
+    const clock = normClock(m[5], m[6], m[7], m[8])
     if (!clock) continue
-    found.push({ index: m.index ?? 0, period: { days, open: clock.open, close: clock.close } })
+    const index = m.index ?? 0
+    if (!second) {
+      found.push({ index, period: { days: first, open: clock.open, close: clock.close } })
+      continue
+    }
+    if (m[2].trim() === 'и') {
+      if (Number(m[3]) === Number(m[1]) + 1) {
+        found.push({ index, period: { days: `${first}–${second}`, ...clock } })
+      } else {
+        found.push({ index, period: { days: first, ...clock } })
+        found.push({ index, period: { days: second, ...clock } })
+      }
+      continue
+    }
+    if (Number(m[3]) < Number(m[1])) continue
+    found.push({ index, period: { days: `${first}–${second}`, ...clock } })
   }
   for (const m of t.matchAll(dayOffRe)) {
     if (skip(m)) continue
@@ -417,6 +432,21 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
 
   if (hasDailyHoursCue(t)) return 'ежедневно'
   if (/по\s+сеансам|сеанс/i.test(t)) return 'по сеансам'
+
+  // Concrete dates joined by «и»: adjacent → 26.12–27.12, else 26.12, 29.12.
+  const monthDayAnd = t.match(
+    new RegExp(`(?<!\\d)(\\d{1,2})\\s+и\\s+(\\d{1,2})(?!\\d)\\s+${RU_MONTH_RE}`, 'i'),
+  )
+  if (monthDayAnd) {
+    const month = RU_MONTHS[monthDayAnd[3].toLowerCase()]
+    const from = ddmm(monthDayAnd[1], month)
+    const to = ddmm(monthDayAnd[2], month)
+    if (from && to) {
+      return Number(monthDayAnd[2]) === Number(monthDayAnd[1]) + 1
+        ? `${from}–${to}`
+        : `${from}, ${to}`
+    }
+  }
 
   const weekdays = t.match(
     /(?<![а-яё])(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн(?:ые|ых|ым))(?:\s*[–\-−—,]\s*(?:пн|вт|ср|чт|пт|сб|вс|будни|выходн(?:ые|ых|ым)))?(?![а-яё])/i,
@@ -716,6 +746,10 @@ export function applyNewsHoursToSnapshot(prev, newsPack, resortId) {
     wiped || !Array.isArray(prev?.cardPeriods) || !prev.cardPeriods.length
       ? undefined
       : prev.cardPeriods
+  const holidayPeriods =
+    wiped || !Array.isArray(prev?.holidayPeriods) || !prev.holidayPeriods.length
+      ? undefined
+      : prev.holidayPeriods
 
   const snap = hoursSnapshot({
     resortId,
@@ -728,6 +762,8 @@ export function applyNewsHoursToSnapshot(prev, newsPack, resortId) {
     slopesOpen,
     brushesOpen,
     cardPeriods,
+    holidayPeriods,
+    scheduleContext: prev?.scheduleContext,
     newsSummary: newsPack.summary,
     newsPeriods: newsPack.periods,
     newsSourceUrl: newsPack.sourceUrl || null,

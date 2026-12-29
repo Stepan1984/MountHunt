@@ -13,6 +13,7 @@ import {
   priceSnapshot,
 } from '../lib/parse.mjs'
 import { detectOkhtaSlopeStatus } from '../lib/slope-status.mjs'
+import { buildHolidayPeriods } from '../lib/holiday-hours.mjs'
 
 export const OKHTA_TRAILS_URL =
   'https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/'
@@ -25,6 +26,64 @@ const TRAILS_URL = OKHTA_TRAILS_URL
 const WINTER_URL = OKHTA_WINTER_URL
 const WEBCAM_URL = 'https://www.ohtapark.ru/webcam/'
 const SKI_SERVICE_URL = OKHTA_SKI_SERVICE_URL
+
+/**
+ * Visible page text without scripts, styles or HTML comments.
+ * @param {import('cheerio').CheerioAPI} $
+ */
+function visiblePageText($) {
+  const $body = $('body').clone()
+  $body.find('script, style, noscript, template').remove()
+  return cleanText($body.text())
+}
+
+/**
+ * Text of an element with <br> converted to line breaks.
+ * @param {import('cheerio').CheerioAPI} $
+ * @param {import('cheerio').Cheerio} $el
+ */
+function elementLines($, $el) {
+  const html = ($el.html() || '').replace(/<br\s*\/?>/gi, '\n')
+  return loadHtml(`<div>${html}</div>`)
+    .root()
+    .find('div')
+    .first()
+    .text()
+    .split(/\r?\n+/)
+    .map(cleanText)
+    .filter(Boolean)
+}
+
+/**
+ * Holiday hours from the visible «График работы в новогодние праздники»
+ * block, anchored to the explicit «Новый год YYYY» publication year.
+ * @param {string} html
+ * @param {number} [nowMs]
+ * @returns {{ days: string, open: string, close: string, endDate: string }[]}
+ */
+export function parseOkhtaHolidayPeriods(html, nowMs = Date.now()) {
+  const cleanHtml = String(html || '').replace(/<!--[\s\S]*?-->/g, '')
+  const $ = loadHtml(cleanHtml)
+  const anchorMatch = visiblePageText($).match(/Новый\s+год\s+(\d{4})/i)
+  if (!anchorMatch) return []
+  const newYear = Number(anchorMatch[1])
+  const anchor = { startYear: newYear - 1, endYear: newYear }
+  /** @type {{ label: string, open: string, close: string }[]} */
+  const rows = []
+  $('.service_widget_opening_row').each((_, el) => {
+    const lines = elementLines($, $(el))
+    const headingIdx = lines.findIndex((line) => /новогодн/i.test(line))
+    if (headingIdx < 0) return
+    for (const line of lines.slice(headingIdx + 1)) {
+      const m = line.match(
+        /^(.+?)\s*[—–-]\s*(\d{1,2}:\d{2})\s*[–—−-]\s*(\d{1,2}:\d{2})$/,
+      )
+      if (!m) continue
+      rows.push({ label: m[1], open: m[2], close: m[3] })
+    }
+  })
+  return buildHolidayPeriods(rows, anchor, nowMs)
+}
 
 function which(bin) {
   const r = spawnSync('which', [bin], { encoding: 'utf8' })
@@ -592,6 +651,7 @@ export async function scrapeOkhtaPark() {
     const seasonalGroups = winterHtml ? parseOkhtaSeasonalGroups(winterHtml) : []
     const groups = [...dayGroups, ...seasonalGroups, ...skiServiceGroups]
     const trailHours = parseTrailHours(trailsHtml)
+    const holidayPeriods = parseOkhtaHolidayPeriods(trailsHtml)
     const hls = camHtml ? extractHlsRefs(camHtml) : []
     const guestNote = dayGroups.find((g) => g.note)?.note
 
@@ -628,14 +688,17 @@ export async function scrapeOkhtaPark() {
         status: groups.length ? 'ok' : 'partial',
         note: notes.join('. ') || undefined,
       }),
-      hours: hoursSnapshot({
-        resortId,
-        sourceUrl: TRAILS_URL,
-        summary: trailHours.summary,
-        periods: trailHours.periods,
-        status: trailHours.status,
-        slopesOpen: slopeStatus.slopesOpen,
-      }),
+      hours: {
+        ...hoursSnapshot({
+          resortId,
+          sourceUrl: TRAILS_URL,
+          summary: trailHours.summary,
+          periods: trailHours.periods,
+          status: trailHours.status,
+          slopesOpen: slopeStatus.slopesOpen,
+        }),
+        ...(holidayPeriods.length ? { holidayPeriods } : {}),
+      },
       webcamUrl: WEBCAM_URL,
       cameraEmbeds: hls.slice(0, 12).map((c) => c.hlsUrl),
       important,

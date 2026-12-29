@@ -16,11 +16,11 @@ import {
 } from '../lib/parse.mjs'
 import { detectTuutariSlopeStatus } from '../lib/slope-status.mjs'
 
-export const TUUTARI_PRICES_URL = 'https://www.2-park.ru/prices/lift/'
+export const TUUTARI_PRICES_URL = 'https://tyytari.ru/prices/lift/'
 export const TUUTARI_PRICES_FALLBACK_URL = 'https://tuutari.ru/price.html'
-export const TUUTARI_HOURS_URL = 'https://www.2-park.ru/'
-export const TUUTARI_NEWS_URL = 'https://www.2-park.ru/about/news/'
-export const TUUTARI_WEBCAM_URL = 'https://www.2-park.ru/about/webcam/'
+export const TUUTARI_HOURS_URL = 'https://tyytari.ru/'
+export const TUUTARI_NEWS_URL = 'https://tyytari.ru/about/news/'
+export const TUUTARI_WEBCAM_URL = 'https://tyytari.ru/about/webcam/'
 
 const PRICES_URL = TUUTARI_PRICES_URL
 const HOURS_URL = TUUTARI_HOURS_URL
@@ -228,6 +228,62 @@ export function parseTuutariPriceGroups(pricesHtml) {
   return parseTuutariTableGroups($p)
 }
 
+const TUUTARI_TIME_RANGE =
+  '(\\d{1,2})[-.:](\\d{2})\\s*до\\s*(\\d{1,2})[-.:](\\d{2})'
+
+/**
+ * @param {string} days
+ * @param {RegExpMatchArray} m
+ */
+function tuutariHoursPeriod(days, m) {
+  return {
+    days,
+    open: `${m[1].padStart(2, '0')}:${m[2]}`,
+    close: `${m[3].padStart(2, '0')}:${m[4]}`,
+  }
+}
+
+/**
+ * Parse the homepage «Режим работы парка» block.
+ * Current tyytari.ru copy may show weather-dependent «Ближайшие дни»
+ * instead of the legacy weekday/weekend lines.
+ * @param {string} hoursHtml
+ */
+export function parseTuutariHours(hoursHtml) {
+  const $h = loadHtml(hoursHtml || '<body></body>')
+  const body = cleanText($h('body').text())
+  const infoText = cleanText($h('.index-info-text').first().text())
+  const periods = []
+  const idx = body.toLowerCase().lastIndexOf('режим работы парка')
+  const slice = idx >= 0 ? body.slice(idx, idx + 280) : body
+  const scope = infoText || (idx >= 0 ? slice : '')
+  /** @param {string} text @param {string} label */
+  const matchIn = (text, label) =>
+    text.match(new RegExp(`${label}\\s+с\\s*${TUUTARI_TIME_RANGE}`, 'i'))
+
+  if (scope) {
+    const wd = matchIn(scope, 'Будние дни')
+    const we = matchIn(scope, 'Выходные дни')
+    if (wd) periods.push(tuutariHoursPeriod('будни', wd))
+    if (we) periods.push(tuutariHoursPeriod('выходные', we))
+    if (!periods.length) {
+      const nearest = matchIn(scope, 'Ближайшие дни')
+      if (nearest) periods.push(tuutariHoursPeriod('ближайшие дни', nearest))
+    }
+  }
+  if (!periods.length && !infoText) {
+    const weekday = matchIn(body, 'Будние дни')
+    const weekend = matchIn(body, 'Выходные дни')
+    if (weekday && weekend) {
+      periods.push(tuutariHoursPeriod('будни', weekday))
+      periods.push(tuutariHoursPeriod('выходные', weekend))
+    }
+  }
+
+  const summary = formatCardHoursFromPeriods(periods) || 'Нет данных о режиме парка'
+  return { summary, periods }
+}
+
 /**
  * @returns {Promise<{resortId: string, prices: object, hours: object, webcamUrl?: string, cameraEmbeds?: string[], important?: object[], error?: string}>}
  */
@@ -268,40 +324,7 @@ export async function scrapeTuutari() {
       // Fixture missing — keep live parse only.
     }
 
-    const $h = loadHtml(hoursHtml)
-    const body = cleanText($h('body').text())
-    let summary = 'Нет данных о режиме парка'
-    const periods = []
-    const weekday = body.match(/Режим работы парка:.*?Будние дни с\s*(\d{1,2})[-.:](\d{2})\s*до\s*(\d{1,2})[-.:](\d{2})/i)
-    const weekend = body.match(/Режим работы парка:.*?Выходные дни с\s*(\d{1,2})[-.:](\d{2})\s*до\s*(\d{1,2})[-.:](\d{2})/i)
-    const idx = body.toLowerCase().lastIndexOf('режим работы парка')
-    const slice = idx >= 0 ? body.slice(idx, idx + 280) : body
-    const wd = slice.match(/Будние дни с\s*(\d{1,2})[-.:](\d{2})\s*до\s*(\d{1,2})[-.:](\d{2})/i)
-    const we = slice.match(/Выходные дни с\s*(\d{1,2})[-.:](\d{2})\s*до\s*(\d{1,2})[-.:](\d{2})/i)
-    if (wd) {
-      periods.push({ days: 'будни', open: `${wd[1].padStart(2, '0')}:${wd[2]}`, close: `${wd[3].padStart(2, '0')}:${wd[4]}` })
-    }
-    if (we) {
-      periods.push({
-        days: 'выходные',
-        open: `${we[1].padStart(2, '0')}:${we[2]}`,
-        close: `${we[3].padStart(2, '0')}:${we[4]}`,
-      })
-    }
-    if (!periods.length && weekday && weekend) {
-      periods.push({
-        days: 'будни',
-        open: `${weekday[1].padStart(2, '0')}:${weekday[2]}`,
-        close: `${weekday[3].padStart(2, '0')}:${weekday[4]}`,
-      })
-      periods.push({
-        days: 'выходные',
-        open: `${weekend[1].padStart(2, '0')}:${weekend[2]}`,
-        close: `${weekend[3].padStart(2, '0')}:${weekend[4]}`,
-      })
-    }
-    const formatted = formatCardHoursFromPeriods(periods)
-    if (formatted) summary = formatted
+    const { summary, periods } = parseTuutariHours(hoursHtml)
 
     const $c = loadHtml(camHtml)
     const embeds = extractIframeSrcs($c, WEBCAM_URL)

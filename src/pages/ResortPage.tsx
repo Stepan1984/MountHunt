@@ -12,11 +12,14 @@ import {
   cardNewsHoursOverlayText,
   formatFacilityHoursCards,
   formatHoursTablePeriods,
+  holidayHoursText,
   hoursFor,
   hoursLeadText,
   hoursPeriodDisplayValue,
   hoursTableLabelColumn,
   isOpeningDayNoteRedundant,
+  mergeSeasonSummaryWithContext,
+  scheduleContextText,
 } from '../lib/hours'
 import { formatUpdatedAt, resortAddressQuery, yandexMapsUrl } from '../lib/formatting'
 import { localizePublicText, publicImportantBody } from '../lib/public-text'
@@ -52,7 +55,13 @@ export function ResortPage({ data }: { data: SiteData }) {
   const [showAllPrices, setShowAllPrices] = useState(false)
   const hours = hoursFor(id ?? '', data.hours)
   const prices = resort?.status === 'active' ? pricesFor(resort.id, data.prices) : undefined
-  const tagClock = useCardTagClock(data.cardTags, id ?? '', hours?.scrapedAt, prices?.scrapedAt)
+  const tagClock = useCardTagClock(
+    data.cardTags,
+    id ?? '',
+    hours?.scrapedAt,
+    prices?.scrapedAt,
+    hours,
+  )
 
   function formatRub(price: number | null | undefined): string {
     if (price == null) return '—'
@@ -102,6 +111,7 @@ export function ResortPage({ data }: { data: SiteData }) {
   const hoursLead = hoursLeadText(hoursSummaryRaw, hours?.periods)
   // Additive news overlay — above the main table, highlighted (no «из новости» label).
   const newsHoursRaw = inactive ? null : cardNewsHoursOverlayText(hours, tagClock.getTime())
+  const holidayHours = inactive ? null : holidayHoursText(hours, tagClock.getTime())
   // A «Нет данных…» stub must not sit above real news hours, and an identical
   // news line must not repeat the main schedule.
   // Opening-day note for the detail page (even when the card has no «Работает»).
@@ -122,6 +132,20 @@ export function ResortPage({ data }: { data: SiteData }) {
       (hours?.periods?.length || newsHoursExtra || openingDayNote ? null : 'Нет данных'))
   const hoursTableRows = inactive ? null : formatHoursTablePeriods(hours?.periods)
   const facilityHoursCards = inactive ? null : formatFacilityHoursCards(hours?.periods)
+  const scheduleContextRaw = inactive
+    ? null
+    : scheduleContextText(hours, [
+        openingDayNote,
+        newsHoursExtra,
+        holidayHours,
+        hoursSummary,
+        hoursTableRows
+          ?.map((p) => `${p.days}: ${hoursPeriodDisplayValue(p.open, p.close)}`)
+          .join('\n'),
+      ])
+  const mergedSeason = mergeSeasonSummaryWithContext(hoursSummary, scheduleContextRaw)
+  const detailHoursSummary = mergedSeason?.summary ?? hoursSummary
+  const scheduleContext = mergedSeason ? mergedSeason.context : scheduleContextRaw
   const liveTags = !inactive ? liveCardTags(data.cardTags, resort.id, tagClock) : []
   const untilSeasonTag = liveTags.find((tag) => tag.id === 'closure.until_season')
   const restrictionNotes = restrictionNoteRows(liveTags, data.important, resort.id)
@@ -262,9 +286,12 @@ export function ResortPage({ data }: { data: SiteData }) {
             {newsHoursExtra ? (
               <p className="detail-hours-extra">{newsHoursExtra}</p>
             ) : null}
-            {hoursSummary && (hours || !data.unavailable.has('hours')) && (
+            {holidayHours ? (
+              <p className="detail-hours-extra">{holidayHours}</p>
+            ) : null}
+            {detailHoursSummary && (hours || !data.unavailable.has('hours')) && (
               <p className="detail-lead resort-card__hours">
-                <LinkedText text={hoursSummary} />
+                <LinkedText text={detailHoursSummary} />
               </p>
             )}
             {facilityHoursCards && facilityHoursCards.length > 0 ? (
@@ -293,6 +320,9 @@ export function ResortPage({ data }: { data: SiteData }) {
                   ))}
                 </tbody>
               </DataTable>
+            ) : null}
+            {scheduleContext ? (
+              <p className="detail-hours-note">{scheduleContext}</p>
             ) : null}
             <SnapshotInfo
               kind="hours"

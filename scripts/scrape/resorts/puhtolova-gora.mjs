@@ -16,6 +16,7 @@ import {
 } from '../lib/parse.mjs'
 import { PUHT_HOURS_URL } from '../lib/puhtolova-working.mjs'
 import { detectPuhtolovaSlopeStatus } from '../lib/slope-status.mjs'
+import { buildHolidayPeriods } from '../lib/holiday-hours.mjs'
 
 const PRICES_URL = 'https://puhgora.ru/uslugi/ceny-na-podyomniki'
 const WEBCAM_URL = 'https://puhgora.ru/web-camera'
@@ -260,6 +261,71 @@ function parseRentalTable(rows, category) {
 }
 
 /**
+ * Visible page text without scripts, styles or HTML comments.
+ * @param {import('cheerio').CheerioAPI} $
+ */
+function visiblePageText($) {
+  const $body = $('body').clone()
+  $body.find('script, style, noscript, template').remove()
+  return cleanText($body.text())
+}
+
+/**
+ * Explicit winter season heading, e.g. «в зимний сезон 2026-2027».
+ * Undated tables must not be moved to an arbitrary next year.
+ * @param {string} html
+ * @returns {{ startYear: number, endYear: number } | null}
+ */
+function parseSeasonAnchor(html) {
+  const $ = loadHtml(String(html || '').replace(/<!--[\s\S]*?-->/g, ''))
+  const text = visiblePageText($)
+  const m = text.match(/сезон[^\d]{0,20}(\d{4})\s*[-–—/]\s*(\d{2,4})/i)
+  if (!m) return null
+  const startYear = Number(m[1])
+  let endYear = Number(m[2])
+  if (m[2].length === 2) endYear = Math.floor(startYear / 100) * 100 + endYear
+  if (endYear <= startYear) endYear += 100
+  if (endYear !== startYear + 1) return null
+  return { startYear, endYear }
+}
+
+/**
+ * Holiday hours from the visible official New Year table (2026–27 season only).
+ * @param {string} html
+ * @param {number} [nowMs]
+ * @returns {{ days: string, open: string, close: string, endDate: string }[]}
+ */
+export function parsePuhtolovaHolidayPeriods(html, nowMs = Date.now()) {
+  const anchor = parseSeasonAnchor(html)
+  if (!anchor) return []
+  const $ = loadHtml(String(html || '').replace(/<!--[\s\S]*?-->/g, ''))
+  /** @type {{ label: string, open: string, close: string }[]} */
+  const rows = []
+  $('h1, h2, h3, h4, h5').each((_, el) => {
+    if (rows.length) return false
+    const heading = cleanText($(el).text())
+    if (!/новогодн|праздничн/i.test(heading)) return
+    let $cur = $(el).next()
+    while ($cur.length) {
+      if ($cur.is('h1, h2, h3, h4, h5')) break
+      const $table = $cur.is('table') ? $cur : $cur.find('table').first()
+      if ($table.length) {
+        for (const row of tableRows($, $table)) {
+          if (row.length < 2) continue
+          const hours = cleanText(row[1])
+          const tm = hours.match(/(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})/)
+          if (!tm) continue
+          rows.push({ label: row[0], open: tm[1], close: tm[2] })
+        }
+        break
+      }
+      $cur = $cur.next()
+    }
+  })
+  return buildHolidayPeriods(rows, anchor, nowMs)
+}
+
+/**
  * Parse all price tables from the Puhtolova lifts/rental page HTML.
  * @param {string} html
  * @returns {{ groups: object[] }}
@@ -353,6 +419,7 @@ export async function scrapePuhtolovaGora() {
     }))
     const summary =
       formatCardHoursFromPeriods(trimmed) || 'Часто пн–вт выходной'
+    const holidayPeriods = parsePuhtolovaHolidayPeriods(hoursHtml)
 
     const embeds = extractIframeSrcs(loadHtml(camHtml), WEBCAM_URL)
     const important = detectPuhtolovaImportant(newsHtml, PUHT_NEWS_URL, {
@@ -372,14 +439,17 @@ export async function scrapePuhtolovaGora() {
           ? undefined
           : 'Таблица подъёмников на сайте без числовых тарифов (вне сезона?) — смотрите официальную страницу',
       }),
-      hours: hoursSnapshot({
-        resortId,
-        sourceUrl: PUHT_HOURS_URL,
-        summary,
-        periods: trimmed.slice(0, 12),
-        status: trimmed.length ? 'ok' : 'partial',
-        slopesOpen: slopeStatus.slopesOpen,
-      }),
+      hours: {
+        ...hoursSnapshot({
+          resortId,
+          sourceUrl: PUHT_HOURS_URL,
+          summary,
+          periods: trimmed.slice(0, 12),
+          status: trimmed.length ? 'ok' : 'partial',
+          slopesOpen: slopeStatus.slopesOpen,
+        }),
+        ...(holidayPeriods.length ? { holidayPeriods } : {}),
+      },
       webcamUrl: WEBCAM_URL,
       // ipeye iframe: codec unsupported / no playable stream — link-only.
       cameraEmbeds: embeds.filter(() => false),

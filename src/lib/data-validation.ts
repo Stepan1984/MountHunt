@@ -9,6 +9,9 @@ const rows = (v: unknown, valid: (row: Row) => boolean) =>
   Array.isArray(v) && v.every((item) => object(item) && valid(item))
 const periods = (v: unknown) =>
   v == null || rows(v, (p) => string(p.days) && string(p.open) && string(p.close))
+const holidayPeriods = (v: unknown) =>
+  v == null || rows(v, (p) =>
+    string(p.days) && string(p.open) && string(p.close) && /^\d{4}-\d{2}-\d{2}$/.test(String(p.endDate ?? '')))
 const price = (p: Row) =>
   (p.price === null || Number.isFinite(p.price)) && optionalString(p.note) && optionalString(p.rawText)
 const item = (p: Row) => price(p) && string(p.title) && optionalString(p.unit)
@@ -40,6 +43,7 @@ export function validDocument(key: DataKey | 'meta', value: unknown): boolean {
     case 'hours':
       return rows(value, (r) => snapshot(r) && string(r.summary) &&
         periods(r.periods) && periods(r.cardPeriods) && periods(r.newsPeriods) &&
+        holidayPeriods(r.holidayPeriods) && optionalString(r.scheduleContext) &&
         optionalString(r.newsSummary) && (r.slopesOpen == null || typeof r.slopesOpen === 'boolean'))
     case 'prices':
       return rows(value, (r) => snapshot(r) && optionalString(r.note) && rows(r.items, item) &&
