@@ -77,18 +77,18 @@
     "city_or_district": "Ретселя / Дудергофские высоты",
     "lat": 59.6938,
     "lon": 30.1783,
-    "website": "https://www.2-park.ru/",
-    "webcam_url": "https://www.2-park.ru/about/webcam/",
+    "website": "https://tyytari.ru/",
+    "webcam_url": "https://tyytari.ru/about/webcam/",
     "prices_format": "html",
-    "prices_url": "https://www.2-park.ru/prices/lift/",
+    "prices_url": "https://tyytari.ru/prices/lift/",
     "status": "active",
     "notes": "5–6 трасс 400–600 м; есть зеркальный партнёрский сайт.",
     "sources": [
-      "https://www.2-park.ru/",
+      "https://tyytari.ru/",
       "https://tuutari.ru/",
-      "https://www.2-park.ru/prices/lift/",
-      "https://www.2-park.ru/about/news/",
-      "https://www.2-park.ru/about/webcam/"
+      "https://tyytari.ru/prices/lift/",
+      "https://tyytari.ru/about/news/",
+      "https://tyytari.ru/about/webcam/"
     ],
     "webcam_embeds": [
       "https://rtsp.me/embed/KDYy3ZSY/",
