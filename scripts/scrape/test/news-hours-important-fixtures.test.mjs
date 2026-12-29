@@ -125,3 +125,70 @@ describe('real post drop-tg-1045: New Year dated schedule', () => {
     assert.equal(h.slopesOpen, true)
   })
 })
+
+const snezhnyEvent = fixture('snezhny-tg-2517.json')
+const EVENT_DAY = Date.parse('2026-12-24T10:00:00+03:00')
+
+describe('real post snezhny-tg-2517: «ежедневно» in prose is not recurring hours', () => {
+  const text = `${snezhnyEvent.title}\n${snezhnyEvent.body}`
+
+  it('keeps the 24 December event as one dated day, not ежедневно', () => {
+    assert.equal(extractNewsHoursDaysLabel(text, snezhnyEvent.publishedAt), '24.12')
+    const pack = parseHoursFromImportantItem(snezhnyEvent, { nowMs: EVENT_DAY })
+    assert.ok(pack)
+    assert.deepEqual(pack.periods, [{ days: '24.12', open: '16:00', close: '21:00' }])
+    assert.doesNotMatch(pack.summary, /ежедневно/i)
+  })
+
+  it('removes the persisted recurring overlay through enrichHoursFromImportant', () => {
+    const prev = [
+      {
+        resortId: 'snezhny',
+        scrapedAt: '2026-12-24T07:00:00Z',
+        sourceUrl: 'https://snegny.ru/',
+        summary: 'пн–вт: 12:00–21:00\nср: 12:00–22:00\nчт: 12:00–21:00\nпт: 10:00–22:00\nсб: 9:00–23:00\nвс: 9:00–21:00',
+        periods: [
+          { days: 'пн–вт', open: '12:00', close: '21:00' },
+          { days: 'ср', open: '12:00', close: '22:00' },
+          { days: 'чт', open: '12:00', close: '21:00' },
+          { days: 'пт', open: '10:00', close: '22:00' },
+          { days: 'сб', open: '9:00', close: '23:00' },
+          { days: 'вс', open: '9:00', close: '21:00' },
+        ],
+        status: 'ok',
+        slopesOpen: true,
+        newsSummary: 'ежедневно: 16:00–21:00',
+        newsPeriods: [{ days: 'ежедневно', open: '16:00', close: '21:00' }],
+        newsSourceUrl: 'https://t.me/kurort_snegny/2517',
+      },
+    ]
+
+    const [onEventDay] = enrichHoursFromImportant(prev, [snezhnyEvent], { nowMs: EVENT_DAY })
+    assert.deepEqual(onEventDay.newsPeriods, [{ days: '24.12', open: '16:00', close: '21:00' }])
+    assert.doesNotMatch(onEventDay.newsSummary, /ежедневно/i)
+
+    const [afterEvent] = enrichHoursFromImportant(prev, [snezhnyEvent], { nowMs: NOW })
+    assert.equal(afterEvent.newsSummary, undefined)
+    assert.equal(afterEvent.newsPeriods, undefined)
+    assert.equal(afterEvent.newsSourceUrl, undefined)
+    assert.equal(afterEvent.summary, prev[0].summary)
+    assert.deepEqual(afterEvent.periods, prev[0].periods)
+  })
+
+  it('keeps «ежедневно» when it is backed by an hours range', () => {
+    const dailyPost = {
+      id: 'daily-hours',
+      resortId: 'snezhny',
+      title: 'Снежный: режим работы',
+      body: 'Склоны работают ежедневно с 10:00 до 21:00',
+      publishedAt: '2026-12-28T10:00:00Z',
+    }
+    assert.equal(
+      extractNewsHoursDaysLabel(`${dailyPost.title}\n${dailyPost.body}`, dailyPost.publishedAt),
+      'ежедневно',
+    )
+    const pack = parseHoursFromImportantItem(dailyPost, { nowMs: NOW })
+    assert.ok(pack)
+    assert.deepEqual(pack.periods, [{ days: 'ежедневно', open: '10:00', close: '21:00' }])
+  })
+})

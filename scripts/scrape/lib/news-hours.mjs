@@ -112,7 +112,7 @@ export function extractOperatingClockFromNewsText(text) {
       /график\s+работы\s*:?\s*(\d{1,2})[.:](\d{2})\s*[-–—]\s*(\d{1,2})[.:](\d{2})/i,
     ) ||
     t.match(
-      /(?:на\s+склоне|ждём\s+вас.{0,48}склоне|работаем)\s+с\s+(\d{1,2})[.:](\d{2})\s+до\s+(\d{1,2})[.:](\d{2})/i,
+      /(?:на\s+склоне|ждём\s+вас.{0,48}склоне|работа(?:ем|ют|ет))\s+с\s+(\d{1,2})[.:](\d{2})\s+до\s+(\d{1,2})[.:](\d{2})/i,
     ) ||
     t.match(
       /с\s+(\d{1,2})[.:](\d{2})\s*[-–—]\s*(\d{1,2})[.:](\d{2})/,
@@ -202,7 +202,7 @@ export function extractDatedDayPeriodsFromNewsText(text) {
   )
   const rangeScheduleRe = new RegExp(
     `(\\d{1,2})(?:\\s*[-–—]\\s*(\\d{1,2}))?(?:[- ]?(?:го|ого|ое|е))?\\s+${RU_MONTH_RE}` +
-      `\\s+работаем\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
+      `\\s+работа(?:ем|ют|ет)\\s+с\\s+(\\d{1,2})[.:](\\d{2})\\s+до\\s+(\\d{1,2})[.:](\\d{2})`,
     'gi',
   )
   const dayOffRe = new RegExp(
@@ -344,6 +344,19 @@ function firstDateLabel(text) {
 }
 
 /**
+ * True when «ежедневно» is part of an hours schedule near a clock range,
+ * not occasional prose («кто ежедневно стоит на страже…»).
+ * @param {string} text
+ */
+function hasDailyHoursCue(text) {
+  const clock = '\\d{1,2}[.:]\\d{2}\\s*(?:[-–—]|до)\\s*\\d{1,2}[.:]\\d{2}'
+  return new RegExp(
+    `ежедневно[^.!?…\\n]{0,60}${clock}|${clock}[^.!?…\\n]{0,40}ежедневно`,
+    'i',
+  ).test(text)
+}
+
+/**
  * Day label for a one-shot news schedule: the date from the text («4 декабря»,
  * «с 30 ноября по 6 декабря», «28.11»), else the publication date. Cards show
  * the date, never an opaque «по новости». Null when no honest date exists.
@@ -402,7 +415,7 @@ export function extractNewsHoursDaysLabel(text, publishedAt) {
     return 'завтра'
   }
 
-  if (/ежедневн/i.test(t)) return 'ежедневно'
+  if (hasDailyHoursCue(t)) return 'ежедневно'
   if (/по\s+сеансам|сеанс/i.test(t)) return 'по сеансам'
 
   const weekdays = t.match(
