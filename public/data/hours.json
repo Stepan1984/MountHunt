@@ -583,17 +583,12 @@
     "slopesOpen": false,
     "newsPeriods": [
       {
-        "days": "29.12–30.12",
-        "open": "11:00",
-        "close": "20:30"
-      },
-      {
         "days": "31.12",
         "open": "",
         "close": ""
       }
     ],
-    "newsSummary": "29.12–30.12: 11:00–20:30\n31.12: выходной",
+    "newsSummary": "31.12: выходной",
     "newsSourceUrl": "https://t.me/dropsnowpark/1051"
   },
   {

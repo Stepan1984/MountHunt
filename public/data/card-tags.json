@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T15:53:52.569Z",
+  "updatedAt": "2026-12-30T21:54:55.387Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -58,11 +58,10 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "tuutari-tg-895",
-          "tuutari-tg-900"
+          "tuutari-tg-902"
         ],
-        "sourceUrl": "https://t.me/tuutaripark/900",
-        "expiresAt": "9999-12-31T20:59:59.999Z",
+        "sourceUrl": "https://t.me/tuutaripark/902",
+        "eventDate": "2026-12-31",
         "detail": "работают только трасса №1, трасса №2, учебный склон, подъёмник №1, подъёмник №2 и учебный подъёмник; закрыты подъёмник №3 и подъёмник №4",
         "facilities": {
           "slopes": {
@@ -77,7 +76,8 @@
             "tow-4": "closed",
             "tow-training": "open"
           }
-        }
+        },
+        "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
     "krasnoe-ozero": [
@@ -183,20 +183,6 @@
         "expiresAt": "9999-12-31T20:59:59.999Z"
       }
     ],
-    "drop-park": [
-      {
-        "id": "restriction.partial",
-        "kind": "warning",
-        "label": "Частичное ограничение",
-        "severity": "warn",
-        "sourceItemIds": [
-          "drop-tg-1053"
-        ],
-        "sourceUrl": "https://t.me/dropsnowpark/1053",
-        "detail": "Подробнее о споте тут Режим работы в новогодние праздники и тарифы тут Всех ждём ☃️ ____ 📍Лемболово, ленинградская область, в навигаторе…",
-        "expiresAt": "2026-12-30T20:59:59.999Z"
-      }
-    ],
     "jib-palace": [
       {
         "id": "closure.until_season",
@@ -207,7 +193,7 @@
           "jib-palace-off-season"
         ],
         "sourceUrl": "https://t.me/jibpalas/113",
-        "expiresAt": "2026-12-30T20:59:59.999Z"
+        "expiresAt": "2026-12-31T20:59:59.999Z"
       }
     ],
     "krestovsky": [
@@ -220,7 +206,7 @@
           "krestovsky-off-season"
         ],
         "sourceUrl": "https://t.me/spotkrestovskiy/48",
-        "expiresAt": "2026-12-30T20:59:59.999Z"
+        "expiresAt": "2026-12-31T20:59:59.999Z"
       }
     ],
     "lazurnye-ozera": [
@@ -252,7 +238,7 @@
         "trail-3": "open",
         "trail-5": "open"
       },
-      "updatedAt": "2026-12-30T15:53:52.569Z"
+      "updatedAt": "2026-12-30T21:54:55.387Z"
     },
     "igora": {
       "resortId": "igora",
@@ -266,7 +252,7 @@
         "chair-4": "open",
         "tow-mop": "open"
       },
-      "updatedAt": "2026-12-30T15:53:52.569Z"
+      "updatedAt": "2026-12-30T21:54:55.387Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -282,7 +268,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-30T15:53:52.569Z"
+      "updatedAt": "2026-12-30T21:54:55.387Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -296,7 +282,7 @@
         "tow-2": "open",
         "magic-carpet-6": "open"
       },
-      "updatedAt": "2026-12-30T15:53:52.569Z"
+      "updatedAt": "2026-12-30T21:54:55.387Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -310,7 +296,7 @@
         "tow-1": "open",
         "tow-2": "open"
       },
-      "updatedAt": "2026-12-30T15:53:52.569Z"
+      "updatedAt": "2026-12-30T21:54:55.387Z"
     },
     "snezhny": {
       "resortId": "snezhny",
@@ -319,14 +305,14 @@
         "funpark-crocodile": "open",
         "sport": "open"
       },
-      "updatedAt": "2026-12-30T15:53:52.569Z"
+      "updatedAt": "2026-12-30T21:54:55.387Z"
     },
     "lazurnye-ozera": {
       "resortId": "lazurnye-ozera",
       "slopes": {
         "main": "open"
       },
-      "updatedAt": "2026-12-30T15:53:52.647Z"
+      "updatedAt": "2026-12-30T21:54:55.447Z"
     }
   }
 }
