@@ -2,6 +2,7 @@
   {
     "resortId": "okhta-park",
     "scrapedAt": "2026-12-30T00:55:27Z",
+    "lastAttemptAt": "2026-12-30T00:55:27Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "summary": "пн–пт: 11:00–22:30\nсб–вс: 9:00–22:30",
     "periods": [
@@ -17,7 +18,6 @@
       }
     ],
     "status": "ok",
-    "slopesOpen": true,
     "holidayPeriods": [
       {
         "days": "31.12",
@@ -38,7 +38,16 @@
         "endDate": "2027-01-10"
       }
     ],
-    "lastAttemptAt": "2026-12-30T00:55:27Z"
+    "slopesOpen": true,
+    "newsPeriods": [
+      {
+        "days": "30.12",
+        "open": "9:00",
+        "close": "22:30"
+      }
+    ],
+    "newsSummary": "30.12: 9:00–22:30",
+    "newsSourceUrl": "https://t.me/OhtaPark/11037"
   },
   {
     "resortId": "igora",
