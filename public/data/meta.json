@@ -1,7 +1,7 @@
 {
   "updatedAt": "2026-12-30T15:29:00Z",
   "source": "scrape-wave1+wave2+wave3",
-  "note": "Волны 1–3: zolotaya-dolina, lazurnye-ozera, puhtolova-gora, yukki, krasnoe-ozero, snezhny, drop-park, okhta-park, igora, severny-sklon, putilovo-park, krestovsky; failed: tuutari-park",
+  "note": "Волны 1–3: zolotaya-dolina, lazurnye-ozera, puhtolova-gora, yukki, krasnoe-ozero, snezhny, drop-park, okhta-park, igora, severny-sklon, putilovo-park, krestovsky; failed: tuutari-park · Важное 2026-12-30T15:53:52Z",
   "resortsScraped": [
     {
       "id": "tuutari-park",
@@ -134,10 +134,10 @@
       "clearImportantPrefixes": true
     }
   ],
-  "importantScrapedAt": "2026-12-30T07:43:53Z",
+  "importantScrapedAt": "2026-12-30T15:53:52Z",
   "importantNote": "Важное: ok 15, fail 0",
-  "cardTagsUpdatedAt": "2026-12-30T15:29:01.259Z",
-  "importantLastAttemptAt": "2026-12-30T07:43:53Z",
+  "cardTagsUpdatedAt": "2026-12-30T15:53:52.569Z",
+  "importantLastAttemptAt": "2026-12-30T15:53:52Z",
   "importantResults": [
     {
       "id": "zolotaya-dolina",
@@ -204,78 +204,78 @@
     "hourly": {
       "zolotaya-dolina": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "lazurnye-ozera": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "krasnoe-ozero": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "okhta-park": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "tuutari-park": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "snezhny": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "drop-park": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "puhtolova-gora": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "putilovo-park": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "krestovsky": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "igora": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "severny-sklon": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "yukki": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "progression-spot": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       },
       "jib-palace": {
         "consecutiveFailures": 0,
-        "lastSuccessAt": "2026-12-30T07:43:53Z",
-        "lastAttemptAt": "2026-12-30T07:43:53Z"
+        "lastSuccessAt": "2026-12-30T15:53:52Z",
+        "lastAttemptAt": "2026-12-30T15:53:52Z"
       }
     },
     "daily": {
@@ -349,8 +349,8 @@
   "versions": {
     "resorts": "e85719954efdcc1eddaad35b0452f52529357c9f645222edd34dad506097d630",
     "prices": "e39b5a317731c1c6a578c7aa688c855e1c31b7bd8a7f11f1e591eb614cf465a4",
-    "hours": "ade6df6000215accb47c4dc2b351cec060502912bca109f490ab4e4cc36ffdfa",
-    "important": "86f5ebda517e06436e21c5ccf595d851d916ed3456ba6b6d8532fbd38cd96db5",
-    "cardTags": "9910b050ac881a941a90d2f367baff3ef300f5a695aef20c5919c9c990480719"
+    "hours": "edd50fdb82a4ed83356be5f7c825fedb705dff53092f9f6d8e4d37e510f1fb34",
+    "important": "204cb8088d6c4794bbe0fba6c54605c5169a1a7faf348aa8a2a5e687237a2874",
+    "cardTags": "97440168b1b6094ef737868765b15490c5c94b530f07f76ea81c015af7a38750"
   }
 }

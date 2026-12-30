@@ -41,13 +41,18 @@
     "slopesOpen": true,
     "newsPeriods": [
       {
-        "days": "30.12",
+        "days": "31.12",
         "open": "9:00",
-        "close": "22:30"
+        "close": "21:00"
+      },
+      {
+        "days": "31.12",
+        "open": "9:00",
+        "close": "20:00"
       }
     ],
-    "newsSummary": "30.12: 9:00–22:30",
-    "newsSourceUrl": "https://t.me/OhtaPark/11037"
+    "newsSummary": "31.12: 9:00–21:00\n31.12: 9:00–20:00",
+    "newsSourceUrl": "https://t.me/OhtaPark/11040"
   },
   {
     "resortId": "igora",
