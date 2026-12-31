@@ -649,3 +649,21 @@ describe('news-hours wiring', () => {
     assert.match(pageSrc, /cardNewsHoursOverlayText/)
   })
 })
+
+describe('Snezhny VK 16154 holiday restaurant hours', () => {
+  const item = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures/snezhny-vk-16154-holiday.json'), 'utf8'))
+  it('keeps explicit slope hours before the restaurant section', () => {
+    const mixed = { ...item, title: 'Режим работы склонов', body: '31 декабря — 10:00–16:00. Режим работы ресторанов: 31 декабря — 13:00–22:00' }
+    const pack = parseHoursFromImportantItem(mixed, { nowMs: Date.parse('2026-12-31T10:00:00Z') })
+    assert.deepEqual(pack.periods, [{ days: '31.12', open: '10:00', close: '16:00' }])
+  })
+  it('does not use a restaurant schedule as slope dates, and removes previous overlay', () => {
+    const nowMs = Date.parse('2026-12-31T10:00:00Z')
+    assert.equal(parseHoursFromImportantItem(item, { nowMs }), null)
+    const previous = { resortId: 'snezhny', periods: [{ days: 'чт', open: '12:00', close: '21:00' }], holidayPeriods: [{ days: '31.12', open: '10:00', close: '16:00', endDate: '2026-12-31' }], newsPeriods: [{ days: '31.12–10.01', open: '13:00', close: '22:00' }], newsSummary: '31.12–10.01: 13:00–22:00' }
+    const [next] = enrichHoursFromImportant([previous], [item], { nowMs })
+    assert.equal(next.newsPeriods, undefined)
+    assert.deepEqual(next.holidayPeriods, previous.holidayPeriods)
+    assert.deepEqual(next.periods, previous.periods)
+  })
+})

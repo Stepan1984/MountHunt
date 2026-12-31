@@ -90,6 +90,61 @@ export function parseSnezhnySlopeHours(homeHtml) {
   return { summary, periods }
 }
 
+/** Follow the holiday schedule link only from the official slope-hours block. */
+export function findSnezhnyHolidayHoursUrl(homeHtml) {
+  const $ = loadHtml(homeHtml || '<body></body>')
+  const links = $('.box_slope_timing').filter((_, el) =>
+    /режим\s+работы\s+склон/i.test($(el).find('h3').first().text()),
+  ).find('a[href]')
+  for (const link of links.toArray()) {
+    if (!/режим\s+работы.*новогодн/i.test(cleanText($(link).text()))) continue
+    try {
+      const url = new URL($(link).attr('href'), HOME_URL)
+      if (url.origin === new URL(HOME_URL).origin) return url.href
+    } catch { /* malformed link */ }
+  }
+  return null
+}
+
+/** Explicit dated holiday rows, not restaurant hours or an inferred season year. */
+export function parseSnezhnyHolidayPeriods(html, nowMs = Date.now()) {
+  const $ = loadHtml(html || '<body></body>')
+  const article = $('.full_text').filter((_, el) =>
+    /режим\s+работы\s+склон/i.test(cleanText($(el).find('h1').first().text())),
+  ).first()
+  if (!article.length) return []
+  const today = new Date(nowMs + 3 * 3600_000).toISOString().slice(0, 10)
+  const records = new Map()
+  article.find('table').first().each((_, table) => {
+    for (const row of tableRows($, $(table))) {
+      if (row.length < 2) continue
+      const date = cleanText(row[0]).match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})(?:\s*\([^)]*\))?$/)
+      const clock = cleanText(row[1]).match(/^(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})$/)
+      if (!date || !clock) continue
+      const [, day, month, rawYear] = date
+      const year = rawYear.length === 2 ? `20${rawYear}` : rawYear
+      const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+      const timestamp = Date.parse(iso)
+      if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== iso || iso < today) continue
+      if (!clock.slice(1).every((v) => /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(v))) continue
+      records.set(iso, { open: clock[1].padStart(5, '0'), close: clock[2].padStart(5, '0') })
+    }
+  })
+  const periods = []
+  const label = (iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`
+  for (const [iso, clock] of [...records].sort(([a], [b]) => a.localeCompare(b))) {
+    const prev = periods.at(-1)
+    if (prev && prev.open === clock.open && prev.close === clock.close &&
+        prev.endDate.slice(0, 7) === iso.slice(0, 7) && Date.parse(iso) - Date.parse(prev.endDate) === 86400_000) {
+      prev.days = `${prev.days.split('–')[0]}–${label(iso)}`
+      prev.endDate = iso
+    } else {
+      periods.push({ days: label(iso), ...clock, endDate: iso })
+    }
+  }
+  return periods
+}
+
 /**
  * @param {import('cheerio').CheerioAPI} $
  * @param {import('cheerio').Element} table
@@ -230,6 +285,20 @@ export async function scrapeSnezhny() {
 
     // Main schedule from home table; news/important stay additive overlays.
     const { summary, periods } = parseSnezhnySlopeHours(homeHtml)
+    const holidayUrl = findSnezhnyHolidayHoursUrl(homeHtml)
+    let holidayPeriods = []
+    let holidayFailed = false
+    if (holidayUrl) {
+      try {
+        await sleep()
+        const holidayHtml = await fetchUrl(holidayUrl)
+        holidayPeriods = parseSnezhnyHolidayPeriods(holidayHtml)
+        // A linked table may legitimately be expired; an unreadable table is a failed attempt.
+        holidayFailed = !parseSnezhnyHolidayPeriods(holidayHtml, 0).length
+      } catch {
+        holidayFailed = true
+      }
+    }
     // News listing is a multi-year archive — ignore for slopesOpen (Tuutari-class false open).
     const slopeStatus = detectSnezhnySlopeStatus({
       newsHtml,
@@ -253,7 +322,9 @@ export async function scrapeSnezhny() {
         sourceUrl: HOME_URL,
         summary,
         periods,
-        status: periods.length ? 'ok' : 'partial',
+        status: holidayFailed ? 'failed' : periods.length ? 'ok' : 'partial',
+        ...(holidayFailed ? { note: 'Не удалось прочитать праздничное расписание склонов' } : {}),
+        ...(holidayPeriods.length ? { holidayPeriods } : {}),
         slopesOpen: slopeStatus.slopesOpen,
       }),
       webcamUrl: HOME_URL,
