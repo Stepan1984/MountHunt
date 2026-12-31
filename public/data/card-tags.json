@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T02:17:59.468Z",
+  "updatedAt": "2026-12-31T10:23:05.498Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -87,10 +87,10 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "krasnoe-tg-1978"
+          "krasnoe-tg-1986"
         ],
-        "sourceUrl": "https://t.me/redlakeclub/1978",
-        "detail": "работают только трасса №1 — кулуар (для начинающих), трасса №4 — основной склон, трасса №10 — учебная, подъёмник №1, подъёмник №2 и ленточный подъёмник №6",
+        "sourceUrl": "https://t.me/redlakeclub/1986",
+        "detail": "работают только трасса №1 — кулуар (для начинающих), трасса №4 — основной склон, трасса №10 — учебная, подъёмник №1 и ленточный подъёмник №6",
         "facilities": {
           "slopes": {
             "trail-1": "open",
@@ -99,7 +99,6 @@
           },
           "lifts": {
             "chair-1": "open",
-            "tow-2": "open",
             "magic-carpet-6": "open"
           }
         },
@@ -238,7 +237,7 @@
         "trail-3": "open",
         "trail-5": "open"
       },
-      "updatedAt": "2026-12-31T02:17:59.468Z"
+      "updatedAt": "2026-12-31T10:23:05.498Z"
     },
     "igora": {
       "resortId": "igora",
@@ -252,7 +251,7 @@
         "chair-4": "open",
         "tow-mop": "open"
       },
-      "updatedAt": "2026-12-31T02:17:59.468Z"
+      "updatedAt": "2026-12-31T10:23:05.498Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -268,7 +267,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2026-12-31T02:17:59.468Z"
+      "updatedAt": "2026-12-31T10:23:05.498Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -279,10 +278,9 @@
       },
       "lifts": {
         "chair-1": "open",
-        "tow-2": "open",
         "magic-carpet-6": "open"
       },
-      "updatedAt": "2026-12-31T02:17:59.468Z"
+      "updatedAt": "2026-12-31T10:23:05.498Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -296,7 +294,7 @@
         "tow-1": "open",
         "tow-2": "open"
       },
-      "updatedAt": "2026-12-31T02:17:59.468Z"
+      "updatedAt": "2026-12-31T10:23:05.498Z"
     },
     "snezhny": {
       "resortId": "snezhny",
@@ -305,14 +303,14 @@
         "funpark-crocodile": "open",
         "sport": "open"
       },
-      "updatedAt": "2026-12-31T02:17:59.468Z"
+      "updatedAt": "2026-12-31T10:23:05.498Z"
     },
     "lazurnye-ozera": {
       "resortId": "lazurnye-ozera",
       "slopes": {
         "main": "open"
       },
-      "updatedAt": "2026-12-31T02:17:59.532Z"
+      "updatedAt": "2026-12-31T10:23:05.558Z"
     }
   }
 }

@@ -44,15 +44,10 @@
         "days": "31.12",
         "open": "9:00",
         "close": "21:00"
-      },
-      {
-        "days": "31.12",
-        "open": "9:00",
-        "close": "20:00"
       }
     ],
-    "newsSummary": "31.12: 9:00–21:00\n31.12: 9:00–20:00",
-    "newsSourceUrl": "https://t.me/OhtaPark/11040"
+    "newsSummary": "31.12: 9:00–21:00",
+    "newsSourceUrl": "https://t.me/OhtaPark/11042"
   },
   {
     "resortId": "igora",
@@ -187,6 +182,7 @@
   {
     "resortId": "krasnoe-ozero",
     "scrapedAt": "2026-12-31T00:34:50Z",
+    "lastAttemptAt": "2026-12-31T00:34:50Z",
     "sourceUrl": "https://krasnoeozero.ru/grafik/",
     "summary": "пн–ср: 11:00–19:45\nчт: 10:00–19:45\nпт: 13:00–21:45\nсб–вс: 10:00–21:45",
     "periods": [
@@ -329,8 +325,7 @@
         "close": "21:45"
       }
     ],
-    "slopesOpen": true,
-    "lastAttemptAt": "2026-12-31T00:34:50Z"
+    "slopesOpen": true
   },
   {
     "resortId": "progression-spot",
