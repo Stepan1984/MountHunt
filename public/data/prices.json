@@ -1,7 +1,7 @@
 [
   {
     "resortId": "okhta-park",
-    "scrapedAt": "2026-12-30T15:27:55Z",
+    "scrapedAt": "2026-12-31T00:35:34Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "currency": "RUB",
     "items": [
@@ -76,78 +76,6 @@
         "price": 900,
         "unit": "час",
         "rawText": "1100 ₽ / 900 ₽"
-      },
-      {
-        "title": "Входной билет · взрослый · 2 часа + 2 часа бассейн (Пн–чт)",
-        "price": 2000,
-        "unit": "час",
-        "rawText": "2000 ₽ / 1800 ₽"
-      },
-      {
-        "title": "Входной билет · взрослый · 2 часа + 2 часа бассейн (Пт–вс и праздники)",
-        "price": 2300,
-        "unit": "час",
-        "rawText": "2300 ₽ / 1950 ₽"
-      },
-      {
-        "title": "Входной билет · детский · 2 часа + 2 часа бассейн (Пн–чт)",
-        "price": 1800,
-        "unit": "час",
-        "rawText": "2000 ₽ / 1800 ₽"
-      },
-      {
-        "title": "Входной билет · детский · 2 часа + 2 часа бассейн (Пт–вс и праздники)",
-        "price": 1950,
-        "unit": "час",
-        "rawText": "2300 ₽ / 1950 ₽"
-      },
-      {
-        "title": "Доплата · взрослый · каждый следующий час (Пн–чт)",
-        "price": 800,
-        "unit": "час",
-        "rawText": "800 ₽ / 600 ₽"
-      },
-      {
-        "title": "Доплата · взрослый · каждый следующий час (Пт–вс и праздники)",
-        "price": 950,
-        "unit": "час",
-        "rawText": "950 ₽ / 700 ₽"
-      },
-      {
-        "title": "Доплата · детский · каждый следующий час (Пн–чт)",
-        "price": 600,
-        "unit": "час",
-        "rawText": "800 ₽ / 600 ₽"
-      },
-      {
-        "title": "Доплата · детский · каждый следующий час (Пт–вс и праздники)",
-        "price": 700,
-        "unit": "час",
-        "rawText": "950 ₽ / 700 ₽"
-      },
-      {
-        "title": "Штраф за утерю · взрослый · 2 часа + бассейн (Пн–чт)",
-        "price": 2600,
-        "unit": "час",
-        "rawText": "2600 ₽ / 1700 ₽"
-      },
-      {
-        "title": "Штраф за утерю · взрослый · 2 часа + бассейн (Пт–вс и праздники)",
-        "price": 3000,
-        "unit": "час",
-        "rawText": "3000 ₽ / 1900 ₽"
-      },
-      {
-        "title": "Штраф за утерю · детский · 2 часа + бассейн (Пн–чт)",
-        "price": 1700,
-        "unit": "час",
-        "rawText": "2600 ₽ / 1700 ₽"
-      },
-      {
-        "title": "Штраф за утерю · детский · 2 часа + бассейн (Пт–вс и праздники)",
-        "price": 1900,
-        "unit": "час",
-        "rawText": "3000 ₽ / 1900 ₽"
       },
       {
         "title": "Камера хранения · 1 час (Пн–чт)",
@@ -313,99 +241,6 @@
         "note": "Проживающим на курорте — безлимитный ски-пасс бесплатно"
       },
       {
-        "category": "Ски-пасс + бассейн",
-        "columns": [
-          "Пн–чт",
-          "Пт–вс и праздники"
-        ],
-        "rows": [
-          {
-            "name": "Входной билет · взрослый",
-            "duration": "2 часа + 2 часа бассейн",
-            "prices": [
-              {
-                "price": 2000,
-                "rawText": "2000 ₽ / 1800 ₽"
-              },
-              {
-                "price": 2300,
-                "rawText": "2300 ₽ / 1950 ₽"
-              }
-            ]
-          },
-          {
-            "name": "Входной билет · детский",
-            "duration": "2 часа + 2 часа бассейн",
-            "prices": [
-              {
-                "price": 1800,
-                "rawText": "2000 ₽ / 1800 ₽"
-              },
-              {
-                "price": 1950,
-                "rawText": "2300 ₽ / 1950 ₽"
-              }
-            ]
-          },
-          {
-            "name": "Доплата · взрослый",
-            "duration": "каждый следующий час",
-            "prices": [
-              {
-                "price": 800,
-                "rawText": "800 ₽ / 600 ₽"
-              },
-              {
-                "price": 950,
-                "rawText": "950 ₽ / 700 ₽"
-              }
-            ]
-          },
-          {
-            "name": "Доплата · детский",
-            "duration": "каждый следующий час",
-            "prices": [
-              {
-                "price": 600,
-                "rawText": "800 ₽ / 600 ₽"
-              },
-              {
-                "price": 700,
-                "rawText": "950 ₽ / 700 ₽"
-              }
-            ]
-          },
-          {
-            "name": "Штраф за утерю · взрослый",
-            "duration": "2 часа + бассейн",
-            "prices": [
-              {
-                "price": 2600,
-                "rawText": "2600 ₽ / 1700 ₽"
-              },
-              {
-                "price": 3000,
-                "rawText": "3000 ₽ / 1900 ₽"
-              }
-            ]
-          },
-          {
-            "name": "Штраф за утерю · детский",
-            "duration": "2 часа + бассейн",
-            "prices": [
-              {
-                "price": 1700,
-                "rawText": "2600 ₽ / 1700 ₽"
-              },
-              {
-                "price": 1900,
-                "rawText": "3000 ₽ / 1900 ₽"
-              }
-            ]
-          }
-        ]
-      },
-      {
         "category": "Камера хранения",
         "columns": [
           "Пн–чт",
@@ -520,11 +355,11 @@
     ],
     "status": "ok",
     "note": "Проживающим на курорте — безлимитный ски-пасс бесплатно",
-    "lastAttemptAt": "2026-12-30T15:27:55Z"
+    "lastAttemptAt": "2026-12-31T00:35:34Z"
   },
   {
     "resortId": "igora",
-    "scrapedAt": "2026-12-30T15:28:32Z",
+    "scrapedAt": "2026-12-31T00:36:12Z",
     "sourceUrl": "https://igora.ru/slopes/",
     "currency": "RUB",
     "items": [
@@ -2554,7 +2389,7 @@
     ],
     "status": "partial",
     "note": "Прокат: таблица на картинке прочитана частично или недоступна. Часть тарифов может быть неполной",
-    "lastAttemptAt": "2026-12-30T15:28:32Z"
+    "lastAttemptAt": "2026-12-31T00:36:12Z"
   },
   {
     "resortId": "tuutari-park",
@@ -3113,12 +2948,12 @@
       }
     ],
     "status": "failed",
-    "lastAttemptAt": "2026-12-30T15:26:24Z",
+    "lastAttemptAt": "2026-12-31T00:34:03Z",
     "note": "fetch failed"
   },
   {
     "resortId": "krasnoe-ozero",
-    "scrapedAt": "2026-12-30T15:27:19Z",
+    "scrapedAt": "2026-12-31T00:34:56Z",
     "sourceUrl": "https://krasnoeozero.ru/winter/skipass-and-lifts",
     "currency": "RUB",
     "items": [
@@ -3592,7 +3427,7 @@
       }
     ],
     "status": "ok",
-    "lastAttemptAt": "2026-12-30T15:27:19Z"
+    "lastAttemptAt": "2026-12-31T00:34:56Z"
   },
   {
     "resortId": "progression-spot",
@@ -3626,7 +3461,7 @@
   },
   {
     "resortId": "zolotaya-dolina",
-    "scrapedAt": "2026-12-30T15:26:35Z",
+    "scrapedAt": "2026-12-31T00:34:14Z",
     "sourceUrl": "https://zoldol.ru/price-winter",
     "currency": "RUB",
     "items": [
@@ -4070,11 +3905,11 @@
       }
     ],
     "status": "ok",
-    "lastAttemptAt": "2026-12-30T15:26:35Z"
+    "lastAttemptAt": "2026-12-31T00:34:14Z"
   },
   {
     "resortId": "snezhny",
-    "scrapedAt": "2026-12-30T15:27:32Z",
+    "scrapedAt": "2026-12-31T00:35:09Z",
     "sourceUrl": "https://snegny.ru/ски-пассы/",
     "currency": "RUB",
     "items": [
@@ -4650,11 +4485,11 @@
     ],
     "status": "ok",
     "note": "Сезонные/подъёмные тарифы со страницы ски-пассов",
-    "lastAttemptAt": "2026-12-30T15:27:32Z"
+    "lastAttemptAt": "2026-12-31T00:35:09Z"
   },
   {
     "resortId": "severny-sklon",
-    "scrapedAt": "2026-12-30T15:28:42Z",
+    "scrapedAt": "2026-12-31T00:36:22Z",
     "sourceUrl": "https://static.tildacdn.com/tila6134-3332-4039-b063-303934313932/IMG_5281.jpg",
     "currency": "RUB",
     "items": [
@@ -5104,11 +4939,11 @@
     ],
     "status": "partial",
     "note": "Цены со скана прейскуранта с официального сайта",
-    "lastAttemptAt": "2026-12-30T15:28:42Z"
+    "lastAttemptAt": "2026-12-31T00:36:22Z"
   },
   {
     "resortId": "puhtolova-gora",
-    "scrapedAt": "2026-12-30T15:26:49Z",
+    "scrapedAt": "2026-12-31T00:34:29Z",
     "sourceUrl": "https://puhgora.ru/uslugi/ceny-na-podyomniki",
     "currency": "RUB",
     "items": [
@@ -6049,11 +5884,11 @@
       }
     ],
     "status": "ok",
-    "lastAttemptAt": "2026-12-30T15:26:49Z"
+    "lastAttemptAt": "2026-12-31T00:34:29Z"
   },
   {
     "resortId": "yukki",
-    "scrapedAt": "2026-12-30T15:27:04Z",
+    "scrapedAt": "2026-12-31T00:34:42Z",
     "sourceUrl": "https://stc.lenobl.ru/media/content/docs/14180/%D0%A1%D0%9A_%D0%AE%D0%BA%D0%BA%D0%B8_%D0%9F%D1%80%D0%B8%D0%BA%D0%B0%D0%B7_%D0%BE%D1%82_19.08.2026_01-03-79%D0%BE%D0%B4_26_%D0%9E%D0%B1_%D1%83%D1%82%D0%B2%D0%B5%D1%80%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8_%D0%BF%D1%80%D0%B5%D0%B9%D1%81%D0%BA%D1%83%D1%80%D0%B0%D0%BD%D1%82%D0%B0_%D0%BD%D0%B0_%D1%81%D0%BB%D1%83%D0%B3%D0%B8_01.09.26.pdf",
     "currency": "RUB",
     "items": [
@@ -6089,11 +5924,11 @@
     ],
     "status": "partial",
     "note": "Цены со скана прейскуранта — возможны неточности, сверяйте с сайтом курорта",
-    "lastAttemptAt": "2026-12-30T15:27:04Z"
+    "lastAttemptAt": "2026-12-31T00:34:42Z"
   },
   {
     "resortId": "lazurnye-ozera",
-    "scrapedAt": "2026-12-30T15:26:41Z",
+    "scrapedAt": "2026-12-31T00:34:21Z",
     "sourceUrl": "https://lazoorsnow.ru/ceny",
     "currency": "RUB",
     "items": [
@@ -6206,11 +6041,11 @@
       }
     ],
     "status": "ok",
-    "lastAttemptAt": "2026-12-30T15:26:41Z"
+    "lastAttemptAt": "2026-12-31T00:34:21Z"
   },
   {
     "resortId": "drop-park",
-    "scrapedAt": "2026-12-30T15:27:40Z",
+    "scrapedAt": "2026-12-31T00:35:18Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "currency": "RUB",
     "items": [
@@ -6656,7 +6491,7 @@
     ],
     "status": "ok",
     "note": "Прайс сноупарка: ски-пасс (будни / выходные), инструктор, оборудование, сезонный абонемент",
-    "lastAttemptAt": "2026-12-30T15:27:40Z"
+    "lastAttemptAt": "2026-12-31T00:35:18Z"
   },
   {
     "resortId": "jib-palace",
@@ -6771,7 +6606,7 @@
   },
   {
     "resortId": "krestovsky",
-    "scrapedAt": "2026-12-30T15:29:00Z",
+    "scrapedAt": "2026-12-31T00:36:40Z",
     "sourceUrl": "https://jib.style/",
     "currency": "RUB",
     "items": [
@@ -6790,7 +6625,7 @@
     ],
     "status": "ok",
     "note": "Бесплатное катание по регистрации; бесплатный прокат при наличии",
-    "lastAttemptAt": "2026-12-30T15:29:00Z"
+    "lastAttemptAt": "2026-12-31T00:36:40Z"
   },
   {
     "resortId": "orlinaya-gora",
