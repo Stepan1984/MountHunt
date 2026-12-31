@@ -230,7 +230,7 @@ describe('snezhny hours from homepage table (no Playwright)', () => {
     const src = readFileSync(join(root, 'scripts/scrape/resorts/snezhny.mjs'), 'utf8')
     assert.match(src, /parseSnezhnySlopeHours/)
     assert.match(src, /box_slope_timing|Режим работы склонов/)
-    assert.match(src, /status:\s*periods\.length \? 'ok' : 'partial'|status:\s*'partial'/)
+    assert.match(src, /status:\s*(?:holidayFailed \? 'failed' : )?periods\.length \? 'ok' : 'partial'|status:\s*'partial'/)
     assert.doesNotMatch(src, /playwright|fetchRenderedHtml/i)
   })
 })

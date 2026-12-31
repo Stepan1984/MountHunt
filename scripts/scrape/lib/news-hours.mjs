@@ -607,7 +607,13 @@ function isMixedIgoraLiftSchedulePost(item) {
 export function parseHoursFromImportantItem(item, opts = {}) {
   const title = item?.title || ''
   const body = item?.body || ''
-  const text = `${title}\n${body}`
+  let text = `${title}\n${body}`
+  // Snezhny holiday bulletins may mention slope dates but only supply clocks
+  // in the restaurant section (VK 16154). Never infer slope hours from it.
+  if (item?.resortId === 'snezhny' || String(item?.id || '').startsWith('snezhny-')) {
+    const restaurantSection = text.search(/(?:режим|график)\s+работы\s+ресторан/i)
+    if (restaurantSection >= 0) text = text.slice(0, restaurantSection)
+  }
   if (isMixedIgoraLiftSchedulePost(item)) return null
   if (!newsTextHasOperatingHours(text)) return null
 
