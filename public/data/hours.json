@@ -549,6 +549,7 @@
   {
     "resortId": "drop-park",
     "scrapedAt": "2027-01-01T15:59:45Z",
+    "lastAttemptAt": "2027-01-01T15:59:45Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "summary": "пн–пт: 11:00–21:30\nсб–вс и праздники: 10:00–20:30",
     "periods": [
@@ -565,7 +566,15 @@
     ],
     "status": "partial",
     "slopesOpen": false,
-    "lastAttemptAt": "2027-01-01T15:59:45Z"
+    "newsPeriods": [
+      {
+        "days": "02.01–10.01",
+        "open": "13:00",
+        "close": "21:30"
+      }
+    ],
+    "newsSummary": "02.01–10.01: 13:00–21:30",
+    "newsSourceUrl": "https://t.me/dropsnowpark/1054"
   },
   {
     "resortId": "jib-palace",
