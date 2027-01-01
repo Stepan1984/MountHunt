@@ -41,13 +41,13 @@
     "slopesOpen": true,
     "newsPeriods": [
       {
-        "days": "31.12",
+        "days": "31.12–10.01",
         "open": "9:00",
         "close": "21:00"
       }
     ],
-    "newsSummary": "31.12: 9:00–21:00",
-    "newsSourceUrl": "https://t.me/OhtaPark/11042"
+    "newsSummary": "31.12–10.01: 9:00–21:00",
+    "newsSourceUrl": "https://t.me/OhtaPark/11040"
   },
   {
     "resortId": "igora",
@@ -519,16 +519,7 @@
         "endDate": "2027-01-10"
       }
     ],
-    "slopesOpen": true,
-    "newsPeriods": [
-      {
-        "days": "31.12",
-        "open": "10:00",
-        "close": "17:00"
-      }
-    ],
-    "newsSummary": "31.12: 10:00–17:00",
-    "newsSourceUrl": "https://vk.com/wall-313388_4839"
+    "slopesOpen": true
   },
   {
     "resortId": "yukki",
@@ -591,16 +582,7 @@
       }
     ],
     "status": "partial",
-    "slopesOpen": false,
-    "newsPeriods": [
-      {
-        "days": "31.12",
-        "open": "",
-        "close": ""
-      }
-    ],
-    "newsSummary": "31.12: выходной",
-    "newsSourceUrl": "https://t.me/dropsnowpark/1051"
+    "slopesOpen": false
   },
   {
     "resortId": "jib-palace",
