@@ -1,7 +1,7 @@
 [
   {
     "resortId": "okhta-park",
-    "scrapedAt": "2027-01-01T00:53:11Z",
+    "scrapedAt": "2027-01-01T16:00:02Z",
     "sourceUrl": "https://www.ohtapark.ru/services/servisy-kurorta/gornolyzhnye-trassy/",
     "currency": "RUB",
     "items": [
@@ -85,9 +85,9 @@
       },
       {
         "title": "Камера хранения · 1 час (Пт–вс и праздники)",
-        "price": 300,
+        "price": 400,
         "unit": "час",
-        "rawText": "300 ₽"
+        "rawText": "400 ₽"
       },
       {
         "title": "Камера хранения · 2 часа (Пн–чт)",
@@ -97,9 +97,9 @@
       },
       {
         "title": "Камера хранения · 2 часа (Пт–вс и праздники)",
-        "price": 350,
+        "price": 450,
         "unit": "час",
-        "rawText": "350 ₽"
+        "rawText": "450 ₽"
       },
       {
         "title": "Камера хранения · 3 часа (Пн–чт)",
@@ -109,9 +109,9 @@
       },
       {
         "title": "Камера хранения · 3 часа (Пт–вс и праздники)",
-        "price": 400,
+        "price": 550,
         "unit": "час",
-        "rawText": "400 ₽"
+        "rawText": "550 ₽"
       },
       {
         "title": "Камера хранения · 4 часа и более (Пн–чт)",
@@ -121,9 +121,9 @@
       },
       {
         "title": "Камера хранения · 4 часа и более (Пт–вс и праздники)",
-        "price": 450,
+        "price": 750,
         "unit": "час",
-        "rawText": "450 ₽"
+        "rawText": "750 ₽"
       },
       {
         "title": "Многоразовая смарт-карта",
@@ -256,8 +256,8 @@
                 "rawText": "300 ₽"
               },
               {
-                "price": 300,
-                "rawText": "300 ₽"
+                "price": 400,
+                "rawText": "400 ₽"
               }
             ]
           },
@@ -270,8 +270,8 @@
                 "rawText": "350 ₽"
               },
               {
-                "price": 350,
-                "rawText": "350 ₽"
+                "price": 450,
+                "rawText": "450 ₽"
               }
             ]
           },
@@ -284,8 +284,8 @@
                 "rawText": "400 ₽"
               },
               {
-                "price": 400,
-                "rawText": "400 ₽"
+                "price": 550,
+                "rawText": "550 ₽"
               }
             ]
           },
@@ -298,8 +298,8 @@
                 "rawText": "500 ₽"
               },
               {
-                "price": 450,
-                "rawText": "450 ₽"
+                "price": 750,
+                "rawText": "750 ₽"
               }
             ]
           }
@@ -355,11 +355,11 @@
     ],
     "status": "ok",
     "note": "Проживающим на курорте — безлимитный ски-пасс бесплатно",
-    "lastAttemptAt": "2027-01-01T00:53:11Z"
+    "lastAttemptAt": "2027-01-01T16:00:02Z"
   },
   {
     "resortId": "igora",
-    "scrapedAt": "2027-01-01T00:53:47Z",
+    "scrapedAt": "2027-01-01T16:00:40Z",
     "sourceUrl": "https://igora.ru/slopes/",
     "currency": "RUB",
     "items": [
@@ -2389,7 +2389,7 @@
     ],
     "status": "partial",
     "note": "Прокат: таблица на картинке прочитана частично или недоступна. Часть тарифов может быть неполной",
-    "lastAttemptAt": "2027-01-01T00:53:47Z"
+    "lastAttemptAt": "2027-01-01T16:00:40Z"
   },
   {
     "resortId": "tuutari-park",
@@ -2947,12 +2947,13 @@
         "note": "Действует только в день покупки. Билет действителен на все подъёмники."
       }
     ],
-    "status": "ok",
-    "lastAttemptAt": "2027-01-01T00:51:41Z"
+    "status": "failed",
+    "lastAttemptAt": "2027-01-01T15:58:26Z",
+    "note": "fetch failed"
   },
   {
     "resortId": "krasnoe-ozero",
-    "scrapedAt": "2027-01-01T00:52:30Z",
+    "scrapedAt": "2027-01-01T15:59:21Z",
     "sourceUrl": "https://krasnoeozero.ru/winter/skipass-and-lifts",
     "currency": "RUB",
     "items": [
@@ -3426,7 +3427,7 @@
       }
     ],
     "status": "ok",
-    "lastAttemptAt": "2027-01-01T00:52:30Z"
+    "lastAttemptAt": "2027-01-01T15:59:21Z"
   },
   {
     "resortId": "progression-spot",
@@ -3460,7 +3461,7 @@
   },
   {
     "resortId": "zolotaya-dolina",
-    "scrapedAt": "2027-01-01T00:51:51Z",
+    "scrapedAt": "2027-01-01T15:58:37Z",
     "sourceUrl": "https://zoldol.ru/price-winter",
     "currency": "RUB",
     "items": [
@@ -3904,11 +3905,11 @@
       }
     ],
     "status": "ok",
-    "lastAttemptAt": "2027-01-01T00:51:51Z"
+    "lastAttemptAt": "2027-01-01T15:58:37Z"
   },
   {
     "resortId": "snezhny",
-    "scrapedAt": "2027-01-01T00:52:48Z",
+    "scrapedAt": "2027-01-01T15:59:36Z",
     "sourceUrl": "https://snegny.ru/ски-пассы/",
     "currency": "RUB",
     "items": [
@@ -4484,11 +4485,11 @@
     ],
     "status": "ok",
     "note": "Сезонные/подъёмные тарифы со страницы ски-пассов",
-    "lastAttemptAt": "2027-01-01T00:52:48Z"
+    "lastAttemptAt": "2027-01-01T15:59:36Z"
   },
   {
     "resortId": "severny-sklon",
-    "scrapedAt": "2027-01-01T00:53:57Z",
+    "scrapedAt": "2027-01-01T16:00:51Z",
     "sourceUrl": "https://static.tildacdn.com/tila6134-3332-4039-b063-303934313932/IMG_5281.jpg",
     "currency": "RUB",
     "items": [
@@ -4938,11 +4939,11 @@
     ],
     "status": "partial",
     "note": "Цены со скана прейскуранта с официального сайта",
-    "lastAttemptAt": "2027-01-01T00:53:57Z"
+    "lastAttemptAt": "2027-01-01T16:00:51Z"
   },
   {
     "resortId": "puhtolova-gora",
-    "scrapedAt": "2027-01-01T00:52:05Z",
+    "scrapedAt": "2027-01-01T15:58:51Z",
     "sourceUrl": "https://puhgora.ru/uslugi/ceny-na-podyomniki",
     "currency": "RUB",
     "items": [
@@ -5883,11 +5884,11 @@
       }
     ],
     "status": "ok",
-    "lastAttemptAt": "2027-01-01T00:52:05Z"
+    "lastAttemptAt": "2027-01-01T15:58:51Z"
   },
   {
     "resortId": "yukki",
-    "scrapedAt": "2027-01-01T00:52:20Z",
+    "scrapedAt": "2027-01-01T15:59:07Z",
     "sourceUrl": "https://stc.lenobl.ru/media/content/docs/14180/%D0%A1%D0%9A_%D0%AE%D0%BA%D0%BA%D0%B8_%D0%9F%D1%80%D0%B8%D0%BA%D0%B0%D0%B7_%D0%BE%D1%82_19.08.2026_01-03-79%D0%BE%D0%B4_26_%D0%9E%D0%B1_%D1%83%D1%82%D0%B2%D0%B5%D1%80%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8_%D0%BF%D1%80%D0%B5%D0%B9%D1%81%D0%BA%D1%83%D1%80%D0%B0%D0%BD%D1%82%D0%B0_%D0%BD%D0%B0_%D1%81%D0%BB%D1%83%D0%B3%D0%B8_01.09.26.pdf",
     "currency": "RUB",
     "items": [
@@ -5923,11 +5924,11 @@
     ],
     "status": "partial",
     "note": "Цены со скана прейскуранта — возможны неточности, сверяйте с сайтом курорта",
-    "lastAttemptAt": "2027-01-01T00:52:20Z"
+    "lastAttemptAt": "2027-01-01T15:59:07Z"
   },
   {
     "resortId": "lazurnye-ozera",
-    "scrapedAt": "2027-01-01T00:51:57Z",
+    "scrapedAt": "2027-01-01T15:58:44Z",
     "sourceUrl": "https://lazoorsnow.ru/ceny",
     "currency": "RUB",
     "items": [
@@ -6040,11 +6041,11 @@
       }
     ],
     "status": "ok",
-    "lastAttemptAt": "2027-01-01T00:51:57Z"
+    "lastAttemptAt": "2027-01-01T15:58:44Z"
   },
   {
     "resortId": "drop-park",
-    "scrapedAt": "2027-01-01T00:52:56Z",
+    "scrapedAt": "2027-01-01T15:59:45Z",
     "sourceUrl": "https://drop-park.ru/snow-park",
     "currency": "RUB",
     "items": [
@@ -6490,7 +6491,7 @@
     ],
     "status": "ok",
     "note": "Прайс сноупарка: ски-пасс (будни / выходные), инструктор, оборудование, сезонный абонемент",
-    "lastAttemptAt": "2027-01-01T00:52:56Z"
+    "lastAttemptAt": "2027-01-01T15:59:45Z"
   },
   {
     "resortId": "jib-palace",
@@ -6605,7 +6606,7 @@
   },
   {
     "resortId": "krestovsky",
-    "scrapedAt": "2027-01-01T00:54:14Z",
+    "scrapedAt": "2027-01-01T16:01:09Z",
     "sourceUrl": "https://jib.style/",
     "currency": "RUB",
     "items": [
@@ -6624,7 +6625,7 @@
     ],
     "status": "ok",
     "note": "Бесплатное катание по регистрации; бесплатный прокат при наличии",
-    "lastAttemptAt": "2027-01-01T00:54:14Z"
+    "lastAttemptAt": "2027-01-01T16:01:09Z"
   },
   {
     "resortId": "orlinaya-gora",
