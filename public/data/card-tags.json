@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-02T03:11:40.733Z",
+  "updatedAt": "2027-01-02T11:12:38.508Z",
   "mode": "rules",
   "resorts": {
     "okhta-park": [
@@ -31,10 +31,10 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "igora-tg-5179"
+          "igora-tg-5196"
         ],
-        "sourceUrl": "https://t.me/igora_kurort/5179",
-        "eventDate": "2027-01-03",
+        "sourceUrl": "https://t.me/igora_kurort/5196",
+        "expiresAt": "9999-12-31T20:59:59.999Z",
         "detail": "работают только склон №2, склон №4, склон №5 и инструкторский",
         "facilities": {
           "slopes": {
@@ -47,8 +47,7 @@
             "chair-4": "open",
             "tow-mop": "open"
           }
-        },
-        "expiresAt": "9999-12-31T20:59:59.999Z"
+        }
       }
     ],
     "krasnoe-ozero": [
@@ -160,12 +159,12 @@
         "label": "Частичное ограничение",
         "severity": "warn",
         "sourceItemIds": [
-          "lazurnye-tg-958"
+          "lazurnye-vk-2651"
         ],
-        "sourceUrl": "https://t.me/lazoorsnow/958",
-        "eventDate": "2027-01-04",
-        "detail": "К сожалению, нашей технической службой было принято решение отложить открытие склона до 4 января, в связи с погодными условиями.",
-        "expiresAt": "2027-01-04T20:59:59.999Z"
+        "sourceUrl": "https://vk.com/wall-50634456_2651",
+        "eventDate": "2027-01-03",
+        "detail": "Горнолыжный склон В связи с погодными условиями и необходимостью сохранить снежное покрытие возобновление работы склона п…",
+        "expiresAt": "2027-01-03T20:59:59.999Z"
       }
     ],
     "jib-palace": [
@@ -233,7 +232,7 @@
         "trail-3": "open",
         "trail-5": "open"
       },
-      "updatedAt": "2027-01-02T03:11:40.733Z"
+      "updatedAt": "2027-01-02T11:12:38.508Z"
     },
     "igora": {
       "resortId": "igora",
@@ -247,7 +246,7 @@
         "chair-4": "open",
         "tow-mop": "open"
       },
-      "updatedAt": "2027-01-02T03:11:40.733Z"
+      "updatedAt": "2027-01-02T11:12:38.508Z"
     },
     "krasnoe-ozero": {
       "resortId": "krasnoe-ozero",
@@ -260,7 +259,7 @@
         "chair-1": "open",
         "magic-carpet-6": "open"
       },
-      "updatedAt": "2027-01-02T03:11:40.733Z"
+      "updatedAt": "2027-01-02T11:12:38.508Z"
     },
     "zolotaya-dolina": {
       "resortId": "zolotaya-dolina",
@@ -274,7 +273,7 @@
         "tow-1": "open",
         "tow-2": "open"
       },
-      "updatedAt": "2027-01-02T03:11:40.733Z"
+      "updatedAt": "2027-01-02T11:12:38.508Z"
     },
     "snezhny": {
       "resortId": "snezhny",
@@ -283,7 +282,7 @@
         "funpark-crocodile": "open",
         "sport": "open"
       },
-      "updatedAt": "2027-01-02T03:11:40.733Z"
+      "updatedAt": "2027-01-02T11:12:38.508Z"
     },
     "tuutari-park": {
       "resortId": "tuutari-park",
@@ -299,7 +298,7 @@
         "tow-4": "closed",
         "tow-training": "open"
       },
-      "updatedAt": "2027-01-02T03:11:40.794Z"
+      "updatedAt": "2027-01-02T11:12:38.592Z"
     }
   }
 }
